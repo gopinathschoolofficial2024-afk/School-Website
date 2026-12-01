@@ -1,0 +1,8 @@
+{
+  "name": "Gopinath Bordoloi Senior Secondary School, Paglahat",
+  "description": "Official public website and secure Student & Guardian Portal for Gopinath Bordoloi Senior Secondary School, Paglahat, Bahakati, Dhubri (Assam) — Session 2026-27.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

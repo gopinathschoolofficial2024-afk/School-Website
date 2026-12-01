@@ -1,0 +1,213 @@
+{
+  "school": {
+    "nameEn": "Gopinath Bordoloi Sr. Sec. School, Paglahat",
+    "nameAs": "গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট",
+    "shortNameEn": "Gopinath Bordoloi Sr. Sec. School",
+    "shortNameAs": "গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল",
+    "locationEn": "Bahakati, Dhubri (Assam)",
+    "locationAs": "বহাকাটি, ধুবুৰী (অসম)",
+    "session": "2026-27",
+    "affiliationNoteEn": "ASSEB (SEBA & AHSEC)",
+    "affiliationNoteAs": "ASSEB (SEBA & AHSEC)",
+    "boardAffiliation": "ASSEB (SEBA & AHSEC)",
+    "schoolCode": "",
+    "udiseCode": "18020200403",
+    "badgeLabel": "",
+    "designedBy": "",
+    "logoUrl": "/logo.png"
+  },
+  "hero": {
+    "headlineEn": "Gopinath Bordoloi Senior Secondary School, Paglahat",
+    "headlineAs": "গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট",
+    "subheadlineEn": "Foundational learning from Ankur through Senior Secondary education in Bahakati, Dhubri (Assam).",
+    "subheadlineAs": "বহাকাটি, ধুবুৰী (অসম)ত অংকুৰ শ্ৰেণীৰ পৰা উচ্চতৰ মাধ্যমিক পৰ্যায়লৈকে মানদণ্ডসম্পন্ন শিক্ষা।",
+    "bannerImageUrl": null
+  },
+  "heroSlides": [],
+  "quickLinksLeft": [
+    { "id": "ql-stu", "labelEn": "Student Login", "labelAs": "ছাত্ৰ লগইন", "path": "/portal", "icon": "Lock", "openInNewTab": false, "isNew": false, "order": 0, "visible": true, "status": "published" },
+    { "id": "ql-gua", "labelEn": "Guardian Login", "labelAs": "অভিভাৱক লগইন", "path": "/portal", "icon": "UserCheck", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" },
+    { "id": "ql-fee", "labelEn": "Fee Receipt", "labelAs": "মাচুল ৰচিদ", "path": "/portal", "icon": "FileCheck2", "openInNewTab": false, "isNew": false, "order": 2, "visible": true, "status": "published" },
+    { "id": "ql-res", "labelEn": "Results", "labelAs": "পৰীক্ষাৰ ফলাফল", "path": "/portal", "icon": "Award", "openInNewTab": false, "isNew": false, "order": 3, "visible": true, "status": "published" },
+    { "id": "ql-exm", "labelEn": "Exam Routine", "labelAs": "পৰীক্ষাৰ সূচী", "path": "/portal", "icon": "Clock", "openInNewTab": false, "isNew": false, "order": 4, "visible": true, "status": "published" },
+    { "id": "ql-cal", "labelEn": "Academic Calendar", "labelAs": "শৈক্ষিক পঞ্জিকা", "path": "/academics", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 5, "visible": true, "status": "published" },
+    { "id": "ql-adm", "labelEn": "Admission Enquiry", "labelAs": "নামভৰ্তি অনুসন্ধান", "path": "/admissions", "icon": "GraduationCap", "openInNewTab": false, "isNew": false, "order": 6, "visible": true, "status": "published" },
+    { "id": "ql-dls", "labelEn": "Downloads", "labelAs": "ডাউনলোডসমূহ", "path": "#footer-downloads", "icon": "Download", "openInNewTab": false, "isNew": false, "order": 7, "visible": true, "status": "published" }
+  ],
+  "quickLinksRight": [
+    { "id": "qr-notices", "labelEn": "Notices", "labelAs": "জাননী", "path": "/notices", "icon": "Bell", "openInNewTab": false, "isNew": false, "order": 0, "visible": true, "status": "published" },
+    { "id": "qr-rules", "labelEn": "Rules & Regulations", "labelAs": "নিয়মাৱলী", "path": "/academics", "icon": "Shield", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" },
+    { "id": "qr-holiday", "labelEn": "Holiday List", "labelAs": "বন্ধৰ তালিকা", "path": "/academics", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 2, "visible": true, "status": "published" },
+    { "id": "qr-transport", "labelEn": "Transport", "labelAs": "পৰিবহণ", "path": "/portal", "icon": "Bus", "openInNewTab": false, "isNew": false, "order": 3, "visible": true, "status": "published" },
+    { "id": "qr-teachers", "labelEn": "Contact Teachers", "labelAs": "শিক্ষকৰ সৈতে যোগাযোগ", "path": "/faculty", "icon": "Users", "openInNewTab": false, "isNew": false, "order": 4, "visible": true, "status": "published" },
+    { "id": "qr-student", "labelEn": "Student Corner", "labelAs": "ছাত্ৰ কোণ", "path": "/portal", "icon": "BookOpen", "openInNewTab": false, "isNew": false, "order": 5, "visible": true, "status": "published" },
+    { "id": "qr-activities", "labelEn": "Activities", "labelAs": "কাৰ্যসূচী", "path": "/gallery", "icon": "Sparkles", "openInNewTab": false, "isNew": false, "order": 6, "visible": true, "status": "published" },
+    { "id": "qr-feedback", "labelEn": "Feedback", "labelAs": "মতামত", "path": "/contact", "icon": "MessageSquare", "openInNewTab": false, "isNew": false, "order": 7, "visible": true, "status": "published" }
+  ],
+  "customPages": [],
+  "glimpses": [],
+  "newsEvents": [],
+  "videoGallery": [],
+  "importantLinks": [],
+  "downloads": [
+    { "id": "dl-prospectus", "titleEn": "Prospectus 2026-27", "titleAs": "বিৱৰণ পত্ৰ ২০২৬-২৭", "fileUrl": null },
+    { "id": "dl-calendar", "titleEn": "Academic Calendar", "titleAs": "শৈক্ষিক পঞ্জিকা", "fileUrl": null },
+    { "id": "dl-syllabus", "titleEn": "Syllabus", "titleAs": "পাঠ্যক্ৰম", "fileUrl": null },
+    { "id": "dl-fees", "titleEn": "Fee Structure", "titleAs": "মাচুলৰ তালিকা", "fileUrl": null }
+  ],
+  "announcements": [],
+  "principal": {
+    "name": "",
+    "designationEn": "Principal",
+    "designationAs": "অধ্যক্ষ",
+    "photoUrl": null,
+    "messageEn": "",
+    "messageAs": ""
+  },
+  "about": {
+    "historyEn": "",
+    "historyAs": "",
+    "visionEn": "",
+    "visionAs": "",
+    "missionEn": "",
+    "missionAs": "",
+    "management": []
+  },
+  "visionMissionCards": [
+    {
+      "id": "vm-1",
+      "number": "01",
+      "icon": "compass",
+      "titleEn": "Vision Pillar 01",
+      "titleAs": "দৃষ্টিভংগী স্তম্ভ ০১",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    },
+    {
+      "id": "vm-2",
+      "number": "02",
+      "icon": "book",
+      "titleEn": "Vision Pillar 02",
+      "titleAs": "দৃষ্টিভংগী স্তম্ভ ০২",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    },
+    {
+      "id": "vm-3",
+      "number": "03",
+      "icon": "target",
+      "titleEn": "Vision Pillar 03",
+      "titleAs": "দৃষ্টিভংগী স্তম্ভ ০৩",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    },
+    {
+      "id": "vm-4",
+      "number": "04",
+      "icon": "shield",
+      "titleEn": "Mission Pillar 04",
+      "titleAs": "লক্ষ্য স্তম্ভ ০৪",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    },
+    {
+      "id": "vm-5",
+      "number": "05",
+      "icon": "leaf",
+      "titleEn": "Mission Pillar 05",
+      "titleAs": "লক্ষ্য স্তম্ভ ০৫",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    },
+    {
+      "id": "vm-6",
+      "number": "06",
+      "icon": "globe",
+      "titleEn": "Mission Pillar 06",
+      "titleAs": "লক্ষ্য স্তম্ভ ০৬",
+      "descriptionEn": "",
+      "descriptionAs": ""
+    }
+  ],
+  "campusLife": {
+    "tour": {
+      "titleEn": "Campus Tour",
+      "titleAs": "বিদ্যালয় চৌহদ দৰ্শন",
+      "descriptionEn": "",
+      "descriptionAs": "",
+      "imageUrl": null
+    },
+    "greenCampus": {
+      "titleEn": "Green Campus",
+      "titleAs": "সেউজ বিদ্যালয় চৌহদ",
+      "descriptionEn": "",
+      "descriptionAs": "",
+      "imageUrl": null
+    },
+    "ecoWaste": {
+      "titleEn": "Eco & Waste Management",
+      "titleAs": "পৰিৱেশ আৰু আৱৰ্জনা ব্যৱস্থাপনা",
+      "descriptionEn": "",
+      "descriptionAs": "",
+      "imageUrl": null
+    }
+  },
+  "specialCelebration": {
+    "kickerEn": "Institutional Milestone",
+    "kickerAs": "বিশেষ উদযাপন",
+    "titleEn": "",
+    "titleAs": "",
+    "date": "",
+    "descriptionEn": "",
+    "descriptionAs": "",
+    "imageUrl": null
+  },
+  "academics": {
+    "classes": [
+      { "id": "ankur", "nameEn": "Ankur (Pre-Primary)", "nameAs": "অংকুৰ (প্ৰাক-প্ৰাথমিক)", "stage": "Pre-Primary" },
+      { "id": "pp", "nameEn": "P.P (Preparatory)", "nameAs": "পি. পি. (প্ৰস্তুতি শ্ৰেণী)", "stage": "Pre-Primary" },
+      { "id": "1", "nameEn": "Class I", "nameAs": "প্ৰথম শ্ৰেণী", "stage": "Primary" },
+      { "id": "2", "nameEn": "Class II", "nameAs": "দ্বিতীয় শ্ৰেণী", "stage": "Primary" },
+      { "id": "3", "nameEn": "Class III", "nameAs": "তৃতীয় শ্ৰেণী", "stage": "Primary" },
+      { "id": "4", "nameEn": "Class IV", "nameAs": "চতুৰ্থ শ্ৰেণী", "stage": "Primary" },
+      { "id": "5", "nameEn": "Class V", "nameAs": "পঞ্চম শ্ৰেণী", "stage": "Primary" },
+      { "id": "6", "nameEn": "Class VI", "nameAs": "ষষ্ঠ শ্ৰেণী", "stage": "Middle" },
+      { "id": "7", "nameEn": "Class VII", "nameAs": "সপ্তম শ্ৰেণী", "stage": "Middle" },
+      { "id": "8", "nameEn": "Class VIII", "nameAs": "অষ্টম শ্ৰেণী", "stage": "Middle" },
+      { "id": "9", "nameEn": "Class IX", "nameAs": "নৱম শ্ৰেণী", "stage": "Secondary" },
+      { "id": "10", "nameEn": "Class X", "nameAs": "দশম শ্ৰেণী", "stage": "Secondary" },
+      { "id": "hs1", "nameEn": "H.S 1st Year", "nameAs": "উচ্চতৰ মাধ্যমিক প্ৰথম বৰ্ষ", "stage": "Senior Secondary" },
+      { "id": "hs2", "nameEn": "H.S 2nd Year", "nameAs": "উচ্চতৰ মাধ্যমিক দ্বিতীয় বৰ্ষ", "stage": "Senior Secondary" }
+    ],
+    "streamsNoteEn": "",
+    "streamsNoteAs": "",
+    "curriculumNoteEn": "",
+    "curriculumNoteAs": "",
+    "calendarEvents": []
+  },
+  "admissions": {
+    "statusNoteEn": "",
+    "statusNoteAs": "",
+    "processSteps": [],
+    "requiredDocuments": []
+  },
+  "notices": [],
+  "gallery": [],
+  "faculty": [],
+  "contact": {
+    "addressEn": "Gopinath Bordoloi Senior Secondary School, Paglahat, Bahakati, Dhubri, Assam",
+    "addressAs": "গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট, বহাকাটি, ধুবুৰী, অসম",
+    "phone": "",
+    "email": "",
+    "officeHoursEn": "",
+    "officeHoursAs": "",
+    "mapEmbedUrl": "",
+    "facebookPageUrl": "",
+    "appDownloadUrl": "",
+    "socialLinks": {
+      "facebook": "",
+      "youtube": "",
+      "instagram": ""
+    }
+  }
+}

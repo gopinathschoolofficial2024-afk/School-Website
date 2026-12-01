@@ -1,0 +1,1139 @@
+import React, { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarDays,
+  Download,
+  ExternalLink,
+  Image as ImageIcon,
+  Layers,
+  Plus,
+  Save,
+  Sliders,
+  Trash2,
+  Upload,
+  Video,
+} from 'lucide-react';
+import type {
+  DownloadDocItem,
+  GalleryItem,
+  HeroSlide,
+  ImportantLinkItem,
+  NewsEventItem,
+  VideoCardItem,
+} from '../../types/school';
+import { cmsService } from '../../services/cms';
+import { PublishMetaFields } from './InstitutionalManagers';
+import type { ConfirmRequest } from './StaffUsersAndLogsPanel';
+
+export function HeroSliderManager({
+  slides,
+  onSaveSection,
+  onMoveToTrash,
+  requestConfirm,
+  onFeedback,
+}: {
+  slides: HeroSlide[];
+  onSaveSection: (section: string, value: unknown, actionLabel: string, title: string) => Promise<void>;
+  onMoveToTrash: (section: 'heroSlides', id: string, title: string) => Promise<void>;
+  requestConfirm: (req: ConfirmRequest) => void;
+  onFeedback: (msg: string, isError?: boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [editing, setEditing] = useState<HeroSlide | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const handleMultiUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const added: HeroSlide[] = [];
+      for (let i = 0; i < files.length; i += 1) {
+        const f = files[i];
+        const url = await cmsService.uploadFile(f, { maxWidth: 1600, maxBytes: 300 * 1024 });
+        added.push({
+          id: `slide-${Date.now()}-${i}`,
+          image: url,
+          imageUrl: url,
+          title: '',
+          captionEn: '',
+          captionAs: '',
+          order: slides.length + i,
+          active: true,
+          status: 'published',
+          scheduledAt: null,
+        });
+      }
+      await onSaveSection(
+        'heroSlides',
+        [...slides, ...added],
+        'UPLOAD_HERO_SLIDES',
+        `Uploaded ${added.length} hero photo(s)`
+      );
+    } catch (err) {
+      onFeedback(err instanceof Error ? err.message : 'Slide upload failed.', true);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const moveOrder = async (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= slides.length) return;
+    const copy = [...slides];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    const reindexed = copy.map((s, i) => ({ ...s, order: i }));
+    await onSaveSection('heroSlides', reindexed, 'REORDER_HERO_SLIDES', 'Hero Slider');
+  };
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    try {
+      const next = slides.map((s) => (s.id === editing.id ? editing : s));
+      await onSaveSection('heroSlides', next, 'EDIT_HERO_SLIDE', editing.title || editing.id);
+      setEditing(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sliders className="w-5 h-5 text-[#C9A227]" />
+              <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
+                Hero Slider Photos ({slides.length})
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Images are automatically compressed to WebP under 300 KB for fast mobile loading.
+            </p>
+          </div>
+          <label className="px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+            <Upload className="w-4 h-4 text-[#C9A227]" />
+            {uploading ? 'Compressing & Uploading...' : 'Multi-Upload Slides'}
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => {
+                handleMultiUpload(e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleMultiUpload(e.dataTransfer.files);
+          }}
+          className="block rounded-xl border-2 border-dashed border-slate-300 hover:border-[#C9A227] p-6 text-center cursor-pointer bg-[#F4F7FB]/60"
+        >
+          <p className="text-xs font-semibold text-[#0B1F4A]">
+            Drag and drop campus photos here, or click to select multiple JPG/PNG/WebP images
+          </p>
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => {
+              handleMultiUpload(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      </div>
+
+      {editing && (
+        <form onSubmit={saveEdit} className="rounded-2xl bg-white border border-[#C9A227]/50 p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Caption / Title (English)</label>
+              <input
+                type="text"
+                value={editing.captionEn || editing.title || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, captionEn: e.target.value, title: e.target.value, caption: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Caption (অসমীয়া)</label>
+              <input
+                type="text"
+                value={editing.captionAs || ''}
+                onChange={(e) => setEditing({ ...editing, captionAs: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+          </div>
+
+          <PublishMetaFields
+            status={editing.status || 'published'}
+            visible={editing.active}
+            scheduledAt={editing.scheduledAt}
+            onChange={(patch) =>
+              setEditing({
+                ...editing,
+                status: patch.status,
+                active: patch.visible,
+                scheduledAt: patch.scheduledAt,
+              })
+            }
+          />
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Save className="w-3.5 h-3.5 text-[#C9A227]" />
+              {saving ? 'Saving...' : 'Save Slide'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {slides.map((s, idx) => (
+          <div key={s.id} className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden shadow-xs">
+            <div className="aspect-[16/9] bg-slate-100 relative">
+              <img
+                src={s.imageUrl || s.image}
+                alt={s.captionEn || s.title || 'Hero slide'}
+                className="w-full h-full object-cover"
+              />
+              <span
+                className={`absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                  s.active ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
+                }`}
+              >
+                {s.active ? 'Active' : 'Off'}
+              </span>
+            </div>
+            <div className="p-4 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#0B1F4A] truncate">
+                {s.captionEn || s.title || `Slide #${idx + 1}`}
+              </p>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => moveOrder(idx, -1)}
+                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === slides.length - 1}
+                  onClick={() => moveOrder(idx, 1)}
+                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditing(s)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestConfirm({
+                      title: 'Move Slide to Trash',
+                      message: 'Move this hero slide photo to 30-day Trash?',
+                      confirmLabel: 'Move to Trash',
+                      destructive: true,
+                      onConfirm: () =>
+                        onMoveToTrash('heroSlides', s.id, s.captionEn || s.title || `Slide #${idx + 1}`),
+                    })
+                  }
+                  className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function NewsEventsManager({
+  events,
+  onSaveSection,
+  onMoveToTrash,
+  requestConfirm,
+  onFeedback,
+}: {
+  events: NewsEventItem[];
+  onSaveSection: (section: string, value: unknown, actionLabel: string, title: string) => Promise<void>;
+  onMoveToTrash: (section: 'newsEvents', id: string, title: string) => Promise<void>;
+  requestConfirm: (req: ConfirmRequest) => void;
+  onFeedback: (msg: string, isError?: boolean) => void;
+}) {
+  const [editing, setEditing] = useState<NewsEventItem | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const startNew = () => {
+    setEditing({
+      id: `ev-${Date.now()}`,
+      titleEn: '',
+      titleAs: '',
+      descriptionEn: '',
+      descriptionAs: '',
+      date: new Date().toISOString().slice(0, 10),
+      imageUrl: null,
+      galleryPhotos: [],
+      status: 'published',
+      visible: true,
+      scheduledAt: null,
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    try {
+      const exists = events.some((ev) => ev.id === editing.id);
+      const next = exists
+        ? events.map((ev) => (ev.id === editing.id ? editing : ev))
+        : [editing, ...events];
+      await onSaveSection('newsEvents', next, exists ? 'EDIT_EVENT' : 'ADD_EVENT', editing.titleEn);
+      setEditing(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <CalendarDays className="w-5 h-5 text-[#C9A227]" />
+            <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
+              News &amp; Events ({events.length})
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Upload a cover photo, bilingual write-up, and optional extra gallery photos for each school event.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startNew}
+          className="px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4 text-[#C9A227]" /> Add News / Event
+        </button>
+      </div>
+
+      {editing && (
+        <form onSubmit={handleSave} className="rounded-2xl bg-white border border-[#C9A227]/50 p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Event Date *</label>
+              <input
+                type="date"
+                required
+                value={editing.date}
+                onChange={(e) => setEditing({ ...editing, date: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono-tabular"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Cover Photo</label>
+              <label className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 inline-flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5" />
+                {uploading ? 'Uploading...' : editing.imageUrl ? 'Replace Cover' : 'Upload Cover'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    setUploading(true);
+                    try {
+                      const url = await cmsService.uploadFile(f, { maxWidth: 1400 });
+                      setEditing((p) => (p ? { ...p, imageUrl: url } : p));
+                    } catch (err) {
+                      onFeedback(err instanceof Error ? err.message : 'Upload failed.', true);
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Extra Gallery Photos ({(editing.galleryPhotos || []).length})
+              </label>
+              <label className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 inline-flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5" />
+                Add Extra Photos
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) return;
+                    setUploading(true);
+                    try {
+                      const urls: string[] = [];
+                      for (let i = 0; i < files.length; i += 1) {
+                        urls.push(await cmsService.uploadFile(files[i], { maxWidth: 1200 }));
+                      }
+                      setEditing((p) =>
+                        p ? { ...p, galleryPhotos: [...(p.galleryPhotos || []), ...urls] } : p
+                      );
+                    } catch (err) {
+                      onFeedback(err instanceof Error ? err.message : 'Upload failed.', true);
+                    } finally {
+                      setUploading(false);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (English) *</label>
+              <input
+                type="text"
+                required
+                value={editing.titleEn}
+                onChange={(e) => setEditing({ ...editing, titleEn: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (অসমীয়া)</label>
+              <input
+                type="text"
+                value={editing.titleAs}
+                onChange={(e) => setEditing({ ...editing, titleAs: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Description (English)</label>
+              <textarea
+                rows={3}
+                value={editing.descriptionEn}
+                onChange={(e) => setEditing({ ...editing, descriptionEn: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Description (অসমীয়া)</label>
+              <textarea
+                rows={3}
+                value={editing.descriptionAs}
+                onChange={(e) => setEditing({ ...editing, descriptionAs: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+          </div>
+
+          <PublishMetaFields
+            status={editing.status || 'published'}
+            visible={editing.visible !== false}
+            scheduledAt={editing.scheduledAt}
+            onChange={(patch) => setEditing({ ...editing, ...patch })}
+          />
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Save className="w-3.5 h-3.5 text-[#C9A227]" />
+              {saving ? 'Saving...' : 'Save Event'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
+        {events.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">No events added yet.</div>
+        ) : (
+          events.map((ev) => (
+            <div key={ev.id} className="p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {ev.imageUrl && (
+                  <img src={ev.imageUrl} alt={ev.titleEn} className="w-12 h-12 rounded-lg object-cover" />
+                )}
+                <div>
+                  <p className="font-semibold text-sm text-[#0B1F4A]">{ev.titleEn}</p>
+                  <p className="text-xs text-slate-500">{ev.date}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditing(ev)}
+                  className="px-3 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestConfirm({
+                      title: 'Move Event to Trash',
+                      message: `Move "${ev.titleEn}" to 30-day Trash?`,
+                      confirmLabel: 'Move to Trash',
+                      destructive: true,
+                      onConfirm: () => onMoveToTrash('newsEvents', ev.id, ev.titleEn),
+                    })
+                  }
+                  className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function GalleryAndVideosManager({
+  gallery,
+  videos,
+  glimpses,
+  onSaveSection,
+  onMoveToTrash,
+  requestConfirm,
+  onFeedback,
+}: {
+  gallery: GalleryItem[];
+  videos: VideoCardItem[];
+  glimpses: VideoCardItem[];
+  onSaveSection: (section: string, value: unknown, actionLabel: string, title: string) => Promise<void>;
+  onMoveToTrash: (section: 'gallery' | 'videoGallery' | 'glimpses', id: string, title: string) => Promise<void>;
+  requestConfirm: (req: ConfirmRequest) => void;
+  onFeedback: (msg: string, isError?: boolean) => void;
+}) {
+  const [tab, setTab] = useState<'photos' | 'videos' | 'glimpses'>('photos');
+  const [category, setCategory] = useState<'Academic' | 'Cultural' | 'Sports' | 'Celebrations'>('Academic');
+  const [titleEn, setTitleEn] = useState('');
+  const [titleAs, setTitleAs] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  // Video state
+  const [ytUrl, setYtUrl] = useState('');
+  const [vidTitleEn, setVidTitleEn] = useState('');
+  const [vidTitleAs, setVidTitleAs] = useState('');
+  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+
+  const handlePhotoUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const added: GalleryItem[] = [];
+      for (let i = 0; i < files.length; i += 1) {
+        const url = await cmsService.uploadFile(files[i], { maxWidth: 1400 });
+        added.push({
+          id: `gal-${Date.now()}-${i}`,
+          titleEn: titleEn.trim() || `${category} Photo`,
+          titleAs: titleAs.trim(),
+          category,
+          imageUrl: url,
+          uploadedAt: new Date().toISOString().slice(0, 10),
+          status: 'published',
+          visible: true,
+        });
+      }
+      await onSaveSection('gallery', [...added, ...gallery], 'UPLOAD_GALLERY', `${category} (${added.length})`);
+      setTitleEn('');
+      setTitleAs('');
+    } catch (err) {
+      onFeedback(err instanceof Error ? err.message : 'Photo upload failed.', true);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAddVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetSection = tab === 'glimpses' ? 'glimpses' : 'videoGallery';
+    const currentList = tab === 'glimpses' ? glimpses : videos;
+    const item: VideoCardItem = {
+      id: `vid-${Date.now()}`,
+      titleEn: vidTitleEn.trim(),
+      titleAs: vidTitleAs.trim(),
+      youtubeUrl: ytUrl.trim(),
+      thumbnailUrl: thumbUrl,
+      status: 'published',
+      visible: true,
+    };
+    await onSaveSection(targetSection, [item, ...currentList], 'ADD_VIDEO', item.titleEn);
+    setYtUrl('');
+    setVidTitleEn('');
+    setVidTitleAs('');
+    setThumbUrl(null);
+  };
+
+  const activeVideos = tab === 'glimpses' ? glimpses : videos;
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {tab === 'photos' ? <ImageIcon className="w-5 h-5 text-[#C9A227]" /> : <Video className="w-5 h-5 text-[#C9A227]" />}
+          <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
+            Photo Gallery, Glimpses &amp; Videos
+          </h2>
+        </div>
+        <div className="inline-flex rounded-xl bg-[#F4F7FB] p-1 border border-slate-200">
+          {(
+            [
+              { id: 'photos', label: `Photo Gallery (${gallery.length})` },
+              { id: 'videos', label: `Video Gallery (${videos.length})` },
+              { id: 'glimpses', label: `Glimpses (${glimpses.length})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                tab === t.id ? 'bg-[#0B1F4A] text-white' : 'text-slate-700'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === 'photos' ? (
+        <>
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as typeof category)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                <option value="Academic">Academic</option>
+                <option value="Cultural">Cultural</option>
+                <option value="Sports">Sports</option>
+                <option value="Celebrations">Celebrations</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (English)</label>
+              <input
+                type="text"
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
+                placeholder="Optional caption"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (অসমীয়া)</label>
+              <input
+                type="text"
+                value={titleAs}
+                onChange={(e) => setTitleAs(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+            <label className="px-4 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5">
+              <Upload className="w-4 h-4 text-[#C9A227]" />
+              {uploading ? 'Uploading...' : 'Upload Photos'}
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => {
+                  handlePhotoUpload(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {gallery.map((g) => (
+              <div key={g.id} className="rounded-xl bg-white border border-slate-200 overflow-hidden">
+                <div className="aspect-[4/3] bg-slate-100">
+                  <img src={g.imageUrl} alt={g.titleEn} className="w-full h-full object-cover" />
+                </div>
+                <div className="p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#0B1F4A] truncate">{g.titleEn}</p>
+                    <p className="text-[10px] text-slate-500">{g.category}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestConfirm({
+                        title: 'Move Photo to Trash',
+                        message: `Move "${g.titleEn}" to 30-day Trash?`,
+                        confirmLabel: 'Move to Trash',
+                        destructive: true,
+                        onConfirm: () => onMoveToTrash('gallery', g.id, g.titleEn),
+                      })
+                    }
+                    className="p-1 rounded-lg text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <form onSubmit={handleAddVideo} className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">YouTube URL *</label>
+              <input
+                type="url"
+                required
+                value={ytUrl}
+                onChange={(e) => setYtUrl(e.target.value)}
+                placeholder="https://youtube.com/watch?v=..."
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (English) *</label>
+              <input
+                type="text"
+                required
+                value={vidTitleEn}
+                onChange={(e) => setVidTitleEn(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Custom Thumbnail (opt.)</label>
+              <label className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 inline-flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5" />
+                {thumbUrl ? 'Thumbnail Uploaded' : 'Upload Thumbnail'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    try {
+                      setThumbUrl(await cmsService.uploadFile(f, { maxWidth: 900 }));
+                    } catch (err) {
+                      onFeedback(err instanceof Error ? err.message : 'Upload failed.', true);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-4 h-4 text-[#C9A227]" /> Add Video
+            </button>
+          </form>
+
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
+            {activeVideos.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500">No videos added here yet.</div>
+            ) : (
+              activeVideos.map((v) => (
+                <div key={v.id} className="p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-sm text-[#0B1F4A]">{v.titleEn}</p>
+                    <p className="text-xs text-slate-500 font-mono-tabular">{v.youtubeUrl}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestConfirm({
+                        title: 'Move Video to Trash',
+                        message: `Move "${v.titleEn}" to 30-day Trash?`,
+                        confirmLabel: 'Move to Trash',
+                        destructive: true,
+                        onConfirm: () =>
+                          onMoveToTrash(
+                            tab === 'glimpses' ? 'glimpses' : 'videoGallery',
+                            v.id,
+                            v.titleEn
+                          ),
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function DownloadsAndImportantLinksManager({
+  mode,
+  downloads,
+  importantLinks,
+  onSaveSection,
+  onMoveToTrash,
+  requestConfirm,
+  onFeedback,
+}: {
+  mode: 'downloads' | 'importantLinks';
+  downloads: DownloadDocItem[];
+  importantLinks: ImportantLinkItem[];
+  onSaveSection: (section: string, value: unknown, actionLabel: string, title: string) => Promise<void>;
+  onMoveToTrash: (section: 'downloads' | 'importantLinks', id: string, title: string) => Promise<void>;
+  requestConfirm: (req: ConfirmRequest) => void;
+  onFeedback: (msg: string, isError?: boolean) => void;
+}) {
+  const [titleEn, setTitleEn] = useState('');
+  const [titleAs, setTitleAs] = useState('');
+  const [category, setCategory] = useState('Prospectus');
+  const [session, setSession] = useState('2026-27');
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  // Important link state
+  const [linkTitle, setLinkTitle] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  if (mode === 'downloads') {
+    const handleAddDownload = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!fileUrl) {
+        onFeedback('Please upload a PDF document first.', true);
+        return;
+      }
+      const nextItem: DownloadDocItem = {
+        id: `dl-${Date.now()}`,
+        titleEn: titleEn.trim(),
+        titleAs: titleAs.trim(),
+        category,
+        session: session.trim() || '2026-27',
+        fileUrl,
+        visible: true,
+        status: 'published',
+      };
+      await onSaveSection('downloads', [nextItem, ...downloads], 'ADD_DOWNLOAD', nextItem.titleEn);
+      setTitleEn('');
+      setTitleAs('');
+      setFileUrl(null);
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <Download className="w-5 h-5 text-[#C9A227]" />
+            <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
+              Downloads &amp; Official PDFs ({downloads.length})
+            </h2>
+          </div>
+
+          <form onSubmit={handleAddDownload} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Document Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                <option value="Prospectus">Prospectus</option>
+                <option value="Academic Calendar">Academic Calendar</option>
+                <option value="Syllabus">Syllabus</option>
+                <option value="Fee Structure">Fee Structure</option>
+                <option value="Holiday List">Holiday List</option>
+                <option value="Exam Routine">Exam Routine</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (English) *</label>
+              <input
+                type="text"
+                required
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
+                placeholder="e.g. Academic Calendar 2026-27"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Title (অসমীয়া)</label>
+              <input
+                type="text"
+                value={titleAs}
+                onChange={(e) => setTitleAs(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Session</label>
+              <input
+                type="text"
+                value={session}
+                onChange={(e) => setSession(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono-tabular"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">PDF File (max 5 MB) *</label>
+              <label className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 inline-flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5" />
+                {uploading ? 'Uploading...' : fileUrl ? 'PDF Ready' : 'Select PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    setUploading(true);
+                    try {
+                      setFileUrl(await cmsService.uploadFile(f));
+                    } catch (err) {
+                      onFeedback(err instanceof Error ? err.message : 'PDF upload failed.', true);
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={uploading}
+              className="px-4 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-4 h-4 text-[#C9A227]" /> Publish Document
+            </button>
+          </form>
+        </div>
+
+        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
+          {downloads.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">No PDFs uploaded yet.</div>
+          ) : (
+            downloads.map((d) => (
+              <div key={d.id} className="p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-sm text-[#0B1F4A]">{d.titleEn}</p>
+                  <p className="text-xs text-slate-500">
+                    {d.category || 'Document'} {d.session ? `• Session ${d.session}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {d.fileUrl && (
+                    <a
+                      href={d.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Open PDF
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestConfirm({
+                        title: 'Move Document to Trash',
+                        message: `Move "${d.titleEn}" to 30-day Trash?`,
+                        confirmLabel: 'Move to Trash',
+                        destructive: true,
+                        onConfirm: () => onMoveToTrash('downloads', d.id, d.titleEn),
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const handleAddImportantLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const item: ImportantLinkItem = {
+      id: `imp-${Date.now()}`,
+      title: linkTitle.trim(),
+      url: linkUrl.trim(),
+      logoUrl,
+      order: importantLinks.length,
+      visible: true,
+      status: 'published',
+    };
+    await onSaveSection('importantLinks', [...importantLinks, item], 'ADD_IMPORTANT_LINK', item.title);
+    setLinkTitle('');
+    setLinkUrl('');
+    setLogoUrl(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Layers className="w-5 h-5 text-[#C9A227]" />
+          <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
+            Important Links &amp; Partner Logos ({importantLinks.length})
+          </h2>
+        </div>
+
+        <form onSubmit={handleAddImportantLink} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Partner / Board Name *</label>
+            <input
+              type="text"
+              required
+              value={linkTitle}
+              onChange={(e) => setLinkTitle(e.target.value)}
+              placeholder="e.g. AHSEC / ASSEB"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Website URL *</label>
+            <input
+              type="url"
+              required
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://..."
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Logo Image (opt.)</label>
+            <label className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold cursor-pointer hover:bg-slate-50 inline-flex items-center gap-1.5">
+              <Upload className="w-3.5 h-3.5" />
+              {logoUrl ? 'Logo Ready' : 'Upload Logo'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  try {
+                    setLogoUrl(await cmsService.uploadFile(f, { maxWidth: 600 }));
+                  } catch (err) {
+                    onFeedback(err instanceof Error ? err.message : 'Logo upload failed.', true);
+                  }
+                }}
+              />
+            </label>
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+          >
+            <Plus className="w-4 h-4 text-[#C9A227]" /> Add Partner Link
+          </button>
+        </form>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        {importantLinks.map((l) => (
+          <div key={l.id} className="rounded-xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {l.logoUrl && (
+                <img src={l.logoUrl} alt={l.title} className="w-10 h-10 object-contain rounded border border-slate-100" />
+              )}
+              <div className="min-w-0">
+                <p className="font-semibold text-xs text-[#0B1F4A] truncate">{l.title}</p>
+                <p className="text-[11px] text-slate-500 truncate">{l.url}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                requestConfirm({
+                  title: 'Move Link to Trash',
+                  message: `Move "${l.title}" to 30-day Trash?`,
+                  confirmLabel: 'Move to Trash',
+                  destructive: true,
+                  onConfirm: () => onMoveToTrash('importantLinks', l.id, l.title),
+                })
+              }
+              className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

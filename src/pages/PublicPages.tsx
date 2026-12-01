@@ -1,0 +1,1163 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Download,
+  FileText,
+  GraduationCap,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  Shield,
+  Users,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { erpService } from '../services/erp';
+import type { NoticeItem } from '../types/school';
+import { EmptyState } from '../components/SchoolCrest';
+import { LanguageSwitch } from '../components/Layout';
+import { SafeRichText } from '../utils/richText';
+import {
+  CampusLifeSection,
+  EventsGallerySection,
+  SpecialCelebrationSection,
+  VisionMissionGrid,
+} from '../components/InstitutionalSections';
+
+function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <section className="bg-[#0B1F4A] text-white border-b border-[#C9A227]/30 relative overflow-hidden">
+      <div className="absolute inset-0 bg-school-lattice opacity-65 pointer-events-none" />
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div className="space-y-3 max-w-3xl">
+          <div className="h-px w-14 bg-[#C9A227]" />
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white">
+            {title}
+          </h1>
+          <p className="text-sm sm:text-base text-slate-200 leading-relaxed">{subtitle}</p>
+        </div>
+        <LanguageSwitch compact variant="navy" />
+      </div>
+    </section>
+  );
+}
+
+export function AboutPage() {
+  const { lang, t, siteContent } = useApp();
+  const about = siteContent?.about;
+
+  const history = lang === 'as' ? about?.historyAs || about?.historyEn : about?.historyEn;
+  const vision = lang === 'as' ? about?.visionAs || about?.visionEn : about?.visionEn;
+  const mission = lang === 'as' ? about?.missionAs || about?.missionEn : about?.missionEn;
+  const management = about?.management || [];
+
+  return (
+    <div>
+      <PageHeader title={t.aboutPage.title} subtitle={t.aboutPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+        {/* History */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 space-y-4"
+        >
+          <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+            {t.aboutPage.historyHeading}
+          </h2>
+          <div className="h-px w-16 bg-[#C9A227]" />
+          {history ? (
+            <p className="text-base text-slate-700 leading-relaxed max-w-prose whitespace-pre-line">
+              {history}
+            </p>
+          ) : (
+            <p className="text-sm text-slate-500 italic">{t.toBeUpdated}</p>
+          )}
+        </motion.section>
+
+        {/* Vision & Mission 6-Card Grid */}
+        <VisionMissionGrid />
+
+        {/* Vision & Mission Prose */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-3">
+            <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
+              {t.aboutPage.visionHeading}
+            </h2>
+            <div className="h-px w-12 bg-[#C9A227]" />
+            {vision ? (
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                {vision}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-500 italic">{t.toBeUpdated}</p>
+            )}
+          </div>
+
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-3">
+            <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
+              {t.aboutPage.missionHeading}
+            </h2>
+            <div className="h-px w-12 bg-[#C9A227]" />
+            {mission ? (
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                {mission}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-500 italic">{t.toBeUpdated}</p>
+            )}
+          </div>
+        </section>
+
+        {/* Management */}
+        <section className="space-y-5">
+          <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+            {t.aboutPage.managementHeading}
+          </h2>
+          {management.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {management.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-1.5"
+                >
+                  <p className="font-display text-lg font-semibold text-[#0B1F4A]">{m.name}</p>
+                  <p className="text-sm text-slate-600">
+                    {lang === 'as' ? m.roleAs || m.roleEn : m.roleEn}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title={t.noDataYet}
+              description={t.aboutPage.managementEmpty}
+              icon={<Users className="w-5 h-5" />}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function AdministrationPage() {
+  const { lang, t, siteContent } = useApp();
+  const principal = siteContent?.principal;
+  const management = siteContent?.about.management || [];
+  const school = siteContent?.school;
+  const contact = siteContent?.contact;
+
+  const affiliationText =
+    school?.boardAffiliation?.trim() ||
+    (school?.affiliationNoteEn && school.affiliationNoteEn !== '[To be updated by school]'
+      ? school.affiliationNoteEn
+      : t.toBeUpdated);
+  const codeText =
+    school?.udiseCode?.trim() || school?.schoolCode?.trim() || t.toBeUpdated;
+  const officeHours =
+    lang === 'as'
+      ? contact?.officeHoursAs || contact?.officeHoursEn
+      : contact?.officeHoursEn;
+
+  return (
+    <div>
+      <PageHeader title={t.nav.administration} subtitle={t.aboutPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+        {/* Institutional Codes & Office Details */}
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {t.homeLayout.affiliationLabel}
+            </p>
+            <p className="font-display text-lg font-semibold text-[#0B1F4A]">
+              {affiliationText}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#C9A227] p-6 space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {t.homeLayout.schoolCodeLabel}
+            </p>
+            <p className="font-mono-tabular text-lg font-semibold text-[#0B1F4A]">
+              {codeText}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {t.contactSection.hoursLabel}
+            </p>
+            <p className="text-sm font-medium text-[#0B1F4A]">
+              {officeHours || t.toBeUpdated}
+            </p>
+          </div>
+        </section>
+
+        {/* Principal Leadership Card */}
+        <section className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 sm:p-10">
+          <div className="flex flex-col md:flex-row gap-8 items-start">
+            {principal?.photoUrl ? (
+              <img
+                src={principal.photoUrl}
+                alt={principal.name || 'Principal'}
+                referrerPolicy="no-referrer"
+                className="w-28 h-28 rounded-full object-cover border-[3px] border-[#C9A227] shrink-0"
+              />
+            ) : (
+              <div className="w-28 h-28 rounded-full bg-[#F4F7FB] border-2 border-dashed border-[#C9A227]/60 flex items-center justify-center text-center p-3 text-[11px] text-slate-500 shrink-0">
+                {t.principal.emptyPhoto}
+              </div>
+            )}
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#9A7A16]">
+                {lang === 'as'
+                  ? principal?.designationAs || principal?.designationEn
+                  : principal?.designationEn}
+              </p>
+              <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                {principal?.name || t.toBeUpdated}
+              </h2>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+                {(lang === 'as'
+                  ? principal?.messageAs || principal?.messageEn
+                  : principal?.messageEn) || t.principal.emptyMessage}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Governing Body / Management */}
+        <section className="space-y-5">
+          <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+            {t.aboutPage.managementHeading}
+          </h2>
+          {management.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {management.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-1.5"
+                >
+                  <p className="font-display text-lg font-semibold text-[#0B1F4A]">{m.name}</p>
+                  <p className="text-sm text-slate-600">
+                    {lang === 'as' ? m.roleAs || m.roleEn : m.roleEn}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title={t.noDataYet}
+              description={t.aboutPage.managementEmpty}
+              icon={<Users className="w-5 h-5" />}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function AcademicsPage() {
+  const { lang, t, siteContent } = useApp();
+  const academics = siteContent?.academics;
+  const classes = academics?.classes || [];
+  const streamsNote =
+    lang === 'as'
+      ? academics?.streamsNoteAs || academics?.streamsNoteEn
+      : academics?.streamsNoteEn;
+  const curriculumNote =
+    lang === 'as'
+      ? academics?.curriculumNoteAs || academics?.curriculumNoteEn
+      : academics?.curriculumNoteEn;
+  const calendarEvents = academics?.calendarEvents || [];
+
+  const stages = Array.from(new Set(classes.map((c) => c.stage)));
+
+  return (
+    <div>
+      <PageHeader title={t.academicsPage.title} subtitle={t.academicsPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
+        {/* Classes Offered */}
+        <section className="space-y-6">
+          <div className="space-y-1.5">
+            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+              {t.academicsPage.classesHeading}
+            </h2>
+            <p className="text-sm text-slate-600">{t.hero.classesRange}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {stages.map((stage) => {
+              const stageClasses = classes.filter((c) => c.stage === stage);
+              return (
+                <div
+                  key={stage}
+                  className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4"
+                >
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">{stage}</h3>
+                    <GraduationCap className="w-4 h-4 text-[#C9A227]" />
+                  </div>
+                  <ul className="space-y-2">
+                    {stageClasses.map((cls) => (
+                      <li
+                        key={cls.id}
+                        className="text-sm text-slate-700 flex items-center justify-between py-1"
+                      >
+                        <span>{lang === 'as' ? cls.nameAs : cls.nameEn}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Streams & Curriculum */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-3">
+            <div className="flex items-center gap-2.5 text-[#0B1F4A]">
+              <BookOpen className="w-5 h-5 text-[#C9A227]" />
+              <h2 className="font-display text-xl font-semibold">
+                {t.academicsPage.streamsHeading}
+              </h2>
+            </div>
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+              {streamsNote || t.toBeUpdated}
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-3">
+            <div className="flex items-center gap-2.5 text-[#0B1F4A]">
+              <FileText className="w-5 h-5 text-[#C9A227]" />
+              <h2 className="font-display text-xl font-semibold">
+                {lang === 'as' ? 'পাঠ্যক্ৰম নিৰ্দেশনা' : 'Curriculum & Medium'}
+              </h2>
+            </div>
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+              {curriculumNote || t.toBeUpdated}
+            </p>
+          </div>
+        </section>
+
+        {/* Academic Calendar */}
+        <section className="space-y-5">
+          <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+            {t.academicsPage.calendarHeading}
+          </h2>
+          {calendarEvents.length > 0 ? (
+            <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden">
+              <div className="divide-y divide-slate-100">
+                {calendarEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-[#0B1F4A]">
+                        {lang === 'as' ? ev.titleAs || ev.titleEn : ev.titleEn}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">{ev.category}</p>
+                    </div>
+                    <span className="font-mono-tabular text-xs font-medium text-slate-600">
+                      {ev.date}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              title={t.noDataYet}
+              description={t.academicsPage.calendarEmpty}
+              icon={<Calendar className="w-5 h-5" />}
+            />
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function AdmissionsPage() {
+  const { lang, t, siteContent } = useApp();
+  const admissions = siteContent?.admissions;
+  const classes = siteContent?.academics.classes || [];
+
+  const [applicantName, setApplicantName] = useState('');
+  const [guardianName, setGuardianName] = useState('');
+  const [applyingClass, setApplyingClass] = useState('Ankur (Pre-Primary)');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ referenceId: string; message: string } | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await erpService.submitEnquiry({
+        type: 'admission',
+        applicantName,
+        guardianName,
+        applyingClass,
+        mobile,
+        email,
+        message,
+      });
+      setResult({ referenceId: res.referenceId, message: res.message });
+      setApplicantName('');
+      setGuardianName('');
+      setMobile('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.errorRetry);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader title={t.admissionsPage.title} subtitle={t.admissionsPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        {/* Left: Process & Required Documents */}
+        <div className="lg:col-span-6 space-y-10">
+          <section className="space-y-4">
+            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+              {t.admissionsPage.processHeading}
+            </h2>
+            {admissions && admissions.processSteps.length > 0 ? (
+              <div className="space-y-4">
+                {admissions.processSteps.map((step) => (
+                  <div
+                    key={step.id}
+                    className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5 flex items-start gap-4"
+                  >
+                    <span className="font-mono-tabular text-sm font-bold text-[#C9A227] pt-0.5">
+                      0{step.stepNumber}.
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#0B1F4A]">
+                        {lang === 'as' ? step.titleAs || step.titleEn : step.titleEn}
+                      </h3>
+                      <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                        {lang === 'as' ? step.descriptionAs || step.descriptionEn : step.descriptionEn}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                title={t.noDataYet}
+                description={t.admissionsPage.processEmpty}
+              />
+            )}
+          </section>
+
+          <section className="space-y-4">
+            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+              {t.admissionsPage.docsHeading}
+            </h2>
+            {admissions && admissions.requiredDocuments.length > 0 ? (
+              <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
+                {admissions.requiredDocuments.map((doc) => (
+                  <div key={doc.id} className="px-5 py-3.5 flex items-center justify-between text-sm">
+                    <span className="text-slate-700">
+                      {lang === 'as' ? doc.titleAs || doc.titleEn : doc.titleEn}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {doc.mandatory ? 'Mandatory' : 'If applicable'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                title={t.noDataYet}
+                description={t.admissionsPage.docsEmpty}
+              />
+            )}
+          </section>
+        </div>
+
+        {/* Right: Admission Enquiry Form */}
+        <div className="lg:col-span-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 shadow-xs space-y-6">
+            <div className="space-y-1.5">
+              <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                {t.admissionsPage.formHeading}
+              </h2>
+              <p className="text-sm text-slate-600">{t.admissionsPage.formSubtitle}</p>
+            </div>
+
+            {result ? (
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 space-y-3">
+                <div className="flex items-center gap-2 text-emerald-800 font-semibold">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span>{t.admissionsPage.submittedTitle}</span>
+                </div>
+                <p className="text-sm text-emerald-900">{result.message}</p>
+                <p className="font-mono-tabular text-xs font-semibold text-emerald-800">
+                  Reference ID: {result.referenceId}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setResult(null)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 transition-colors"
+                >
+                  Submit Another Enquiry
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.admissionsPage.studentName} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={applicantName}
+                    onChange={(e) => setApplicantName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.admissionsPage.guardianName} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={guardianName}
+                    onChange={(e) => setGuardianName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {t.admissionsPage.applyingClass} *
+                    </label>
+                    <select
+                      value={applyingClass}
+                      onChange={(e) => setApplyingClass(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#0B1F4A]"
+                    >
+                      {classes.map((c) => (
+                        <option key={c.id} value={c.nameEn}>
+                          {lang === 'as' ? c.nameAs : c.nameEn}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {t.admissionsPage.mobile} *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      pattern="[0-9]{10}"
+                      placeholder="10-digit mobile"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:border-[#0B1F4A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.admissionsPage.email}
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.admissionsPage.notes}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 px-6 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] disabled:opacity-60 text-white font-semibold text-sm transition-colors"
+                >
+                  {submitting ? t.common.loading : t.admissionsPage.submit}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function NoticesPage() {
+  const { lang, t, siteContent } = useApp();
+  const [erpNotices, setErpNotices] = useState<NoticeItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<string>('All');
+
+  useEffect(() => {
+    erpService
+      .getNotices()
+      .then((res) => setErpNotices(res.notices || []))
+      .catch(() => setErpNotices([]));
+  }, []);
+
+  const allNotices = useMemo(() => {
+    const local = siteContent?.notices || [];
+    return [...erpNotices, ...local];
+  }, [erpNotices, siteContent]);
+
+  const filtered = useMemo(() => {
+    return allNotices.filter((n) => {
+      if (filter !== 'All' && n.category !== filter) return false;
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        n.titleEn.toLowerCase().includes(q) ||
+        n.titleAs.toLowerCase().includes(q) ||
+        n.descriptionEn.toLowerCase().includes(q)
+      );
+    });
+  }, [allNotices, filter, search]);
+
+  return (
+    <div>
+      <PageHeader title={t.noticesPage.title} subtitle={t.noticesPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white border border-[#0B1F4A]/10 self-start">
+            {['All', 'Admission', 'Exam', 'Holiday', 'Result', 'General', 'Notice', 'Event', 'Circular'].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter(cat)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  filter === cat
+                    ? 'bg-[#0B1F4A] text-white'
+                    : 'text-slate-600 hover:text-[#0B1F4A]'
+                }`}
+              >
+                {cat === 'All' ? t.noticesPage.all : cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t.noticesPage.searchPlaceholder}
+              className="w-full rounded-xl bg-white border border-[#0B1F4A]/15 pl-9 pr-3.5 py-2 text-sm focus:outline-none focus:border-[#0B1F4A]"
+            />
+          </div>
+        </div>
+
+        {filtered.length > 0 ? (
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
+            {filtered.map((notice) => {
+              const fileHref = notice.attachmentUrl || notice.pdfUrl;
+              return (
+                <div
+                  key={notice.id}
+                  className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span className="font-semibold text-[#0B1F4A]">{notice.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-tabular">{notice.date}</span>
+                      {notice.pinned && (
+                        <span className="px-2 py-0.5 rounded bg-[#FBF6E8] border border-[#C9A227]/40 text-[10px] font-bold text-[#9A7A16] uppercase">
+                          Pinned
+                        </span>
+                      )}
+                      {notice.isNew && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-bold text-white uppercase">
+                          NEW
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                      {lang === 'as' ? notice.titleAs || notice.titleEn : notice.titleEn}
+                    </h2>
+                    <p className="text-sm text-slate-600 max-w-3xl leading-relaxed whitespace-pre-line">
+                      {lang === 'as'
+                        ? notice.descriptionAs || notice.descriptionEn
+                        : notice.descriptionEn}
+                    </p>
+                  </div>
+
+                  {fileHref && (
+                    <a
+                      href={fileHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#0B1F4A]/15 text-xs font-semibold text-[#0B1F4A] hover:bg-[#F6F8FB] whitespace-nowrap shrink-0 self-start sm:self-center"
+                    >
+                      <Download className="w-4 h-4" />
+                      {fileHref.endsWith('.pdf') ? t.noticesPage.downloadPdf : 'View Attachment'}
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState title={t.noDataYet} description={t.noticesPage.empty} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function GalleryPage() {
+  const { t } = useApp();
+
+  return (
+    <div>
+      <PageHeader title={t.nav.gallery} subtitle={t.eventsGallerySection.subtitle} />
+      <EventsGallerySection />
+      <CampusLifeSection />
+      <SpecialCelebrationSection />
+    </div>
+  );
+}
+
+export function FacultyPage() {
+  const { lang, t, siteContent } = useApp();
+  const faculty = siteContent?.faculty || [];
+
+  return (
+    <div>
+      <PageHeader title={t.facultyPage.title} subtitle={t.facultyPage.subtitle} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        {faculty.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {faculty.map((member) => (
+              <div
+                key={member.id}
+                className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-2"
+              >
+                <h2 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                  {member.name}
+                </h2>
+                <p className="text-sm font-medium text-slate-700">
+                  {lang === 'as'
+                    ? member.designationAs || member.designationEn
+                    : member.designationEn}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {member.department} · {member.qualification}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={t.noDataYet}
+            description={t.facultyPage.empty}
+            icon={<Users className="w-5 h-5" />}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ContactPage() {
+  const { lang, t, siteContent } = useApp();
+  const contact = siteContent?.contact;
+
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sentRef, setSentRef] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await erpService.submitEnquiry({
+        type: 'contact',
+        applicantName: name,
+        mobile,
+        email,
+        message,
+      });
+      setSentRef(res.referenceId);
+      setName('');
+      setMobile('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.errorRetry);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader title={t.contactSection.heading} subtitle={t.schoolName} />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="lg:col-span-6 space-y-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-5">
+            <div className="flex items-start gap-3">
+              <MapPin className="w-5 h-5 text-[#C9A227] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  {t.contactSection.addressLabel}
+                </p>
+                <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">
+                  {lang === 'as' ? contact?.addressAs || t.location : contact?.addressEn || t.location}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <Phone className="w-5 h-5 text-[#C9A227] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  {t.contactSection.phoneLabel}
+                </p>
+                <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">
+                  {contact?.phone || t.toBeUpdated}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <Mail className="w-5 h-5 text-[#C9A227] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-slate-500">
+                  {t.contactSection.emailLabel}
+                </p>
+                <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">
+                  {contact?.email || t.toBeUpdated}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {contact?.mapEmbedUrl ? (
+            <div className="rounded-2xl overflow-hidden border border-[#0B1F4A]/10 aspect-[16/10] bg-white">
+              <iframe
+                src={contact.mapEmbedUrl}
+                title="School Location Map"
+                className="w-full h-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          ) : (
+            <EmptyState
+              compact
+              title="Bahakati, Dhubri (Assam)"
+              description={t.contactSection.mapEmpty}
+              icon={<MapPin className="w-5 h-5" />}
+            />
+          )}
+        </div>
+
+        <div className="lg:col-span-6">
+          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-5">
+            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+              {t.contactSection.sendEnquiry}
+            </h2>
+
+            {sentRef ? (
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 space-y-2">
+                <p className="text-sm font-semibold text-emerald-900">
+                  {t.admissionsPage.submittedTitle}
+                </p>
+                <p className="font-mono-tabular text-xs text-emerald-800">
+                  Reference ID: {sentRef}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSentRef(null)}
+                  className="text-xs font-semibold text-emerald-800 underline"
+                >
+                  Send another message
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {t.admissionsPage.mobile} *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      pattern="[0-9]{10}"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:border-[#0B1F4A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      {t.admissionsPage.email}
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Message *
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white font-semibold text-sm transition-colors"
+                >
+                  {submitting ? t.common.loading : t.common.submit}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
+  const { t } = useApp();
+
+  const headerTitle =
+    mode === 'privacy'
+      ? t.nav.privacy
+      : mode === 'terms'
+        ? t.nav.terms
+        : t.nav.refund;
+
+  return (
+    <div>
+      <PageHeader title={headerTitle} subtitle={t.schoolName} />
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed">
+          {mode === 'privacy' ? (
+            <>
+              <div className="flex items-center gap-2.5 text-[#0B1F4A] font-semibold">
+                <Shield className="w-5 h-5 text-[#C9A227]" />
+                <h2 className="font-display text-2xl">Child Data Protection Notice</h2>
+              </div>
+              <p>
+                Gopinath Bordoloi Senior Secondary School, Paglahat (Bahakati, Dhubri, Assam)
+                maintains strict safeguards for the protection of minor students&apos; academic,
+                attendance, and guardian contact records.
+              </p>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>
+                  <strong>Verification Before Access:</strong> Student and Guardian Portal accounts
+                  cannot be registered without matching Admission Number, Date of Birth, and
+                  registered Guardian Mobile Number against official school ERP records, followed by
+                  OTP verification.
+                </li>
+                <li>
+                  <strong>Strict Record Scoping:</strong> Authenticated students and guardians can
+                  only view records belonging to their own verified Admission Number(s).
+                </li>
+                <li>
+                  <strong>Credential Security:</strong> Passwords are never stored in plain text
+                  and are salted and hashed on the server. Sessions automatically time out after 15
+                  minutes of inactivity.
+                </li>
+                <li>
+                  <strong>Zero Third-Party Tracking:</strong> Student portal data is never shared
+                  with advertisers or external analytics brokers.
+                </li>
+              </ul>
+            </>
+          ) : mode === 'terms' ? (
+            <>
+              <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                Terms of Portal & Website Use
+              </h2>
+              <p>
+                Access to the Student and Guardian Portal of Gopinath Bordoloi Senior Secondary
+                School, Paglahat is provided strictly for enrolled students and their verified legal
+                guardians for academic session 2026-27 and subsequent sessions.
+              </p>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>
+                  Portal IDs (e.g. GBSS-26-xxxx) and passwords must be kept confidential by the
+                  guardian or student.
+                </li>
+                <li>
+                  Official marks sheets, transfer certificates, and fee receipts bear final
+                  validity upon verification by the school office.
+                </li>
+                <li>
+                  Misuse or repeated unauthorized sign-in attempts automatically lock portal access
+                  for student safety.
+                </li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                Fee Payment & Refund Policy
+              </h2>
+              <p>
+                Fee payments recorded for Gopinath Bordoloi Senior Secondary School, Paglahat
+                (Bahakati, Dhubri, Assam) are governed by the institutional accounting norms of the
+                school office.
+              </p>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>
+                  <strong>Duplicate or Failed Online Transactions:</strong> Any excess or duplicate
+                  payment detected against the same student Admission Number and installment receipt
+                  is reconciled with the school ERP fee ledger and adjusted or refunded after office
+                  verification.
+                </li>
+                <li>
+                  <strong>Fee Receipts:</strong> Guardians are advised to retain official receipt
+                  numbers from the Portal or School Counter for any fee-related enquiry.
+                </li>
+                <li>
+                  <strong>Office Review:</strong> Refund or adjustment requests must be submitted in
+                  writing to the School Office with the transaction reference and Admission Number.
+                </li>
+              </ul>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CustomCmsPageView({ slug }: { slug: string }) {
+  const { lang, siteContent, navigate, t } = useApp();
+  const page = (siteContent?.customPages || []).find(
+    (p) => p.slug.toLowerCase() === slug.toLowerCase()
+  );
+
+  if (!page) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="font-display text-2xl font-bold text-[#0B1F4A]">Page Not Found</h1>
+        <p className="text-sm text-slate-600">
+          This institutional page has not been published yet.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="px-5 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-sm font-semibold"
+        >
+          {t.common.backHome}
+        </button>
+      </div>
+    );
+  }
+
+  const title = lang === 'as' ? page.titleAs || page.titleEn : page.titleEn;
+  const subtitle = lang === 'as' ? page.subtitleAs || page.subtitleEn || '' : page.subtitleEn || '';
+  const bodyHtml = lang === 'as' ? page.contentAs || page.contentEn : page.contentEn;
+
+  return (
+    <div>
+      <PageHeader title={title} subtitle={subtitle || t.schoolName} />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 shadow-xs">
+          {bodyHtml ? (
+            <SafeRichText html={bodyHtml} />
+          ) : (
+            <p className="text-sm text-slate-500 italic">{t.toBeUpdated}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
