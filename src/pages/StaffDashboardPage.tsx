@@ -14,6 +14,7 @@ import {
   Inbox,
   Layers,
   Link2,
+  ListTree,
   LogOut,
   MapPin,
   Megaphone,
@@ -60,10 +61,12 @@ import {
   HeroSliderManager,
   NewsEventsManager,
 } from '../components/cms/MediaManagers';
+import { MenuManager } from '../components/cms/MenuManager';
 
 type DashboardTab =
   | 'notices'
   | 'ticker'
+  | 'menuManager'
   | 'quickLinks'
   | 'heroSlider'
   | 'newsEvents'
@@ -154,6 +157,12 @@ export function StaffDashboardPage() {
         label: 'Latest Updates Ticker',
         icon: <Megaphone className="w-4 h-4" />,
         roles: ['super_admin', 'content_editor', 'notice_writer'],
+      },
+      {
+        id: 'menuManager',
+        label: 'Navigation Menu',
+        icon: <ListTree className="w-4 h-4" />,
+        roles: ['super_admin', 'content_editor'],
       },
       {
         id: 'quickLinks',
@@ -548,6 +557,14 @@ export function StaffDashboardPage() {
                   items={site.announcements || []}
                   onSaveSection={handleSaveSection}
                   onMoveToTrash={handleMoveToTrash}
+                  requestConfirm={setConfirmModal}
+                />
+              )}
+
+              {activeTab === 'menuManager' && (
+                <MenuManager
+                  navMenu={site.navMenu}
+                  onSaveSection={handleSaveSection}
                   requestConfirm={setConfirmModal}
                 />
               )}

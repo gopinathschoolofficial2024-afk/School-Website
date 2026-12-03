@@ -46,6 +46,16 @@ const QUICK_LINK_ICONS: QuickLinkIconName[] = [
   'MessageSquare',
   'Link2',
   'FileText',
+  'KeyRound',
+  'HelpCircle',
+  'ClipboardList',
+  'CreditCard',
+  'CheckSquare',
+  'Phone',
+  'Building2',
+  'Compass',
+  'UserPlus',
+  'AlertCircle',
 ];
 
 const todayIsoDate = () => new Date().toISOString().slice(0, 10);
@@ -847,11 +857,11 @@ export function QuickLinksManager({
           <div className="flex items-center gap-2">
             <Link2 className="w-5 h-5 text-[#C9A227]" />
             <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
-              Quick Links Cards (Left &amp; Right)
+              Portal Quick Links (School Portal &amp; Student Portal)
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage icons, labels, internal/external URLs, new-tab option, and red NEW badges on both Quick Links columns.
+            Manage icons, labels, internal/external URLs, new-tab option, and red NEW badges on both School Portal and Student Portal cards.
           </p>
         </div>
 
@@ -867,7 +877,7 @@ export function QuickLinksManager({
                 side === 'quickLinksLeft' ? 'bg-[#0B1F4A] text-white' : 'text-slate-700'
               }`}
             >
-              Left Card ({leftLinks.length})
+              School Portal (Left) ({leftLinks.length})
             </button>
             <button
               type="button"
@@ -879,7 +889,7 @@ export function QuickLinksManager({
                 side === 'quickLinksRight' ? 'bg-[#0B1F4A] text-white' : 'text-slate-700'
               }`}
             >
-              Right Card ({rightLinks.length})
+              Student Portal (Right) ({rightLinks.length})
             </button>
           </div>
           <button
@@ -1072,7 +1082,7 @@ export function QuickLinksManager({
           <div className="rounded-2xl bg-[#0B1F4A] text-white overflow-hidden border border-[#C9A227]/30">
             <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[#C9A227]">
-                {side === 'quickLinksLeft' ? 'Left Card Preview' : 'Right Card Preview'}
+                {side === 'quickLinksLeft' ? 'School Portal Preview' : 'Student Portal Preview'}
               </span>
             </div>
             <div className="divide-y divide-white/10">

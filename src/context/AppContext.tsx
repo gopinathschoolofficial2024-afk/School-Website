@@ -9,6 +9,7 @@ interface AppContextValue {
   setLang: (lang: Language) => void;
   t: ReturnType<typeof getT>;
   route: string;
+  routeSearch: string;
   navigate: (to: string) => void;
   siteContent: SiteContent | null;
   loadingSiteContent: boolean;
@@ -38,6 +39,7 @@ const INACTIVITY_LOGOUT_MS = 15 * 60 * 1000;
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Language>('en');
   const [route, setRoute] = useState<string>(() => window.location.pathname || '/');
+  const [routeSearch, setRouteSearch] = useState<string>(() => window.location.search || '');
   const [siteContent, setSiteContent] = useState<SiteContent | null>(null);
   const [loadingSiteContent, setLoadingSiteContent] = useState<boolean>(true);
 
@@ -109,6 +111,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handlePopState = () => {
       setRoute(window.location.pathname || '/');
+      setRouteSearch(window.location.search || '');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('popstate', handlePopState);
@@ -116,12 +119,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const navigate = useCallback((to: string) => {
-    const clean = to.startsWith('/') ? to : `/${to}`;
-    if (window.location.pathname !== clean) {
-      window.history.pushState({}, '', clean);
+    const clean = to.startsWith('/') || to.startsWith('#') ? to : `/${to}`;
+    if (clean.startsWith('#')) {
+      document.querySelector(clean)?.scrollIntoView({ behavior: 'smooth' });
+      return;
     }
-    setRoute(clean);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const url = new URL(clean, window.location.origin);
+    const nextPath = url.pathname || '/';
+    const nextSearch = url.search || '';
+    const nextFull = `${nextPath}${nextSearch}${url.hash || ''}`;
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextFull) {
+      window.history.pushState({}, '', nextFull);
+    }
+    setRoute(nextPath);
+    setRouteSearch(nextSearch);
+    if (url.hash) {
+      const targetHash = url.hash;
+      const scrollToTarget = (attempt = 0) => {
+        const el = document.querySelector(targetHash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (attempt < 8) {
+          window.setTimeout(() => scrollToTarget(attempt + 1), 80);
+        }
+      };
+      window.setTimeout(() => scrollToTarget(0), 80);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, []);
 
   const setPortalAuth = useCallback((token: string | null, user: PortalUserSession | null) => {
@@ -269,6 +294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLang,
         t,
         route,
+        routeSearch,
         navigate,
         siteContent,
         loadingSiteContent,

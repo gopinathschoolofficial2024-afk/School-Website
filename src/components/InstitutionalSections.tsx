@@ -392,7 +392,7 @@ export function CampusLifeSection() {
   ];
 
   return (
-    <section className="bg-white border-y border-[#0B1F4A]/10 py-16 lg:py-20">
+    <section id="campus-life" className="scroll-mt-16 bg-white border-y border-[#0B1F4A]/10 py-16 lg:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-semibold tracking-wider text-[#9A7A16]">

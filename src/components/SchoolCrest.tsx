@@ -33,7 +33,7 @@ export function SchoolCrest({
         : size === 'auth'
           ? 'h-24 w-auto'
           : size === 'header'
-            ? 'h-[60px] lg:h-[84px] w-auto -ml-1.5 -my-1'
+            ? 'h-[60px] sm:h-[74px] lg:h-[88px] w-auto'
             : 'h-14 w-auto';
 
   const shadowClass = lightOnDark
@@ -59,7 +59,38 @@ interface EmptyStateProps {
   icon?: React.ReactNode;
   action?: React.ReactNode;
   compact?: boolean;
+  accent?: 'navy' | 'gold' | 'teal' | 'indigo' | 'orange' | 'rose';
 }
+
+const EMPTY_ACCENTS: Record<
+  NonNullable<EmptyStateProps['accent']>,
+  { border: string; iconBg: string }
+> = {
+  navy: {
+    border: 'border-[#1D4ED8]/30 bg-gradient-to-br from-[#F4F7FF] via-white to-[#FDF9EE]',
+    iconBg: 'bg-[#0B1F4A]/10 text-[#0B1F4A]',
+  },
+  gold: {
+    border: 'border-[#C9A227]/45 bg-gradient-to-br from-[#FEF9E7] via-white to-[#F4F7FF]',
+    iconBg: 'bg-[#C9A227]/15 text-[#9A7A16]',
+  },
+  teal: {
+    border: 'border-[#0F766E]/35 bg-gradient-to-br from-[#F0FDFA] via-white to-[#F4F7FB]',
+    iconBg: 'bg-[#0F766E]/10 text-[#0F766E]',
+  },
+  indigo: {
+    border: 'border-[#4338CA]/30 bg-gradient-to-br from-[#EEF2FF] via-white to-[#F4F7FB]',
+    iconBg: 'bg-[#4338CA]/10 text-[#3730A3]',
+  },
+  orange: {
+    border: 'border-[#EA580C]/35 bg-gradient-to-br from-[#FFF7ED] via-white to-[#F4F7FB]',
+    iconBg: 'bg-[#EA580C]/10 text-[#C2410C]',
+  },
+  rose: {
+    border: 'border-[#E11D48]/30 bg-gradient-to-br from-[#FFF1F2] via-white to-[#F4F7FB]',
+    iconBg: 'bg-[#E11D48]/10 text-[#9F1239]',
+  },
+};
 
 export function EmptyState({
   title,
@@ -67,14 +98,16 @@ export function EmptyState({
   icon,
   action,
   compact = false,
+  accent = 'navy',
 }: EmptyStateProps) {
+  const palette = EMPTY_ACCENTS[accent];
   return (
     <div
-      className={`rounded-2xl border border-dashed border-[#0B1F4A]/15 bg-white/80 text-center flex flex-col items-center justify-center ${
+      className={`rounded-2xl border-[1.5px] border-dashed text-center flex flex-col items-center justify-center ${palette.border} ${
         compact ? 'px-5 py-7' : 'px-6 py-12'
       }`}
     >
-      <div className="w-11 h-11 rounded-xl bg-[#0B1F4A]/[0.05] text-[#0B1F4A] flex items-center justify-center mb-3">
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-3 ${palette.iconBg}`}>
         {icon || <FileQuestion className="w-5 h-5" />}
       </div>
       <p className="text-sm font-semibold text-slate-800">{title}</p>
@@ -105,7 +138,7 @@ export function ImageSlot({
 
   if (src && !failed) {
     return (
-      <div className={`${aspectClass} rounded-2xl overflow-hidden bg-slate-100 border border-[#0B1F4A]/10 ${className}`}>
+      <div className={`${aspectClass} rounded-2xl overflow-hidden bg-slate-100 border-[1.5px] border-[#1D4ED8]/25 ${className}`}>
         <img
           src={src}
           alt={alt}
@@ -120,9 +153,9 @@ export function ImageSlot({
 
   return (
     <div
-      className={`${aspectClass} rounded-2xl bg-gradient-to-br from-[#0B1F4A]/[0.03] to-[#C9A227]/[0.08] border border-dashed border-[#0B1F4A]/18 flex flex-col items-center justify-center p-6 text-center ${className}`}
+      className={`${aspectClass} rounded-2xl bg-gradient-to-br from-[#EEF2FF] via-white to-[#FEF9E7] border-[1.5px] border-dashed border-[#C9A227]/45 flex flex-col items-center justify-center p-6 text-center ${className}`}
     >
-      <div className="w-11 h-11 rounded-xl bg-white border border-[#0B1F4A]/10 text-[#0B1F4A]/65 flex items-center justify-center mb-3 shadow-xs">
+      <div className="w-11 h-11 rounded-xl bg-white border border-[#C9A227]/35 text-[#0B1F4A]/70 flex items-center justify-center mb-3 shadow-xs">
         <ImageIcon className="w-5 h-5" />
       </div>
       <p className="text-xs font-medium text-slate-500 max-w-[220px] leading-relaxed">{emptyLabel}</p>

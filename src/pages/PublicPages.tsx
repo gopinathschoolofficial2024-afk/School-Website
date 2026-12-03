@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  ArrowRight,
   BookOpen,
   Calendar,
   CheckCircle2,
+  Clock,
   Download,
   FileText,
   GraduationCap,
@@ -18,7 +20,6 @@ import { useApp } from '../context/AppContext';
 import { erpService } from '../services/erp';
 import type { NoticeItem } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
-import { LanguageSwitch } from '../components/Layout';
 import { SafeRichText } from '../utils/richText';
 import {
   CampusLifeSection,
@@ -31,7 +32,7 @@ function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <section className="bg-[#0B1F4A] text-white border-b border-[#C9A227]/30 relative overflow-hidden">
       <div className="absolute inset-0 bg-school-lattice opacity-65 pointer-events-none" />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="space-y-3 max-w-3xl">
           <div className="h-px w-14 bg-[#C9A227]" />
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white">
@@ -39,7 +40,6 @@ function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
           </h1>
           <p className="text-sm sm:text-base text-slate-200 leading-relaxed">{subtitle}</p>
         </div>
-        <LanguageSwitch compact variant="navy" />
       </div>
     </section>
   );
@@ -61,9 +61,10 @@ export function AboutPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
         {/* History */}
         <motion.section
+          id="history"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 space-y-4"
+          className="scroll-mt-16 rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 space-y-4"
         >
           <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
             {t.aboutPage.historyHeading}
@@ -79,7 +80,9 @@ export function AboutPage() {
         </motion.section>
 
         {/* Vision & Mission 6-Card Grid */}
-        <VisionMissionGrid />
+        <div id="vision-mission" className="scroll-mt-16">
+          <VisionMissionGrid />
+        </div>
 
         {/* Vision & Mission Prose */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -197,7 +200,7 @@ export function AdministrationPage() {
         </section>
 
         {/* Principal Leadership Card */}
-        <section className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 sm:p-10">
+        <section id="principal" className="scroll-mt-16 rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 sm:p-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {principal?.photoUrl ? (
               <img
@@ -230,7 +233,7 @@ export function AdministrationPage() {
         </section>
 
         {/* Governing Body / Management */}
-        <section className="space-y-5">
+        <section id="management" className="scroll-mt-16 space-y-5">
           <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
             {t.aboutPage.managementHeading}
           </h2>
@@ -283,7 +286,7 @@ export function AcademicsPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
         {/* Classes Offered */}
-        <section className="space-y-6">
+        <section id="classes" className="scroll-mt-16 space-y-6">
           <div className="space-y-1.5">
             <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
               {t.academicsPage.classesHeading}
@@ -320,7 +323,7 @@ export function AcademicsPage() {
         </section>
 
         {/* Streams & Curriculum */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section id="curriculum" className="scroll-mt-16 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-3">
             <div className="flex items-center gap-2.5 text-[#0B1F4A]">
               <BookOpen className="w-5 h-5 text-[#C9A227]" />
@@ -347,7 +350,7 @@ export function AcademicsPage() {
         </section>
 
         {/* Academic Calendar */}
-        <section className="space-y-5">
+        <section id="calendar" className="scroll-mt-16 space-y-5">
           <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
             {t.academicsPage.calendarHeading}
           </h2>
@@ -386,7 +389,7 @@ export function AcademicsPage() {
 }
 
 export function AdmissionsPage() {
-  const { lang, t, siteContent } = useApp();
+  const { lang, t, navigate, siteContent } = useApp();
   const admissions = siteContent?.admissions;
   const classes = siteContent?.academics.classes || [];
 
@@ -431,10 +434,57 @@ export function AdmissionsPage() {
     <div>
       <PageHeader title={t.admissionsPage.title} subtitle={t.admissionsPage.subtitle} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+        <div className="card-gradient-static card-theme-gold bg-white p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-red-600 text-white rounded badge-new-pulse">
+                NEW
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#9A7A16]">
+                {siteContent?.school.session ? `Session ${siteContent.school.session}` : t.sessionBadge}
+              </span>
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F4A]">
+              {lang === 'as' ? 'অনলাইন নতুন নামভৰ্তি আবেদন' : 'Online New Admission Application'}
+            </h2>
+            <p className="text-sm text-slate-600 max-w-2xl">
+              {lang === 'as'
+                ? 'বিদ্যালয়ৰ ERP-ত মুকলি থকা শ্ৰেণীসমূহত অনলাইন নামভৰ্তিৰ বাবে আবেদন কৰক, নথিপত্ৰ আপলোড কৰক আৰু আবেদনৰ অৱস্থা চাওক।'
+                : 'Apply online for classes opened by the school in the ERP, upload required documents, and track application status with OTP security.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/admission/apply')}
+              className="btn-pro btn-pro-gold px-5 py-2.5 text-sm"
+            >
+              <GraduationCap className="w-4 h-4" />
+              <span>{lang === 'as' ? 'এতিয়াই আবেদন কৰক' : 'Apply Now'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admission/track')}
+              className="btn-pro btn-pro-navy px-4 py-2.5 text-xs sm:text-sm"
+            >
+              <span>{lang === 'as' ? 'আবেদন ট্ৰেক কৰক' : 'Track Application'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admission/verify-receipt')}
+              className="btn-pro btn-pro-outline px-4 py-2.5 text-xs sm:text-sm"
+            >
+              <span>{lang === 'as' ? 'ৰচিদ সত্যাপন' : 'Verify Receipt'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Process & Required Documents */}
         <div className="lg:col-span-6 space-y-10">
-          <section className="space-y-4">
+          <section id="process" className="scroll-mt-16 space-y-4">
             <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
               {t.admissionsPage.processHeading}
             </h2>
@@ -468,7 +518,7 @@ export function AdmissionsPage() {
             )}
           </section>
 
-          <section className="space-y-4">
+          <section id="documents" className="scroll-mt-16 space-y-4">
             <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
               {t.admissionsPage.docsHeading}
             </h2>
@@ -496,7 +546,7 @@ export function AdmissionsPage() {
         </div>
 
         {/* Right: Admission Enquiry Form */}
-        <div className="lg:col-span-6">
+        <div id="enquiry" className="scroll-mt-16 lg:col-span-6">
           <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 shadow-xs space-y-6">
             <div className="space-y-1.5">
               <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
@@ -618,7 +668,7 @@ export function AdmissionsPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-6 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] disabled:opacity-60 text-white font-semibold text-sm transition-colors"
+                  className="btn-pro btn-pro-navy w-full py-3 px-6 disabled:opacity-60 text-sm"
                 >
                   {submitting ? t.common.loading : t.admissionsPage.submit}
                 </button>
@@ -632,10 +682,18 @@ export function AdmissionsPage() {
 }
 
 export function NoticesPage() {
-  const { lang, t, siteContent } = useApp();
+  const { lang, t, siteContent, routeSearch } = useApp();
   const [erpNotices, setErpNotices] = useState<NoticeItem[]>([]);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<string>('All');
+  const [filter, setFilter] = useState<string>(() => {
+    const cat = new URLSearchParams(window.location.search).get('category');
+    return cat || 'All';
+  });
+
+  useEffect(() => {
+    const cat = new URLSearchParams(routeSearch).get('category');
+    setFilter(cat || 'All');
+  }, [routeSearch]);
 
   useEffect(() => {
     erpService
@@ -871,9 +929,29 @@ export function ContactPage() {
                 <p className="text-xs font-semibold text-slate-500">
                   {t.contactSection.phoneLabel}
                 </p>
-                <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">
-                  {contact?.phone || t.toBeUpdated}
-                </p>
+                <div className="text-sm font-medium text-[#0B1F4A] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {(() => {
+                    const nums =
+                      Array.isArray(contact?.helplinePhones) && contact.helplinePhones.length > 0
+                        ? contact.helplinePhones.map((p) => p.trim()).filter(Boolean)
+                        : (contact?.phone || '')
+                            .split(/[,|/]+/)
+                            .map((p) => p.trim())
+                            .filter(Boolean);
+                    if (nums.length === 0) return <span>{t.toBeUpdated}</span>;
+                    return nums.map((num, idx) => (
+                      <React.Fragment key={`${num}-${idx}`}>
+                        {idx > 0 && <span className="text-slate-300">|</span>}
+                        <a
+                          href={`tel:${num.replace(/[^\d+]/g, '')}`}
+                          className="tabular-nums hover:text-[#9A7A16] hover:underline"
+                        >
+                          {num}
+                        </a>
+                      </React.Fragment>
+                    ));
+                  })()}
+                </div>
               </div>
             </div>
 
@@ -883,34 +961,47 @@ export function ContactPage() {
                 <p className="text-xs font-semibold text-slate-500">
                   {t.contactSection.emailLabel}
                 </p>
-                <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">
-                  {contact?.email || t.toBeUpdated}
-                </p>
+                {contact?.helplineEmail || contact?.email ? (
+                  <a
+                    href={`mailto:${contact.helplineEmail || contact.email}`}
+                    className="inline-block text-sm font-medium text-[#0B1F4A] hover:text-[#9A7A16] hover:underline mt-0.5"
+                  >
+                    {contact.helplineEmail || contact.email}
+                  </a>
+                ) : (
+                  <p className="text-sm font-medium text-[#0B1F4A] mt-0.5">{t.toBeUpdated}</p>
+                )}
               </div>
             </div>
           </div>
 
-          {contact?.mapEmbedUrl ? (
-            <div className="rounded-2xl overflow-hidden border border-[#0B1F4A]/10 aspect-[16/10] bg-white">
-              <iframe
-                src={contact.mapEmbedUrl}
-                title="School Location Map"
-                className="w-full h-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
+          <div id="map" className="scroll-mt-16">
+            {contact?.mapEmbedUrl ? (
+              <div className="rounded-2xl overflow-hidden border border-[#0B1F4A]/10 aspect-[16/10] bg-white">
+                <iframe
+                  src={contact.mapEmbedUrl}
+                  title="School Location Map"
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                title={
+                  lang === 'as'
+                    ? contact?.addressAs || t.location
+                    : contact?.addressEn || t.location
+                }
+                description={t.contactSection.mapEmpty}
+                icon={<MapPin className="w-5 h-5" />}
               />
-            </div>
-          ) : (
-            <EmptyState
-              compact
-              title="Bahakati, Dhubri (Assam)"
-              description={t.contactSection.mapEmpty}
-              icon={<MapPin className="w-5 h-5" />}
-            />
-          )}
+            )}
+          </div>
         </div>
 
-        <div className="lg:col-span-6">
+        <div id="enquiry" className="scroll-mt-16 lg:col-span-6">
           <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 space-y-5">
             <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
               {t.contactSection.sendEnquiry}
@@ -996,7 +1087,7 @@ export function ContactPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white font-semibold text-sm transition-colors"
+                  className="btn-pro btn-pro-navy w-full py-3 text-sm disabled:opacity-60"
                 >
                   {submitting ? t.common.loading : t.common.submit}
                 </button>
@@ -1032,7 +1123,7 @@ export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
                 <h2 className="font-display text-2xl">Child Data Protection Notice</h2>
               </div>
               <p>
-                Gopinath Bordoloi Senior Secondary School, Paglahat (Bahakati, Dhubri, Assam)
+                Gopinath Bordoloi Senior Secondary School, Paglahat (Bahakati, Paglahat, Dhubri (Assam) 783332)
                 maintains strict safeguards for the protection of minor students&apos; academic,
                 attendance, and guardian contact records.
               </p>
@@ -1090,7 +1181,7 @@ export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
               </h2>
               <p>
                 Fee payments recorded for Gopinath Bordoloi Senior Secondary School, Paglahat
-                (Bahakati, Dhubri, Assam) are governed by the institutional accounting norms of the
+                (Bahakati, Paglahat, Dhubri (Assam) 783332) are governed by the institutional accounting norms of the
                 school office.
               </p>
               <ul className="list-disc pl-5 space-y-2">
@@ -1155,6 +1246,170 @@ export function CustomCmsPageView({ slug }: { slug: string }) {
           ) : (
             <p className="text-sm text-slate-500 italic">{t.toBeUpdated}</p>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DownloadsPage() {
+  const { lang, t, siteContent, navigate } = useApp();
+  const downloads = (siteContent?.downloads || []).filter(
+    (d) => d.visible !== false && d.status !== 'draft'
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title={lang === 'as' ? 'ডাউনলোডসমূহ' : 'Downloads'}
+        subtitle={
+          lang === 'as'
+            ? 'বিৱৰণ পত্ৰ, পাঠ্যক্ৰম, শৈক্ষিক পঞ্জিকা আৰু প্ৰয়োজনীয় প্ৰপত্ৰসমূহ'
+            : 'Prospectus, Academic Calendar, Syllabus, Fee Structure & Official School Forms'
+        }
+      />
+
+      <div className="w-full px-[10px] sm:px-[12px] lg:px-[16px] py-12 max-w-6xl mx-auto space-y-8">
+        {downloads.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[14px]">
+            {downloads.map((doc) => (
+              <div
+                key={doc.id}
+                className="card-gradient-border card-theme-navy overflow-hidden flex flex-col justify-between bg-white"
+              >
+                <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#2563EB] to-[#C9A227]" />
+                <div className="p-6 flex items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-[#0B1F4A]/10 text-[#0B1F4A] flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                        {lang === 'as' ? doc.titleAs || doc.titleEn : doc.titleEn}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {doc.category || (lang === 'as' ? 'বিদ্যালয় নথি' : 'Official Document')}
+                        {doc.session ? ` · ${doc.session}` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  {doc.fileUrl ? (
+                    <a
+                      href={doc.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-pro btn-pro-navy px-4 py-2 text-xs shrink-0 group"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>PDF</span>
+                    </a>
+                  ) : (
+                    <span className="px-3 py-1.5 rounded-lg bg-[#FBF6E8] border border-[#C9A227]/40 text-[11px] font-semibold text-[#9A7A16] shrink-0">
+                      {t.toBeUpdated}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            accent="navy"
+            title={t.noDataYet}
+            description={
+              lang === 'as'
+                ? 'বিদ্যালয় কাৰ্যালয়ে নথিসমূহ আপলোড কৰাৰ পিছত ইয়াত ডাউনলোড কৰিব পাৰিব।'
+                : 'School prospectus, syllabus, and application forms will appear here once uploaded by the school office.'
+            }
+            icon={<Download className="w-5 h-5" />}
+          />
+        )}
+
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="btn-pro btn-pro-outline px-5 py-2.5 text-xs uppercase tracking-wider group"
+          >
+            <span>{t.common.backHome}</span>
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const COMING_SOON_LABELS: Record<string, { en: string; as: string }> = {
+  'teacher-login': { en: 'Teacher Portal & Login', as: 'শিক্ষক পৰ্টেল আৰু লগইন' },
+  'rules-and-regulations': { en: 'School Rules & Regulations', as: 'বিদ্যালয়ৰ নিয়ম আৰু নীতি-নিৰ্দেশনা' },
+  'office-staff': { en: 'Administrative & Office Staff', as: 'কাৰ্যালয় কৰ্মচাৰীবৃন্দ' },
+  'fee-structure': { en: 'Class-Wise Fee Structure', as: 'মাচুলৰ বিৱৰণ' },
+  'campus-facilities': { en: 'Campus & Facilities', as: 'বিদ্যালয় চৌহদ আৰু সা-সুবিধা' },
+  'video-gallery': { en: 'Video Gallery', as: 'ভিডিঅ’ গেলেৰী' },
+  transport: { en: 'School Transport Information', as: 'বিদ্যালয় পৰিবহণ সেৱা' },
+  'portal-help': { en: 'Help / How to Use the Portal', as: 'সহায় / পৰ্টেল ব্যৱহাৰ বিধি' },
+};
+
+export function ComingSoonPage({ featureSlug }: { featureSlug?: string }) {
+  const { lang, t, navigate } = useApp();
+  const cleanSlug = (featureSlug || '').toLowerCase();
+  const mapped = COMING_SOON_LABELS[cleanSlug];
+  const featureTitle = mapped
+    ? lang === 'as'
+      ? mapped.as
+      : mapped.en
+    : cleanSlug
+      ? cleanSlug
+          .split('-')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : lang === 'as'
+        ? 'নতুন সুবিধা'
+        : 'School Service';
+
+  return (
+    <div>
+      <PageHeader title={featureTitle} subtitle={t.schoolName} />
+      <div className="max-w-2xl mx-auto px-4 py-14">
+        <div className="card-gradient-static card-theme-gold overflow-hidden bg-white">
+          <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#C9A227] to-[#2563EB]" />
+          <div className="p-8 sm:p-10 text-center space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FEF9E7] to-[#EEF2FF] border border-[#C9A227]/40 text-[#0B1F4A] flex items-center justify-center mx-auto shadow-xs">
+              <Clock className="w-7 h-7 text-[#9A7A16]" />
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#9A7A16]">
+                {lang === 'as' ? 'শীঘ্ৰেই উপলব্ধ হ’ব' : 'Coming Soon'}
+              </p>
+              <h2 className="font-display text-2xl font-bold text-[#0B1F4A]">
+                {featureTitle}
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
+                {lang === 'as'
+                  ? 'এই অংশটো বৰ্তমান বিদ্যালয় কাৰ্যালয়ে প্ৰস্তুত কৰি আছে। অতি সোনকালে ইয়াত সম্পূৰ্ণ তথ্য উপলব্ধ হ’ব।'
+                  : 'This section is being prepared by the school office for Session 2026-27 and will be published here soon.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="btn-pro btn-pro-navy px-5 py-2.5 text-xs uppercase tracking-wider group"
+              >
+                <span>{t.common.backHome}</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/contact')}
+                className="btn-pro btn-pro-outline px-5 py-2.5 text-xs uppercase tracking-wider"
+              >
+                {t.nav.contact}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

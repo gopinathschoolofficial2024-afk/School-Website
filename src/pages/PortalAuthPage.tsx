@@ -34,13 +34,29 @@ function getPasswordStrength(pw: string) {
   return { checks, score, label, valid: score === 5 };
 }
 
+const PORTAL_TAB_LABELS: Record<string, { en: string; as: string }> = {
+  fees: { en: 'Fee Receipt & Dues', as: 'মাচুল ৰচিদ আৰু বাকী তথ্য' },
+  academics: { en: 'Results / Marks', as: 'পৰীক্ষাৰ ফলাফল / নম্বৰ' },
+  attendance: { en: 'Attendance', as: 'উপস্থিতি' },
+  timetable: { en: 'Timetable, Exam Routine & Admit Card', as: 'সময়সূচী, পৰীক্ষাৰ সূচী আৰু প্ৰৱেশ পত্ৰ' },
+  homework: { en: 'Homework & Study Material', as: 'গৃহকৰ্ম আৰু অধ্যয়ন সামগ্ৰী' },
+  certificates: { en: 'Certificate Request (TC, Bonafide)', as: 'প্ৰমাণপত্ৰ আবেদন (TC, Bonafide)' },
+};
+
 export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
-  const { lang, t, navigate, siteContent, setPortalAuth } = useApp();
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
+  const { lang, t, navigate, routeSearch, siteContent, setPortalAuth } = useApp();
+  const searchParams = useMemo(() => new URLSearchParams(routeSearch), [routeSearch]);
+  const requestedMode = searchParams.get('mode');
+  const requestedRole = searchParams.get('role');
+  const requestedTab = searchParams.get('tab');
+
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(() =>
+    requestedMode === 'forgot' ? 'forgot' : initialMode
+  );
 
   useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
+    setMode(requestedMode === 'forgot' ? 'forgot' : initialMode);
+  }, [initialMode, requestedMode]);
 
   // Login State
   const [loginId, setLoginId] = useState('');
@@ -51,7 +67,15 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
 
   // Registration State
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [role, setRole] = useState<PortalRole>('guardian');
+  const [role, setRole] = useState<PortalRole>(() =>
+    requestedRole === 'student' ? 'student' : 'guardian'
+  );
+
+  useEffect(() => {
+    if (requestedRole === 'student' || requestedRole === 'guardian') {
+      setRole(requestedRole);
+    }
+  }, [requestedRole]);
   const [admissionNo, setAdmissionNo] = useState('');
   const [dob, setDob] = useState('');
   const [mobile, setMobile] = useState('');
@@ -107,7 +131,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
         return;
       }
       setPortalAuth(data.token, data.user as PortalUserSession);
-      navigate('/portal');
+      navigate(requestedTab ? `/portal?tab=${encodeURIComponent(requestedTab)}` : '/portal');
     } catch {
       setLoginError(t.common.errorRetry);
     } finally {
@@ -217,7 +241,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
         return;
       }
       setPortalAuth(data.token, data.user as PortalUserSession);
-      navigate('/portal');
+      navigate(requestedTab ? `/portal?tab=${encodeURIComponent(requestedTab)}` : '/portal');
     } catch {
       setRegError(t.common.errorRetry);
     } finally {
@@ -352,7 +376,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
         </div>
 
         {/* Right Interactive Auth / Registration Card */}
-        <div className="lg:col-span-7 rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-9 shadow-xs">
+        <div className="lg:col-span-7 card-gradient-static card-theme-navy bg-white p-6 sm:p-9">
           <div className="flex justify-center mb-5">
             <SchoolCrest
               logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
@@ -364,10 +388,26 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
             <div className="space-y-6">
               <div>
                 <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-                  {t.hero.ctaLogin}
+                  {requestedRole === 'student'
+                    ? lang === 'as'
+                      ? 'ছাত্ৰ পৰ্টেল লগইন'
+                      : 'Student Portal Login'
+                    : requestedRole === 'guardian'
+                      ? lang === 'as'
+                        ? 'অভিভাৱক পৰ্টেল লগইন'
+                        : 'Guardian Portal Login'
+                      : t.hero.ctaLogin}
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">{t.portal.loginSubtitle}</p>
               </div>
+
+              {requestedTab && PORTAL_TAB_LABELS[requestedTab] && (
+                <div className="rounded-xl bg-gradient-to-r from-[#EEF2FF] to-[#FEF9E7] border border-[#C9A227]/45 px-4 py-3 text-xs font-medium text-[#0B1F4A]">
+                  {lang === 'as'
+                    ? `প্ৰথমে লগইন কৰক: ${PORTAL_TAB_LABELS[requestedTab].as} চাবলৈ আপোনাৰ পৰ্টেল আইডি আৰু পাছৱৰ্ড ব্যৱহাৰ কৰক।`
+                    : `Please sign in first to open: ${PORTAL_TAB_LABELS[requestedTab].en}. You will be taken directly there after signing in.`}
+                </div>
+              )}
 
               {loginError && (
                 <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 flex items-start gap-2.5 text-sm text-red-700">
@@ -426,7 +466,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                 <button
                   type="submit"
                   disabled={loginLoading}
-                  className="w-full py-3 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] disabled:opacity-60 text-white font-semibold text-sm transition-colors"
+                  className="btn-pro btn-pro-navy w-full py-3 disabled:opacity-60 text-sm"
                 >
                   {loginLoading ? t.common.loading : t.portal.signIn}
                 </button>
@@ -545,10 +585,10 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="w-full py-3 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2"
+                    className="btn-pro btn-pro-navy w-full py-3 text-sm group"
                   >
-                    Continue to ERP Verification
-                    <ArrowRight className="w-4 h-4" />
+                    <span>Continue to ERP Verification</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>
               )}
@@ -752,7 +792,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                   <button
                     type="submit"
                     disabled={regLoading || !strength.valid}
-                    className="w-full py-3 rounded-xl bg-[#C9A227] hover:bg-[#b8921f] disabled:opacity-50 text-[#071535] font-semibold text-sm transition-colors"
+                    className="btn-pro btn-pro-gold w-full py-3 disabled:opacity-50 text-sm"
                   >
                     {regLoading ? t.common.loading : t.portal.completeReg}
                   </button>

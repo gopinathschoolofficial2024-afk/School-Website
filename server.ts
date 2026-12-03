@@ -5,6 +5,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import { createCmsRouter, filterSiteContentForPublic } from './server/cmsRouter.ts';
+import { createAdmissionRouter } from './server/admissionRouter.ts';
 
 dotenv.config();
 
@@ -317,7 +318,18 @@ function getPublicLogoUrl(): string {
 
 function buildEmailOtpTemplateHeader(): string {
   const logoUrl = getPublicLogoUrl();
-  return `<div style="text-align:center;padding:16px 0;border-bottom:2px solid #C9A227;"><img src="${logoUrl}" alt="Gopinath Bordoloi Sr. Sec. School, Paglahat logo" width="84" height="78" style="object-fit:contain;display:inline-block;" /><h2 style="margin:8px 0 0;color:#0B1F4A;font-family:Georgia,serif;">Gopinath Bordoloi Sr. Sec. School, Paglahat</h2><p style="margin:4px 0 0;color:#475569;font-size:12px;">Bahakati, Dhubri (Assam)</p></div>`;
+  const content = readSiteContent() as {
+    school?: { nameEn?: string; locationEn?: string };
+    contact?: { addressEn?: string; phone?: string };
+  };
+  const nameEn = content.school?.nameEn || 'Gopinath Bordoloi Sr. Sec. School, Paglahat';
+  const addressEn =
+    content.contact?.addressEn ||
+    content.school?.locationEn ||
+    'Bahakati, Paglahat, Dhubri (Assam) 783332';
+  const phone = (content.contact?.phone || '').trim();
+  const phoneLine = phone ? `<p style="margin:2px 0 0;color:#475569;font-size:11px;">Helpline: ${phone}</p>` : '';
+  return `<div style="text-align:center;padding:16px 0;border-bottom:2px solid #C9A227;"><img src="${logoUrl}" alt="${nameEn} logo" width="84" height="78" style="object-fit:contain;display:inline-block;" /><h2 style="margin:8px 0 0;color:#0B1F4A;font-family:Georgia,serif;">${nameEn}</h2><p style="margin:4px 0 0;color:#475569;font-size:12px;">${addressEn}</p>${phoneLine}</div>`;
 }
 
 async function dispatchSmsOtp(mobile: string, otp: string): Promise<{ configured: boolean; sent: boolean }> {
@@ -445,6 +457,17 @@ async function startServer() {
   });
 
   app.use('/api/cms', cms.router);
+
+  const admission = createAdmissionRouter({
+    dataDir: DATA_DIR,
+    signingSecret: SIGNING_SECRET,
+    readSiteContent,
+    callErp,
+    isErpConnected: () => Boolean(getErpConfig()),
+    dispatchSmsOtp,
+  });
+
+  app.use(admission.router);
 
   // Clean up expired verifications periodically
   setInterval(() => {
@@ -1177,6 +1200,33 @@ async function startServer() {
     res.status(201).json({
       item,
       syncedToErp: Boolean(erpRes.connected && erpRes.ok),
+    });
+  });
+
+  app.get('/api/erp/student/:admissionNo/admission-receipt', requirePortalAuth, async (req: AuthedRequest, res) => {
+    const admissionNo = req.params.admissionNo;
+    if (!verifyStudentOwnership(req, admissionNo)) {
+      res.status(403).json({ error: 'Access denied for this student record.' });
+      return;
+    }
+    const receiptType = req.query.type === 'fee' ? 'fee' : 'application';
+    const profRes = await callErp<{ profile?: { applicationNo?: string } }>(
+      `/students/${encodeURIComponent(admissionNo)}/profile`
+    );
+    const appNo = profRes.data?.profile?.applicationNo;
+    if (appNo) {
+      const localReceipt = admission.getPortalStudentAdmissionReceipt(appNo, receiptType);
+      if (localReceipt) {
+        res.json({ connected: profRes.connected, receipt: localReceipt });
+        return;
+      }
+    }
+    const erpReceipt = await callErp<{ receipt?: unknown }>(
+      `/students/${encodeURIComponent(admissionNo)}/admission-receipt?type=${encodeURIComponent(receiptType)}`
+    );
+    res.json({
+      connected: erpReceipt.connected,
+      receipt: erpReceipt.ok && erpReceipt.data?.receipt ? erpReceipt.data.receipt : null,
     });
   });
 

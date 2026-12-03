@@ -126,6 +126,7 @@ const ALL_CONTENT_SECTIONS = new Set([
   'announcements',
   'quickLinksLeft',
   'quickLinksRight',
+  'navMenu',
   'heroSlides',
   'newsEvents',
   'gallery',
@@ -334,6 +335,19 @@ export function filterSiteContentForPublic(raw: Record<string, unknown>): Record
   out.announcements = filterOrdered('announcements');
   out.quickLinksLeft = filterOrdered('quickLinksLeft');
   out.quickLinksRight = filterOrdered('quickLinksRight');
+  if (Array.isArray(raw.navMenu) && raw.navMenu.length > 0) {
+    out.navMenu = (raw.navMenu as Array<Record<string, unknown>>)
+      .filter((item) => isItemPublishedForPublic(item, nowMs))
+      .sort((a, b) => (Number(a.order ?? 0) || 0) - (Number(b.order ?? 0) || 0))
+      .map((item) => ({
+        ...item,
+        children: Array.isArray(item.children)
+          ? (item.children as Array<Record<string, unknown>>)
+              .filter((child) => isItemPublishedForPublic(child, nowMs))
+              .sort((a, b) => (Number(a.order ?? 0) || 0) - (Number(b.order ?? 0) || 0))
+          : [],
+      }));
+  }
   out.heroSlides = filterOrdered('heroSlides');
   out.importantLinks = filterOrdered('importantLinks');
 
@@ -607,6 +621,27 @@ export function createCmsRouter(deps: CmsDeps) {
         if (!p) return 'Quick link URL cannot be empty.';
         if (!p.startsWith('/') && !p.startsWith('#') && !deps.isSafeHttpUrl(p)) {
           return 'Quick link URL must be an internal path (/) or begin with https:// or http://.';
+        }
+      }
+    }
+    if (section === 'navMenu' && Array.isArray(value)) {
+      for (const item of value) {
+        const kids = Array.isArray(item?.children) ? item.children : [];
+        const p = String(item?.path || '').trim();
+        if (kids.length === 0) {
+          if (!p) return 'Navigation menu item URL cannot be empty when it has no dropdown options.';
+          if (!p.startsWith('/') && !p.startsWith('#') && !deps.isSafeHttpUrl(p)) {
+            return 'Menu item URL must be an internal path (/) or begin with https:// or http://.';
+          }
+        } else if (p && !p.startsWith('/') && !p.startsWith('#') && !deps.isSafeHttpUrl(p)) {
+          return 'Menu item URL must be an internal path (/) or begin with https:// or http://.';
+        }
+        for (const child of kids) {
+          const cp = String(child?.path || '').trim();
+          if (!cp) return 'Dropdown option URL cannot be empty.';
+          if (!cp.startsWith('/') && !cp.startsWith('#') && !deps.isSafeHttpUrl(cp)) {
+            return 'Dropdown option URL must be an internal path (/) or begin with https:// or http://.';
+          }
         }
       }
     }

@@ -40,6 +40,11 @@ import {
   SCHOOL_LOGO_HEIGHT,
   SCHOOL_LOGO_WIDTH,
 } from '../config/branding';
+import type { AdmissionReceiptData, FeePaymentReceiptData } from '../types/school';
+import {
+  AdmissionApplicationReceiptView,
+  FeePaymentReceiptView,
+} from '../components/AdmissionReceipts';
 
 type PortalTab =
   | 'overview'
@@ -81,10 +86,23 @@ function AttendanceRing({ percentage }: { percentage: number | null }) {
   );
 }
 
+const VALID_PORTAL_TABS: PortalTab[] = [
+  'overview',
+  'attendance',
+  'academics',
+  'fees',
+  'timetable',
+  'homework',
+  'certificates',
+  'services',
+  'settings',
+];
+
 export function PortalDashboardPage() {
   const {
     lang,
     t,
+    routeSearch,
     siteContent,
     portalToken,
     portalUser,
@@ -95,7 +113,17 @@ export function PortalDashboardPage() {
     extendPortalSession,
   } = useApp();
 
-  const [tab, setTab] = useState<PortalTab>('overview');
+  const [tab, setTab] = useState<PortalTab>(() => {
+    const requested = new URLSearchParams(window.location.search).get('tab') as PortalTab | null;
+    return requested && VALID_PORTAL_TABS.includes(requested) ? requested : 'overview';
+  });
+
+  useEffect(() => {
+    const requested = new URLSearchParams(routeSearch).get('tab') as PortalTab | null;
+    if (requested && VALID_PORTAL_TABS.includes(requested)) {
+      setTab(requested);
+    }
+  }, [routeSearch]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [payHookOpen, setPayHookOpen] = useState(false);
@@ -132,6 +160,12 @@ export function PortalDashboardPage() {
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [pwMsg, setPwMsg] = useState<string | null>(null);
+
+  // Admission Receipts inside Portal
+  const [admReceiptKind, setAdmReceiptKind] = useState<'application' | 'fee' | null>(null);
+  const [admAppReceipt, setAdmAppReceipt] = useState<AdmissionReceiptData | null>(null);
+  const [admFeeReceipt, setAdmFeeReceipt] = useState<FeePaymentReceiptData | null>(null);
+  const [admReceiptLoading, setAdmReceiptLoading] = useState(false);
 
   const activeAdmissionNo = portalUser?.activeAdmissionNo || '';
   const activeSummary = portalUser?.linkedStudents.find(
@@ -502,6 +536,7 @@ export function PortalDashboardPage() {
             </h1>
             <p className="text-xs text-slate-700 mt-0.5">
               {siteContent?.contact.addressEn || t.location} · {t.sessionBadge}
+              {siteContent?.contact.phone ? ` · Helpline: ${siteContent.contact.phone}` : ''}
             </p>
             <p className="text-xs font-semibold text-black mt-1">
               Student: {displayStudentName} · Class: {displayClass} · Adm. No. {activeAdmissionNo}
@@ -850,6 +885,78 @@ export function PortalDashboardPage() {
                     </div>
                   ) : (
                     <EmptyState title={t.noDataYet} description={t.erpPendingNote} />
+                  )}
+
+                  {profile?.applicationNo && (
+                    <div className="no-print rounded-2xl bg-white border border-[#0B1F4A]/10 p-5 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
+                            Admission Application &amp; Fee Receipts
+                          </p>
+                          <p className="text-xs text-slate-500 font-mono-tabular mt-0.5">
+                            Linked Application No: {profile.applicationNo}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={admReceiptLoading}
+                            onClick={async () => {
+                              if (!portalToken || !activeAdmissionNo) return;
+                              setAdmReceiptLoading(true);
+                              try {
+                                const r = await erpService.getPortalAdmissionReceipt(
+                                  activeAdmissionNo,
+                                  'application',
+                                  portalToken
+                                );
+                                if (r.receipt) {
+                                  setAdmAppReceipt(r.receipt as AdmissionReceiptData);
+                                  setAdmReceiptKind('application');
+                                }
+                              } finally {
+                                setAdmReceiptLoading(false);
+                              }
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
+                          >
+                            Application Receipt
+                          </button>
+                          <button
+                            type="button"
+                            disabled={admReceiptLoading}
+                            onClick={async () => {
+                              if (!portalToken || !activeAdmissionNo) return;
+                              setAdmReceiptLoading(true);
+                              try {
+                                const r = await erpService.getPortalAdmissionReceipt(
+                                  activeAdmissionNo,
+                                  'fee',
+                                  portalToken
+                                );
+                                if (r.receipt) {
+                                  setAdmFeeReceipt(r.receipt as FeePaymentReceiptData);
+                                  setAdmReceiptKind('fee');
+                                }
+                              } finally {
+                                setAdmReceiptLoading(false);
+                              }
+                            }}
+                            className="px-3.5 py-2 rounded-xl bg-[#C9A227] text-[#071535] text-xs font-semibold"
+                          >
+                            Admission Fee Receipt
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {admReceiptKind === 'application' && admAppReceipt && (
+                    <AdmissionApplicationReceiptView receipt={admAppReceipt} />
+                  )}
+                  {admReceiptKind === 'fee' && admFeeReceipt && (
+                    <FeePaymentReceiptView receipt={admFeeReceipt} />
                   )}
                 </div>
               )}

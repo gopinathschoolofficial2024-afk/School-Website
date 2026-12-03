@@ -3,6 +3,8 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   Image as ImageIcon,
@@ -41,6 +43,7 @@ export function HeroSliderManager({
 }) {
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<HeroSlide | null>(null);
+  const [previewLang, setPreviewLang] = useState<'en' | 'as'>('en');
   const [saving, setSaving] = useState(false);
 
   const handleMultiUpload = async (files: FileList | null) => {
@@ -56,6 +59,9 @@ export function HeroSliderManager({
           image: url,
           imageUrl: url,
           title: '',
+          titleEn: '',
+          titleAs: '',
+          caption: '',
           captionEn: '',
           captionAs: '',
           order: slides.length + i,
@@ -87,18 +93,45 @@ export function HeroSliderManager({
     await onSaveSection('heroSlides', reindexed, 'REORDER_HERO_SLIDES', 'Hero Slider');
   };
 
+  const toggleActive = async (slide: HeroSlide) => {
+    const nextActive = !slide.active;
+    const next = slides.map((s) => (s.id === slide.id ? { ...s, active: nextActive } : s));
+    await onSaveSection(
+      'heroSlides',
+      next,
+      nextActive ? 'ENABLE_HERO_SLIDE' : 'DISABLE_HERO_SLIDE',
+      slide.title || slide.titleEn || slide.id
+    );
+  };
+
   const saveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     setSaving(true);
     try {
       const next = slides.map((s) => (s.id === editing.id ? editing : s));
-      await onSaveSection('heroSlides', next, 'EDIT_HERO_SLIDE', editing.title || editing.id);
+      await onSaveSection(
+        'heroSlides',
+        next,
+        'EDIT_HERO_SLIDE',
+        editing.title || editing.titleEn || editing.id
+      );
       setEditing(null);
     } finally {
       setSaving(false);
     }
   };
+
+  const previewTitle = editing
+    ? previewLang === 'as'
+      ? (editing.titleAs || editing.title || editing.titleEn || '').trim()
+      : (editing.title || editing.titleEn || '').trim()
+    : '';
+  const previewCaption = editing
+    ? previewLang === 'as'
+      ? (editing.captionAs || editing.captionEn || editing.caption || '').trim()
+      : (editing.captionEn || editing.caption || '').trim()
+    : '';
 
   return (
     <div className="space-y-6">
@@ -108,11 +141,11 @@ export function HeroSliderManager({
             <div className="flex items-center gap-2">
               <Sliders className="w-5 h-5 text-[#C9A227]" />
               <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
-                Hero Slider Photos ({slides.length})
+                Hero Slider Manager ({slides.length})
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Images are automatically compressed to WebP under 300 KB for fast mobile loading.
+              Upload campus photos (compressed automatically to WebP under 300 KB), edit Title &amp; Caption in English and অসমীয়া, reorder, or toggle On/Off.
             </p>
           </div>
           <label className="px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
@@ -158,25 +191,70 @@ export function HeroSliderManager({
       </div>
 
       {editing && (
-        <form onSubmit={saveEdit} className="rounded-2xl bg-white border border-[#C9A227]/50 p-6 space-y-4">
+        <form onSubmit={saveEdit} className="rounded-2xl bg-white border border-[#C9A227]/50 p-6 space-y-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-[#0B1F4A]">
+              Edit Slide Title, Caption &amp; Live Preview
+            </h3>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+            >
+              Cancel
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Caption / Title (English)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Title (English) — Large bold line 1
+              </label>
               <input
                 type="text"
-                value={editing.captionEn || editing.title || ''}
+                value={editing.title || editing.titleEn || ''}
                 onChange={(e) =>
-                  setEditing({ ...editing, captionEn: e.target.value, title: e.target.value, caption: e.target.value })
+                  setEditing({ ...editing, title: e.target.value, titleEn: e.target.value })
                 }
+                placeholder="Optional headline over photo"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Caption (অসমীয়া)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Title (অসমীয়া) — ডাঙৰ শিৰোনাম
+              </label>
+              <input
+                type="text"
+                value={editing.titleAs || ''}
+                onChange={(e) => setEditing({ ...editing, titleAs: e.target.value })}
+                placeholder="ঐচ্ছিক শিৰোনাম"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Caption / Subtitle (English) — Short line 2
+              </label>
+              <input
+                type="text"
+                value={editing.captionEn || editing.caption || ''}
+                onChange={(e) =>
+                  setEditing({ ...editing, captionEn: e.target.value, caption: e.target.value })
+                }
+                placeholder="Optional short one-line subtitle"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Caption / Subtitle (অসমীয়া) — চমু বিৱৰণ
+              </label>
               <input
                 type="text"
                 value={editing.captionAs || ''}
                 onChange={(e) => setEditing({ ...editing, captionAs: e.target.value })}
+                placeholder="ঐচ্ছিক চমু বিৱৰণ"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-assamese"
               />
             </div>
@@ -195,6 +273,77 @@ export function HeroSliderManager({
               })
             }
           />
+
+          {/* Live Slide Preview */}
+          <div className="rounded-xl border border-slate-200 bg-[#F4F7FB] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                Live Slide Preview
+              </span>
+              <div className="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setPreviewLang('en')}
+                  className={`px-2.5 py-1 rounded-md ${
+                    previewLang === 'en' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewLang('as')}
+                  className={`px-2.5 py-1 rounded-md font-assamese ${
+                    previewLang === 'as' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
+                  }`}
+                >
+                  অসমীয়া
+                </button>
+              </div>
+            </div>
+
+            <div className="relative h-[260px] sm:h-[320px] rounded-2xl overflow-hidden border border-[#0B1F4A]/15 bg-[#0B1F4A]">
+              <img
+                src={editing.imageUrl || editing.image}
+                alt={previewTitle || previewCaption || 'Slide preview'}
+                className="w-full h-full object-cover"
+              />
+              {slides.length > 1 && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white flex items-center justify-center"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white flex items-center justify-center"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </span>
+                </>
+              )}
+              {(previewTitle || previewCaption) && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-12 pt-14 pb-6 text-center">
+                  {previewTitle && (
+                    <h4
+                      className={`text-2xl sm:text-3xl lg:text-[42px] font-bold leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
+                        previewLang === 'as' ? 'font-assamese' : 'font-display'
+                      }`}
+                    >
+                      {previewTitle}
+                    </h4>
+                  )}
+                  {previewCaption && (
+                    <p className="mt-1.5 text-xs sm:text-sm text-white/95 truncate max-w-2xl mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)]">
+                      {previewCaption}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="flex justify-end gap-2">
             <button
@@ -216,72 +365,105 @@ export function HeroSliderManager({
         </form>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {slides.map((s, idx) => (
-          <div key={s.id} className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden shadow-xs">
-            <div className="aspect-[16/9] bg-slate-100 relative">
-              <img
-                src={s.imageUrl || s.image}
-                alt={s.captionEn || s.title || 'Hero slide'}
-                className="w-full h-full object-cover"
-              />
-              <span
-                className={`absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                  s.active ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
-                }`}
-              >
-                {s.active ? 'Active' : 'Off'}
-              </span>
-            </div>
-            <div className="p-4 flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#0B1F4A] truncate">
-                {s.captionEn || s.title || `Slide #${idx + 1}`}
-              </p>
-              <div className="flex items-center gap-1 shrink-0">
+      {slides.length === 0 ? (
+        <div className="rounded-2xl bg-white border border-dashed border-slate-300 p-10 text-center space-y-2">
+          <ImageIcon className="w-8 h-8 text-slate-300 mx-auto" />
+          <p className="text-sm font-semibold text-[#0B1F4A]">No hero slider photos uploaded yet</p>
+          <p className="text-xs text-slate-500">
+            Upload your school&apos;s campus photos above. Until then, the homepage displays the plain navy empty state.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {slides.map((s, idx) => (
+            <div key={s.id} className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden shadow-xs">
+              <div className="aspect-[16/9] bg-[#0B1F4A] relative">
+                <img
+                  src={s.imageUrl || s.image}
+                  alt={s.title || s.titleEn || s.captionEn || 'Hero slide'}
+                  className="w-full h-full object-cover"
+                />
                 <button
                   type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveOrder(idx, -1)}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                  onClick={() => toggleActive(s)}
+                  className={`absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition-colors ${
+                    s.active ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-800 text-white'
+                  }`}
                 >
-                  <ArrowUp className="w-3.5 h-3.5" />
+                  {s.active ? 'On' : 'Off'}
                 </button>
-                <button
-                  type="button"
-                  disabled={idx === slides.length - 1}
-                  onClick={() => moveOrder(idx, 1)}
-                  className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
-                >
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditing(s)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    requestConfirm({
-                      title: 'Move Slide to Trash',
-                      message: 'Move this hero slide photo to 30-day Trash?',
-                      confirmLabel: 'Move to Trash',
-                      destructive: true,
-                      onConfirm: () =>
-                        onMoveToTrash('heroSlides', s.id, s.captionEn || s.title || `Slide #${idx + 1}`),
-                    })
-                  }
-                  className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {(s.title || s.titleEn || s.captionEn || s.caption) && (
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pt-8 pb-3 text-center">
+                    {(s.title || s.titleEn) && (
+                      <p className="font-display text-sm font-bold text-white truncate">
+                        {s.title || s.titleEn}
+                      </p>
+                    )}
+                    {(s.captionEn || s.caption) && (
+                      <p className="text-[11px] text-white/90 truncate">
+                        {s.captionEn || s.caption}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="p-4 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#0B1F4A] truncate">
+                  {s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`}
+                </p>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveOrder(idx, -1)}
+                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                    title="Move earlier"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === slides.length - 1}
+                    onClick={() => moveOrder(idx, 1)}
+                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                    title="Move later"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(s)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestConfirm({
+                        title: 'Move Slide to Trash',
+                        message: 'Move this hero slide photo to 30-day Trash?',
+                        confirmLabel: 'Move to Trash',
+                        destructive: true,
+                        onConfirm: () =>
+                          onMoveToTrash(
+                            'heroSlides',
+                            s.id,
+                            s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`
+                          ),
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                    title="Move to Trash"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

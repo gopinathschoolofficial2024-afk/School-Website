@@ -1,30 +1,42 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AlertCircle,
+  ArrowRight,
   Award,
   Bell,
   BookOpen,
+  Building2,
   Bus,
   Calendar,
+  CheckSquare,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Clock,
+  Compass,
+  CreditCard,
   Download,
   ExternalLink,
   FileCheck2,
   FileText,
   GraduationCap,
+  HelpCircle,
+  Image as ImageIcon,
+  KeyRound,
   Link2,
   Lock,
   MessageSquare,
+  Phone,
   Play,
   Shield,
   Sparkles,
   UserCheck,
+  UserPlus,
   Users,
   Video,
   X,
-  Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { erpService } from '../services/erp';
@@ -32,16 +44,22 @@ import type {
   AchievementRecord,
   NewsEventItem,
   NoticeItem,
+  QuickLinkConfigItem,
   QuickLinkIconName,
   VideoCardItem,
 } from '../types/school';
-import { EmptyState, SchoolCrest } from '../components/SchoolCrest';
-import {
-  SCHOOL_LOGO,
-  SCHOOL_LOGO_ALT,
-  SCHOOL_LOGO_HEIGHT,
-  SCHOOL_LOGO_WIDTH,
-} from '../config/branding';
+import { EmptyState } from '../components/SchoolCrest';
+
+type SectionAccent = 'navy' | 'gold' | 'teal' | 'indigo' | 'orange' | 'rose';
+
+const HEADING_BAR_CLASSES: Record<SectionAccent, string> = {
+  navy: 'bg-gradient-to-b from-[#0B1F4A] to-[#2563EB]',
+  gold: 'bg-gradient-to-b from-[#D9B338] to-[#9A7A16]',
+  teal: 'bg-gradient-to-b from-[#0F766E] to-[#14B8A6]',
+  indigo: 'bg-gradient-to-b from-[#3730A3] to-[#6366F1]',
+  orange: 'bg-gradient-to-b from-[#C2410C] to-[#F97316]',
+  rose: 'bg-gradient-to-b from-[#9F1239] to-[#E11D48]',
+};
 
 function resolveQuickLinkIcon(iconName: QuickLinkIconName | undefined, fallbackIdx: number) {
   switch (iconName) {
@@ -79,6 +97,26 @@ function resolveQuickLinkIcon(iconName: QuickLinkIconName | undefined, fallbackI
       return <Link2 className="w-4 h-4" />;
     case 'FileText':
       return <FileText className="w-4 h-4" />;
+    case 'KeyRound':
+      return <KeyRound className="w-4 h-4" />;
+    case 'HelpCircle':
+      return <HelpCircle className="w-4 h-4" />;
+    case 'ClipboardList':
+      return <ClipboardList className="w-4 h-4" />;
+    case 'CreditCard':
+      return <CreditCard className="w-4 h-4" />;
+    case 'CheckSquare':
+      return <CheckSquare className="w-4 h-4" />;
+    case 'Phone':
+      return <Phone className="w-4 h-4" />;
+    case 'Building2':
+      return <Building2 className="w-4 h-4" />;
+    case 'Compass':
+      return <Compass className="w-4 h-4" />;
+    case 'UserPlus':
+      return <UserPlus className="w-4 h-4" />;
+    case 'AlertCircle':
+      return <AlertCircle className="w-4 h-4" />;
     default: {
       const defaults = [
         <Bell className="w-4 h-4" />,
@@ -107,10 +145,10 @@ function extractYoutubeId(url: string): string | null {
   return null;
 }
 
-function SectionHeading({ title }: { title: string }) {
+function SectionHeading({ title, accent = 'gold' }: { title: string; accent?: SectionAccent }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-1 h-6 bg-[#C9A227] rounded-full shrink-0" aria-hidden="true" />
+      <span className={`w-1.5 h-6 rounded-full shrink-0 ${HEADING_BAR_CLASSES[accent]}`} aria-hidden="true" />
       <h2 className="font-display text-lg sm:text-xl font-bold uppercase tracking-wide text-[#0B1F4A]">
         {title}
       </h2>
@@ -128,6 +166,42 @@ function parseDayMonth(dateStr: string): { day: string; month: string } {
   return { day, month };
 }
 
+const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
+  { id: 'sp-staff', labelEn: 'Staff Login (Admin / Principal)', labelAs: 'কৰ্মচাৰী লগইন (প্ৰশাসক / অধ্যক্ষ)', path: '/staff-login', icon: 'Shield', openInNewTab: false, isNew: false },
+  { id: 'sp-teacher', labelEn: 'Teacher Login', labelAs: 'শিক্ষক লগইন', path: '/coming-soon/teacher-login', icon: 'UserCheck', openInNewTab: false, isNew: false },
+  { id: 'sp-adm-enq', labelEn: 'Admission Enquiry', labelAs: 'নামভৰ্তি অনুসন্ধান', path: '/admissions', icon: 'GraduationCap', openInNewTab: false, isNew: false },
+  { id: 'sp-adm-proc', labelEn: 'Admission Process', labelAs: 'নামভৰ্তি প্ৰক্ৰিয়া', path: '/admissions', icon: 'ClipboardList', openInNewTab: false, isNew: false },
+  { id: 'sp-cal', labelEn: 'Academic Calendar', labelAs: 'শৈক্ষিক পঞ্জিকা', path: '/academics', icon: 'Calendar', openInNewTab: false, isNew: false },
+  { id: 'sp-exam', labelEn: 'Exam Routine', labelAs: 'পৰীক্ষাৰ সূচী', path: '/notices?category=Exam', icon: 'Clock', openInNewTab: false, isNew: false },
+  { id: 'sp-holiday', labelEn: 'Holiday List', labelAs: 'বন্ধৰ তালিকা', path: '/notices?category=Holiday', icon: 'Calendar', openInNewTab: false, isNew: false },
+  { id: 'sp-notices', labelEn: 'Notices & Circulars', labelAs: 'জাননী আৰু বিজ্ঞপ্তি', path: '/notices', icon: 'Bell', openInNewTab: false, isNew: false },
+  { id: 'sp-downloads', labelEn: 'Downloads (Prospectus, Syllabus, Forms)', labelAs: 'ডাউনলোড (বিৱৰণ পত্ৰ, পাঠ্যক্ৰম, প্ৰপত্ৰ)', path: '/downloads', icon: 'Download', openInNewTab: false, isNew: false },
+  { id: 'sp-rules', labelEn: 'Rules & Regulations', labelAs: 'নিয়ম আৰু নীতি-নিৰ্দেশনা', path: '/coming-soon/rules-and-regulations', icon: 'FileCheck2', openInNewTab: false, isNew: false },
+  { id: 'sp-faculty', labelEn: 'Faculty & Staff', labelAs: 'শিক্ষক আৰু কৰ্মচাৰী', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
+  { id: 'sp-transport', labelEn: 'Transport', labelAs: 'পৰিবহণ সেৱা', path: '/coming-soon/transport', icon: 'Bus', openInNewTab: false, isNew: false },
+  { id: 'sp-events', labelEn: 'Activities & Events', labelAs: 'কাৰ্যসূচী আৰু অনুষ্ঠান', path: '/gallery', icon: 'Sparkles', openInNewTab: false, isNew: false },
+  { id: 'sp-links', labelEn: 'Important Links', labelAs: 'গুৰুত্বপূৰ্ণ লিংকসমূহ', path: '/#important-links', icon: 'Link2', openInNewTab: false, isNew: false },
+  { id: 'sp-contact', labelEn: 'Contact School Office', labelAs: 'বিদ্যালয় কাৰ্যালয়ৰ সৈতে যোগাযোগ', path: '/contact', icon: 'Phone', openInNewTab: false, isNew: false },
+];
+
+const DEFAULT_STUDENT_PORTAL_LINKS: QuickLinkConfigItem[] = [
+  { id: 'st-new-admission', labelEn: 'New Admission', labelAs: 'নতুন নামভৰ্তি', path: '/admission/apply', icon: 'GraduationCap', openInNewTab: false, isNew: true },
+  { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/portal?role=student', icon: 'Lock', openInNewTab: false, isNew: false },
+  { id: 'st-guardian', labelEn: 'Guardian Login', labelAs: 'অভিভাৱক লগইন', path: '/portal?role=guardian', icon: 'UserCheck', openInNewTab: false, isNew: false },
+  { id: 'st-register', labelEn: 'New Registration (Create Portal ID)', labelAs: 'নতুন পঞ্জীয়ন (পৰ্টেল আইডি সৃষ্টি)', path: '/portal/register', icon: 'UserPlus', openInNewTab: false, isNew: false },
+  { id: 'st-forgot', labelEn: 'Forgot Password', labelAs: 'পাছৱৰ্ড পাহৰিছে নেকি?', path: '/portal?mode=forgot', icon: 'KeyRound', openInNewTab: false, isNew: false },
+  { id: 'st-fees', labelEn: 'Fee Receipt & Dues', labelAs: 'মাচুল ৰচিদ আৰু বাকী তথ্য', path: '/portal?tab=fees', icon: 'CreditCard', openInNewTab: false, isNew: false },
+  { id: 'st-results', labelEn: 'Results / Marks', labelAs: 'পৰীক্ষাৰ ফলাফল / নম্বৰ', path: '/portal?tab=academics', icon: 'Award', openInNewTab: false, isNew: false },
+  { id: 'st-attendance', labelEn: 'Attendance', labelAs: 'উপস্থিতি', path: '/portal?tab=attendance', icon: 'CheckSquare', openInNewTab: false, isNew: false },
+  { id: 'st-admit', labelEn: 'Exam Routine & Admit Card', labelAs: 'পৰীক্ষাৰ সূচী আৰু প্ৰৱেশ পত্ৰ', path: '/portal?tab=timetable', icon: 'Clock', openInNewTab: false, isNew: false },
+  { id: 'st-timetable', labelEn: 'Class Timetable', labelAs: 'শ্ৰেণীৰ সময়সূচী', path: '/portal?tab=timetable', icon: 'Calendar', openInNewTab: false, isNew: false },
+  { id: 'st-homework', labelEn: 'Homework & Study Material', labelAs: 'গৃহকৰ্ম আৰু অধ্যয়ন সামগ্ৰী', path: '/portal?tab=homework', icon: 'BookOpen', openInNewTab: false, isNew: false },
+  { id: 'st-cert', labelEn: 'Certificate Request (TC, Bonafide)', labelAs: 'প্ৰমাণপত্ৰ আবেদন (TC, Bonafide)', path: '/portal?tab=certificates', icon: 'FileText', openInNewTab: false, isNew: false },
+  { id: 'st-teachers', labelEn: 'Contact Teachers', labelAs: 'শিক্ষকৰ সৈতে যোগাযোগ', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
+  { id: 'st-feedback', labelEn: 'Feedback & Complaints', labelAs: 'মতামত আৰু অভিযোগ', path: '/contact', icon: 'MessageSquare', openInNewTab: false, isNew: false },
+  { id: 'st-help', labelEn: 'Help / How to use the portal', labelAs: 'সহায় / পৰ্টেল ব্যৱহাৰ বিধি', path: '/coming-soon/portal-help', icon: 'HelpCircle', openInNewTab: false, isNew: false },
+];
+
 export function HomePage() {
   const { lang, t, navigate, siteContent } = useApp();
 
@@ -139,6 +213,10 @@ export function HomePage() {
   const [activeSession, setActiveSession] = useState('2026-27');
   const [achievements, setAchievements] = useState<AchievementRecord[]>([]);
   const [achOffset, setAchOffset] = useState(0);
+
+  // Mobile accordions for School Portal & Student Portal
+  const [mobileSchoolOpen, setMobileSchoolOpen] = useState(false);
+  const [mobileStudentOpen, setMobileStudentOpen] = useState(false);
 
   // Hero Slider
   const [slideIdx, setSlideIdx] = useState(0);
@@ -180,7 +258,7 @@ export function HomePage() {
 
   const slides = useMemo(() => {
     const rawSlides = siteContent?.heroSlides || [];
-    const activeOrdered = rawSlides
+    return rawSlides
       .map((s, idx) => ({ slide: s, idx }))
       .filter(({ slide }) => slide.active !== false && Boolean(slide.image || slide.imageUrl))
       .sort((a, b) => (a.slide.order ?? a.idx) - (b.slide.order ?? b.idx))
@@ -189,37 +267,14 @@ export function HomePage() {
         src: slide.image || slide.imageUrl || '',
         title:
           lang === 'as'
-            ? slide.titleAs || slide.title || ''
-            : slide.title || '',
+            ? (slide.titleAs || slide.title || slide.titleEn || '').trim()
+            : (slide.title || slide.titleEn || '').trim(),
         caption:
           lang === 'as'
-            ? slide.captionAs || slide.captionEn || slide.caption || ''
-            : slide.caption || slide.captionEn || '',
+            ? (slide.captionAs || slide.captionEn || slide.caption || '').trim()
+            : (slide.captionEn || slide.caption || '').trim(),
       }));
-
-    if (activeOrdered.length > 0) {
-      return activeOrdered;
-    }
-
-    if (siteContent?.hero.bannerImageUrl) {
-      return [
-        {
-          id: 'hero-banner',
-          src: siteContent.hero.bannerImageUrl,
-          title:
-            lang === 'as'
-              ? siteContent.hero.headlineAs
-              : siteContent.hero.headlineEn,
-          caption:
-            lang === 'as'
-              ? siteContent.hero.subheadlineAs
-              : siteContent.hero.subheadlineEn,
-        },
-      ];
-    }
-
-    return [];
-  }, [siteContent, lang]);
+  }, [siteContent?.heroSlides, lang]);
 
   const safeSlideIdx = slides.length > 0 ? slideIdx % slides.length : 0;
 
@@ -287,48 +342,38 @@ export function HomePage() {
     return [...anns, ...nts];
   }, [siteContent?.announcements, allNotices, lang]);
 
-  const leftQuickLinks = (
-    siteContent?.quickLinksLeft && siteContent.quickLinksLeft.length > 0
-      ? siteContent.quickLinksLeft
-      : [
-          { id: 'ql-stu', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/portal', icon: 'Lock' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-gua', labelEn: 'Guardian Login', labelAs: 'অভিভাৱক লগইন', path: '/portal', icon: 'UserCheck' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-fee', labelEn: 'Fee Receipt', labelAs: 'মাচুল ৰচিদ', path: '/portal', icon: 'FileCheck2' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-res', labelEn: 'Results', labelAs: 'পৰীক্ষাৰ ফলাফল', path: '/portal', icon: 'Award' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-exm', labelEn: 'Exam Routine', labelAs: 'পৰীক্ষাৰ সূচী', path: '/portal', icon: 'Clock' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-cal', labelEn: 'Academic Calendar', labelAs: 'শৈক্ষিক পঞ্জিকা', path: '/academics', icon: 'Calendar' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-adm', labelEn: 'Admission Enquiry', labelAs: 'নামভৰ্তি অনুসন্ধান', path: '/admissions', icon: 'GraduationCap' as QuickLinkIconName, openInNewTab: false, isNew: false },
-          { id: 'ql-dls', labelEn: 'Downloads', labelAs: 'ডাউনলোডসমূহ', path: '#footer-downloads', icon: 'Download' as QuickLinkIconName, openInNewTab: false, isNew: false },
-        ]
-  ).map((item, idx) => ({
-    ...item,
-    label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
-    iconNode: resolveQuickLinkIcon(item.icon, idx),
-  }));
+  const leftPortalLinks = useMemo(() => {
+    const source =
+      siteContent?.quickLinksLeft && siteContent.quickLinksLeft.length > 0
+        ? siteContent.quickLinksLeft
+        : DEFAULT_SCHOOL_PORTAL_LINKS;
+    return source
+      .filter((item) => item.visible !== false && item.status !== 'draft')
+      .map((item, idx) => ({
+        ...item,
+        label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
+        iconNode: resolveQuickLinkIcon(item.icon, idx),
+      }));
+  }, [siteContent?.quickLinksLeft, lang]);
 
-  const rightQuickLinks = (
-    siteContent?.quickLinksRight && siteContent.quickLinksRight.length > 0
-      ? siteContent.quickLinksRight
-      : [
-          { id: 'qr-1', labelEn: 'Notices', labelAs: 'জাননী', path: '/notices', icon: 'Bell' as QuickLinkIconName, isNew: false },
-          { id: 'qr-2', labelEn: 'Rules & Regulations', labelAs: 'নিয়মাৱলী', path: '/academics', icon: 'Shield' as QuickLinkIconName, isNew: false },
-          { id: 'qr-3', labelEn: 'Holiday List', labelAs: 'বন্ধৰ তালিকা', path: '/academics', icon: 'Calendar' as QuickLinkIconName, isNew: false },
-          { id: 'qr-4', labelEn: 'Transport', labelAs: 'পৰিবহণ', path: '/portal', icon: 'Bus' as QuickLinkIconName, isNew: false },
-          { id: 'qr-5', labelEn: 'Contact Teachers', labelAs: 'শিক্ষকৰ সৈতে যোগাযোগ', path: '/faculty', icon: 'Users' as QuickLinkIconName, isNew: false },
-          { id: 'qr-6', labelEn: 'Student Corner', labelAs: 'ছাত্ৰ কোণ', path: '/portal', icon: 'BookOpen' as QuickLinkIconName, isNew: false },
-          { id: 'qr-7', labelEn: 'Activities', labelAs: 'কাৰ্যসূচী', path: '/gallery', icon: 'Sparkles' as QuickLinkIconName, isNew: false },
-          { id: 'qr-8', labelEn: 'Feedback', labelAs: 'মতামত', path: '/contact', icon: 'MessageSquare' as QuickLinkIconName, isNew: false },
-        ]
-  ).map((item, idx) => ({
-    ...item,
-    label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
-    iconNode: resolveQuickLinkIcon(item.icon, idx),
-  }));
+  const rightPortalLinks = useMemo(() => {
+    const source =
+      siteContent?.quickLinksRight && siteContent.quickLinksRight.length > 0
+        ? siteContent.quickLinksRight
+        : DEFAULT_STUDENT_PORTAL_LINKS;
+    return source
+      .filter((item) => item.visible !== false && item.status !== 'draft')
+      .map((item, idx) => ({
+        ...item,
+        label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
+        iconNode: resolveQuickLinkIcon(item.icon, idx),
+      }));
+  }, [siteContent?.quickLinksRight, lang]);
 
-  const handleQuickLinkClick = (path: string) => {
+  const handlePortalLinkClick = (path: string) => {
     if (path.startsWith('#')) {
-      const el = document.querySelector('footer');
-      el?.scrollIntoView({ behavior: 'smooth' });
+      const target = document.querySelector(path) || document.querySelector('footer');
+      target?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
     navigate(path);
@@ -352,71 +397,123 @@ export function HomePage() {
   const visibleAchievements = achievements.slice(achOffset, achOffset + 3);
   const visibleEvents = newsEvents.slice(eventOffset, eventOffset + 2);
 
+  const renderPortalRow = (
+    item: (typeof leftPortalLinks)[number],
+    variant: 'school' | 'student'
+  ) => {
+    const isExternal = item.path.startsWith('http://') || item.path.startsWith('https://');
+    const barGradient =
+      variant === 'school'
+        ? 'bg-gradient-to-b from-[#1D4ED8] to-[#C9A227]'
+        : 'bg-gradient-to-b from-[#C9A227] to-[#0B1F4A]';
+    const isHighlightAdmission =
+      variant === 'student' &&
+      (item.id === 'st-new-admission' || item.path === '/admission/apply');
+    const rowClasses = isHighlightAdmission
+      ? 'group relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-bold text-[#0B1F4A] bg-gradient-to-r from-[#FEF9E7] via-[#FCEFB8] to-[#FEF9E7] hover:from-[#FCEFB8] hover:to-[#F9E392] border-b border-[#C9A227]/45 transition-all duration-200'
+      : 'group relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-gradient-to-r hover:from-[#F4F7FF] hover:to-[#FEF9E7]/80 border-b border-slate-100/90 last:border-b-0 transition-all duration-200';
+
+    const inner = (
+      <>
+        <span
+          aria-hidden="true"
+          className={`absolute left-0 top-1 bottom-1 w-[3px] rounded-r-full ${barGradient} ${
+            isHighlightAdmission ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          } transition-opacity duration-200`}
+        />
+        <span className="inline-flex items-center gap-2.5 min-w-0 transition-transform duration-200 group-hover:translate-x-1">
+          <span
+            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ${
+              isHighlightAdmission
+                ? 'bg-gradient-to-br from-[#D9B338] to-[#B08A17] text-[#071535] shadow-xs'
+                : 'bg-[#F4F7FB] text-[#0B1F4A] group-hover:bg-gradient-to-br group-hover:from-[#E2BE4B] group-hover:to-[#B38A16] group-hover:text-[#071535] group-hover:shadow-xs'
+            }`}
+          >
+            {item.iconNode}
+          </span>
+          <span
+            className={`truncate transition-colors ${
+              isHighlightAdmission
+                ? 'text-[#0B1F4A] font-bold'
+                : 'group-hover:text-[#0B1F4A] group-hover:font-semibold'
+            }`}
+          >
+            {item.label}
+          </span>
+        </span>
+        {item.isNew && (
+          <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
+            NEW
+          </span>
+        )}
+      </>
+    );
+
+    if (isExternal || item.openInNewTab) {
+      return (
+        <a
+          key={item.id}
+          href={item.path}
+          target={item.openInNewTab || isExternal ? '_blank' : undefined}
+          rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
+          className={rowClasses}
+        >
+          {inner}
+        </a>
+      );
+    }
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handlePortalLinkClick(item.path)}
+        className={rowClasses}
+      >
+        {inner}
+      </button>
+    );
+  };
+
   return (
     <div className="bg-[#F4F7FB]">
-      {/* 3. HERO ROW (3 Columns on Desktop) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left Card: QUICK LINKS */}
-          <div className="lg:col-span-3 order-2 lg:order-1 rounded-2xl bg-white border border-[#0B1F4A]/10 shadow-xs overflow-hidden flex flex-col">
-            <div className="bg-gradient-to-r from-[#0B1F4A] to-[#15316E] text-white px-4 py-3 flex items-center gap-2.5 shrink-0">
-              <Zap className="w-4 h-4 text-[#C9A227]" />
-              <h2 className="text-xs font-bold uppercase tracking-wider">
-                {t.homeLayout.quickLinksTitle}
-              </h2>
-            </div>
+      {/* 3. HERO ROW (Full-Width Edge-to-Edge: 290px | Flexible Slider | 290px) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-4 pb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[290px_minmax(0,1fr)_290px] gap-[14px] items-stretch">
+          {/* Left Card: SCHOOL PORTAL */}
+          <div className="order-2 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-[420px] xl:h-[440px]">
+            <button
+              type="button"
+              onClick={() => setMobileSchoolOpen((o) => !o)}
+              aria-expanded={mobileSchoolOpen}
+              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#122D68] to-[#1B428A] text-white px-4 py-3 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Building2 className="w-4 h-4 text-[#E2BE4B] shrink-0" />
+                <h2 className="text-xs font-bold uppercase tracking-wider truncate">
+                  {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
+                </h2>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-[#E2BE4B] sm:hidden transition-transform duration-200 ${
+                  mobileSchoolOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-            {/* Mobile/Tablet horizontal chips; Desktop scrollable vertical list */}
-            <div className="flex lg:flex-col overflow-x-auto lg:overflow-y-auto lg:max-h-[340px] divide-x lg:divide-x-0 lg:divide-y divide-slate-100 p-2 lg:p-0 gap-2 lg:gap-0">
-              {leftQuickLinks.map((item) => {
-                const isExternal = item.path.startsWith('http://') || item.path.startsWith('https://');
-                if (isExternal || item.openInNewTab) {
-                  return (
-                    <a
-                      key={item.id}
-                      href={item.path}
-                      target={item.openInNewTab || isExternal ? '_blank' : undefined}
-                      rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
-                      className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-[#F4F7FB] hover:text-[#0B1F4A] rounded-xl lg:rounded-none border lg:border-0 border-slate-200 whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <span className="text-[#C9A227] shrink-0">{item.iconNode}</span>
-                        <span>{item.label}</span>
-                      </span>
-                      {item.isNew && (
-                        <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded">
-                          NEW
-                        </span>
-                      )}
-                    </a>
-                  );
-                }
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleQuickLinkClick(item.path)}
-                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-[#F4F7FB] hover:text-[#0B1F4A] rounded-xl lg:rounded-none border lg:border-0 border-slate-200 whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span className="text-[#C9A227] shrink-0">{item.iconNode}</span>
-                      <span>{item.label}</span>
-                    </span>
-                    {item.isNew && (
-                      <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded">
-                        NEW
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <div
+              className={`${
+                mobileSchoolOpen ? 'block max-h-[340px]' : 'hidden sm:block'
+              } sm:h-[300px] lg:h-auto lg:flex-1 overflow-y-auto custom-gold-scroll`}
+            >
+              {leftPortalLinks.map((item) => renderPortalRow(item, 'school'))}
             </div>
           </div>
 
-          {/* Centre: Rounded Image Slider */}
-          <div className="lg:col-span-6 order-1 lg:order-2">
+          {/* Centre: Rounded Full-Bleed Photo Slider ONLY */}
+          <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2">
             <div
-              className="relative h-[300px] sm:h-[360px] lg:h-full lg:min-h-[388px] rounded-2xl overflow-hidden border border-[#0B1F4A]/15 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+              className="relative h-[280px] sm:h-[360px] lg:h-[420px] xl:h-[440px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
@@ -474,7 +571,7 @@ export function HomePage() {
                       transition={{ duration: 0.75, ease: 'easeInOut' }}
                       className="absolute inset-0"
                     >
-                      <motion.img
+                      <img
                         src={slides[safeSlideIdx].src}
                         alt={
                           slides[safeSlideIdx].title ||
@@ -484,9 +581,6 @@ export function HomePage() {
                         referrerPolicy="no-referrer"
                         loading="eager"
                         decoding="async"
-                        initial={{ scale: 1 }}
-                        animate={{ scale: 1.04 }}
-                        transition={{ duration: 5.5, ease: 'easeOut' }}
                         className="w-full h-full object-cover select-none"
                       />
                     </motion.div>
@@ -509,72 +603,25 @@ export function HomePage() {
                       );
                     })}
 
-                  <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#071535]/95 via-[#071535]/30 to-black/15" />
-
-                  {/* Top-left: small school logo watermark in glass pill */}
-                  <div className="pointer-events-none select-none absolute top-3.5 left-3.5 z-20 inline-flex items-center px-2.5 py-1 rounded-full bg-black/25 backdrop-blur-md border border-white/15">
-                    <img
-                      src={siteContent?.school.logoUrl || SCHOOL_LOGO}
-                      alt=""
-                      aria-hidden="true"
-                      width={SCHOOL_LOGO_WIDTH}
-                      height={SCHOOL_LOGO_HEIGHT}
-                      className="h-7 sm:h-8 w-auto object-contain opacity-80 drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]"
-                    />
-                  </div>
-
-                  {/* Top-right: Location tag in glass pill */}
-                  <div className="pointer-events-none select-none absolute top-3.5 right-3.5 z-20 inline-flex items-center px-3 py-1 rounded-full bg-black/30 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white/95 shadow-xs">
-                    {lang === 'as'
-                      ? siteContent?.school.locationAs || 'বহাকাটি, ধুবুৰী (অসম)'
-                      : siteContent?.school.locationEn || 'Bahakati, Dhubri (Assam)'}
-                  </div>
-
-                  {/* Bottom-left: optional caption + 3 glass CTA buttons above dots */}
-                  <div
-                    className={`absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-6 ${
-                      slides.length > 1 ? 'pb-10' : 'pb-5'
-                    } pt-8 flex flex-col items-start gap-2.5`}
-                  >
-                    {(slides[safeSlideIdx].title || slides[safeSlideIdx].caption) && (
-                      <div className="max-w-lg text-white">
-                        {slides[safeSlideIdx].title && (
-                          <h2 className="font-display text-base sm:text-xl font-bold leading-snug drop-shadow-sm">
-                            {slides[safeSlideIdx].title}
-                          </h2>
-                        )}
-                        {slides[safeSlideIdx].caption && (
-                          <p className="text-xs sm:text-[13px] text-slate-100/90 mt-0.5 line-clamp-2 drop-shadow-sm">
-                            {slides[safeSlideIdx].caption}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate('/portal')}
-                        className="px-3 py-1.5 rounded-lg bg-[#C9A227]/90 hover:bg-[#C9A227] backdrop-blur-md text-[#071535] border border-[#E6D399]/60 text-[11px] font-semibold shadow-sm transition-all"
-                      >
-                        {t.hero.ctaLogin}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/portal/register')}
-                        className="px-3 py-1.5 rounded-lg bg-black/35 hover:bg-black/55 backdrop-blur-md text-white border border-white/25 text-[11px] font-medium shadow-sm transition-all"
-                      >
-                        {t.hero.ctaRegister}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/admissions')}
-                        className="px-3 py-1.5 rounded-lg bg-black/35 hover:bg-black/55 backdrop-blur-md text-white border border-white/25 text-[11px] font-medium shadow-sm transition-all"
-                      >
-                        {t.hero.ctaEnquiry}
-                      </button>
+                  {/* Centred bottom caption overlay only when title or caption exists */}
+                  {(slides[safeSlideIdx].title || slides[safeSlideIdx].caption) && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-12 sm:px-14 pt-16 pb-6 sm:pb-7 text-center">
+                      {slides[safeSlideIdx].title && (
+                        <h2
+                          className={`text-2xl sm:text-3xl lg:text-[42px] font-bold leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
+                            lang === 'as' ? 'font-assamese' : 'font-display'
+                          }`}
+                        >
+                          {slides[safeSlideIdx].title}
+                        </h2>
+                      )}
+                      {slides[safeSlideIdx].caption && (
+                        <p className="mt-1.5 text-xs sm:text-sm text-white/95 truncate max-w-2xl mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)]">
+                          {slides[safeSlideIdx].caption}
+                        </p>
+                      )}
                     </div>
-                  </div>
+                  )}
 
                   {slides.length > 1 && (
                     <>
@@ -594,152 +641,58 @@ export function HomePage() {
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
-                        {slides.map((s, idx) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => setSlideIdx(idx)}
-                            aria-label={`Slide ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all ${
-                              idx === safeSlideIdx
-                                ? 'w-5 bg-[#C9A227]'
-                                : 'w-2 bg-white/55 hover:bg-white/85'
-                            }`}
-                          />
-                        ))}
-                      </div>
                     </>
                   )}
                 </>
               ) : (
-                /* Empty State: Elegant Navy-Gold Lattice Pattern with School Name */
-                <div className="w-full h-full relative flex flex-col justify-between p-6 sm:p-8 text-white bg-gradient-to-br from-[#071535] via-[#0B1F4A] to-[#132E6B]">
-                  <div className="absolute inset-0 bg-school-lattice pointer-events-none" />
-                  <img
-                    src={siteContent?.school.logoUrl || SCHOOL_LOGO}
-                    alt=""
-                    aria-hidden="true"
-                    width={SCHOOL_LOGO_WIDTH}
-                    height={SCHOOL_LOGO_HEIGHT}
-                    className="pointer-events-none select-none absolute inset-0 m-auto h-64 sm:h-72 w-auto object-contain opacity-[0.10]"
-                  />
-                  <div className="relative flex items-center justify-between text-xs text-[#E6D399]">
-                    <span className="font-semibold">{t.sessionBadge}</span>
-                    <span>{t.location}</span>
-                  </div>
-
-                  <div className="relative my-auto flex flex-col items-center text-center space-y-3.5">
-                    <SchoolCrest
-                      logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
-                      schoolName={SCHOOL_LOGO_ALT}
-                      size="lg"
-                      lightOnDark
-                    />
-                    <h1
-                      className="font-display text-xl sm:text-2xl font-bold text-white max-w-md"
-                      style={{ textWrap: 'balance' }}
-                    >
-                      {schoolName}
-                    </h1>
-                    <p className="text-xs text-slate-200">{t.hero.classesRange}</p>
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => navigate('/portal')}
-                        className="px-4 py-2 rounded-xl bg-[#C9A227] hover:bg-[#b8921f] text-[#071535] text-xs font-semibold"
-                      >
-                        {t.hero.ctaLogin}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/portal/register')}
-                        className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-medium"
-                      >
-                        {t.hero.ctaRegister}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/admissions')}
-                        className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-medium"
-                      >
-                        {t.hero.ctaEnquiry}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="relative text-center text-[11px] text-slate-300">
-                    {lang === 'as'
-                      ? 'বিদ্যালয়ৰ ফটো প্ৰশাসক পেনেলৰ পৰা আপলোড কৰিব পাৰিব'
-                      : 'Campus slider photos can be uploaded from Admin'}
-                  </div>
+                /* Empty State: Plain quiet navy panel with subtle photo icon and small text */
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0B1F4A] select-none">
+                  <ImageIcon className="w-9 h-9 text-white/35 mb-2.5" strokeWidth={1.5} />
+                  <p className="text-xs sm:text-sm font-medium text-white/65">
+                    {lang === 'as' ? 'ফটো ইয়াত দেখা যাব' : 'Photos will appear here'}
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Right Card: QUICK LINKS */}
-          <div className="lg:col-span-3 order-3 rounded-2xl bg-white border border-[#0B1F4A]/10 shadow-xs overflow-hidden flex flex-col">
-            <div className="bg-gradient-to-r from-[#0B1F4A] to-[#15316E] text-white px-4 py-3 flex items-center gap-2.5 shrink-0">
-              <Zap className="w-4 h-4 text-[#C9A227]" />
-              <h2 className="text-xs font-bold uppercase tracking-wider">
-                {t.homeLayout.quickLinksTitle}
-              </h2>
-            </div>
+          {/* Right Card: STUDENT PORTAL */}
+          <div className="order-3 card-gradient-border card-theme-gold bg-white overflow-hidden flex flex-col lg:h-[420px] xl:h-[440px]">
+            <button
+              type="button"
+              onClick={() => setMobileStudentOpen((o) => !o)}
+              aria-expanded={mobileStudentOpen}
+              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-4 py-3 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <GraduationCap className="w-4 h-4 text-[#E2BE4B] shrink-0" />
+                <h2 className="text-xs font-bold uppercase tracking-wider truncate">
+                  {lang === 'as' ? 'ছাত্ৰ পৰ্টেল' : 'STUDENT PORTAL'}
+                </h2>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-[#E2BE4B] sm:hidden transition-transform duration-200 ${
+                  mobileStudentOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-            <div className="flex lg:flex-col overflow-x-auto lg:overflow-y-auto lg:max-h-[340px] divide-x lg:divide-x-0 lg:divide-y divide-slate-100 p-2 lg:p-0 gap-2 lg:gap-0">
-              {rightQuickLinks.map((item) => {
-                const isExternal = item.path.startsWith('http://') || item.path.startsWith('https://');
-                if (isExternal || item.openInNewTab) {
-                  return (
-                    <a
-                      key={item.id}
-                      href={item.path}
-                      target={item.openInNewTab || isExternal ? '_blank' : undefined}
-                      rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
-                      className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-[#F4F7FB] hover:text-[#0B1F4A] rounded-xl lg:rounded-none border lg:border-0 border-slate-200 whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2.5">
-                        <span className="text-[#C9A227] shrink-0">{item.iconNode}</span>
-                        <span>{item.label}</span>
-                      </span>
-                      {item.isNew && (
-                        <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded">
-                          NEW
-                        </span>
-                      )}
-                    </a>
-                  );
-                }
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleQuickLinkClick(item.path)}
-                    className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-[#F4F7FB] hover:text-[#0B1F4A] rounded-xl lg:rounded-none border lg:border-0 border-slate-200 whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <span className="text-[#C9A227] shrink-0">{item.iconNode}</span>
-                      <span>{item.label}</span>
-                    </span>
-                    {item.isNew && (
-                      <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded">
-                        NEW
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <div
+              className={`${
+                mobileStudentOpen ? 'block max-h-[340px]' : 'hidden sm:block'
+              } sm:h-[300px] lg:h-auto lg:flex-1 overflow-y-auto custom-gold-scroll`}
+            >
+              {rightPortalLinks.map((item) => renderPortalRow(item, 'student'))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. LATEST UPDATES TICKER */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        <div className="rounded-xl bg-white border border-[#0B1F4A]/10 shadow-xs overflow-hidden flex items-stretch">
-          <div className="bg-[#0B1F4A] text-white px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
-            <Bell className="w-3.5 h-3.5 text-[#C9A227]" />
+      {/* 4. LATEST UPDATES TICKER (Full Width, Teal Accent) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-6">
+        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex items-stretch">
+          <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
+            <Bell className="w-3.5 h-3.5 text-[#E2BE4B]" />
             <span>{t.homeLayout.latestUpdatesLabel}</span>
           </div>
           <div className="flex-1 px-4 py-2.5 overflow-hidden flex items-center">
@@ -754,9 +707,9 @@ export function HomePage() {
                         href={item.linkUrl}
                         target={item.openInNewTab || isExt ? '_blank' : undefined}
                         rel={item.openInNewTab || isExt ? 'noopener noreferrer' : undefined}
-                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A]"
+                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
                       >
-                        <span className="text-[#C9A227] font-bold">•</span>
+                        <span className="text-[#0F766E] font-bold">•</span>
                         <span>{item.text}</span>
                         {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
                       </a>
@@ -767,9 +720,9 @@ export function HomePage() {
                       key={`${item.id}-${idx}`}
                       type="button"
                       onClick={() => navigate(item.linkUrl || '/notices')}
-                      className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A]"
+                      className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
                     >
-                      <span className="text-[#C9A227] font-bold">•</span>
+                      <span className="text-[#0F766E] font-bold">•</span>
                       <span>{item.text}</span>
                       {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
                     </button>
@@ -783,146 +736,353 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. MAIN CONTENT AREA (70% Left / 30% Right Sticky Sidebar) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT (~70%) */}
-          <div className="lg:col-span-8 space-y-8">
-            {/* 5a. GLIMPSES (Two YouTube Video Cards side-by-side) */}
+      {/* 5. MAIN CONTENT AREA (~72% Left / ~28% Right Sticky Sidebar) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-7">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,72fr)_minmax(0,28fr)] gap-[14px] items-start">
+          {/* LEFT (~72%) */}
+          <div className="space-y-6">
+            {/* 5a. GLIMPSES (Purple/Indigo Theme) */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
-              className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 shadow-xs space-y-5"
+              className="card-gradient-border card-theme-indigo bg-white overflow-hidden"
             >
-              <SectionHeading title={t.homeLayout.glimpsesTitle} />
+              <div className="h-[3px] bg-gradient-to-r from-[#3730A3] via-[#6366F1] to-[#C9A227]" />
+              <div className="p-5 sm:p-6 space-y-5">
+                <SectionHeading title={t.homeLayout.glimpsesTitle} accent="indigo" />
 
-              {glimpses.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {glimpses.slice(0, 2).map((vid) => {
-                    const ytId = extractYoutubeId(vid.youtubeUrl);
-                    return (
-                      <div
-                        key={vid.id}
-                        className="rounded-2xl border border-slate-200 overflow-hidden bg-[#F4F7FB]"
-                      >
-                        {ytId ? (
-                          <div className="aspect-video bg-slate-950">
-                            <iframe
-                              src={`https://www.youtube-nocookie.com/embed/${ytId}`}
-                              title={lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
-                              loading="lazy"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              className="w-full h-full border-0"
-                            />
+                {glimpses.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {glimpses.slice(0, 2).map((vid) => {
+                      const ytId = extractYoutubeId(vid.youtubeUrl);
+                      return (
+                        <div
+                          key={vid.id}
+                          className="rounded-2xl border-[1.5px] border-[#4338CA]/20 overflow-hidden bg-[#F4F7FB]"
+                        >
+                          {ytId ? (
+                            <div className="aspect-video bg-slate-950">
+                              <iframe
+                                src={`https://www.youtube-nocookie.com/embed/${ytId}`}
+                                title={lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
+                                loading="lazy"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                className="w-full h-full border-0"
+                              />
+                            </div>
+                          ) : (
+                            <div className="aspect-video bg-[#0B1F4A] text-white flex items-center justify-center">
+                              <Video className="w-8 h-8 text-[#C9A227]" />
+                            </div>
+                          )}
+                          <div className="p-3.5 bg-white">
+                            <p className="text-sm font-semibold text-[#0B1F4A] truncate">
+                              {lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
+                            </p>
                           </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <EmptyState
+                    compact
+                    accent="indigo"
+                    title={t.noDataYet}
+                    description={t.homeLayout.glimpsesEmpty}
+                    icon={<Video className="w-5 h-5" />}
+                  />
+                )}
+              </div>
+            </motion.div>
+
+            {/* 5b. ACHIEVEMENT (Gold Theme) */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              className="card-gradient-border card-theme-gold bg-white overflow-hidden"
+            >
+              <div className="h-[3px] bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]" />
+              <div className="p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <SectionHeading title={t.homeLayout.achievementTitle} accent="gold" />
+
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F4F7FB] border border-[#C9A227]/35">
+                      {achievementSessions.map((ses) => (
+                        <button
+                          key={ses}
+                          type="button"
+                          onClick={() => setActiveSession(ses)}
+                          className={`px-3 py-1 text-xs font-semibold rounded-lg font-mono-tabular transition-colors ${
+                            activeSession === ses
+                              ? 'bg-[#0B1F4A] text-white shadow-xs'
+                              : 'text-slate-600 hover:text-[#0B1F4A]'
+                          }`}
+                        >
+                          {ses}
+                        </button>
+                      ))}
+                    </div>
+
+                    {achievements.length > 3 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setAchOffset((o) => Math.max(0, o - 1))}
+                          aria-label="Previous achievements"
+                          className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAchOffset((o) => (o + 3 < achievements.length ? o + 1 : 0))
+                          }
+                          aria-label="Next achievements"
+                          className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {achievementsConnected && visibleAchievements.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {visibleAchievements.map((ach) => (
+                      <div
+                        key={ach.id}
+                        className="rounded-2xl bg-gradient-to-b from-[#FEF9E7]/60 to-[#F4F7FB] border-[1.5px] border-[#C9A227]/40 p-5 text-center space-y-3"
+                      >
+                        {ach.photoUrl ? (
+                          <img
+                            src={ach.photoUrl}
+                            alt={ach.studentName}
+                            referrerPolicy="no-referrer"
+                            className="w-20 h-20 rounded-full mx-auto object-cover ring-2 ring-[#C9A227]"
+                          />
                         ) : (
-                          <div className="aspect-video bg-[#0B1F4A] text-white flex items-center justify-center">
-                            <Video className="w-8 h-8 text-[#C9A227]" />
+                          <div className="w-20 h-20 rounded-full mx-auto bg-[#0B1F4A] text-[#E6D399] ring-2 ring-[#C9A227] flex items-center justify-center font-display text-2xl font-bold">
+                            {ach.studentName.charAt(0).toUpperCase()}
                           </div>
                         )}
-                        <div className="p-3.5 bg-white">
-                          <p className="text-sm font-semibold text-[#0B1F4A] truncate">
-                            {lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
+                        <div>
+                          <p className="font-display text-base font-semibold text-[#0B1F4A]">
+                            {ach.studentName}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5">{ach.streamOrSubject}</p>
+                          <p className="text-xs font-semibold text-[#9A7A16] mt-1.5">
+                            {ach.rankBadge}
                           </p>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  title={t.noDataYet}
-                  description={t.homeLayout.glimpsesEmpty}
-                  icon={<Video className="w-5 h-5" />}
-                />
-              )}
-            </motion.div>
-
-            {/* 5b. ACHIEVEMENT (ERP / Marks Registry Top Rankers by Session) */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 shadow-xs space-y-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <SectionHeading title={t.homeLayout.achievementTitle} />
-
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[#F4F7FB] border border-slate-200">
-                    {achievementSessions.map((ses) => (
-                      <button
-                        key={ses}
-                        type="button"
-                        onClick={() => setActiveSession(ses)}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg font-mono-tabular transition-colors ${
-                          activeSession === ses
-                            ? 'bg-[#0B1F4A] text-white'
-                            : 'text-slate-600 hover:text-[#0B1F4A]'
-                        }`}
-                      >
-                        {ses}
-                      </button>
                     ))}
                   </div>
+                ) : (
+                  <EmptyState
+                    compact
+                    accent="gold"
+                    title={t.homeLayout.achievementEmpty}
+                    description={t.erpPendingNote}
+                    icon={<Award className="w-5 h-5" />}
+                  />
+                )}
+              </div>
+            </motion.div>
+          </div>
 
-                  {achievements.length > 3 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setAchOffset((o) => Math.max(0, o - 1))}
-                        aria-label="Previous achievements"
-                        className="w-8 h-8 rounded-full border border-[#C9A227] text-[#9A7A16] hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAchOffset((o) =>
-                            o + 3 < achievements.length ? o + 1 : 0
-                          )
-                        }
-                        aria-label="Next achievements"
-                        className="w-8 h-8 rounded-full border border-[#C9A227] text-[#9A7A16] hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+          {/* RIGHT (~28% Sticky Sidebar): NOTIFICATIONS (Orange/Red Accent Theme) */}
+          <aside className="lg:sticky lg:top-16">
+            <div className="card-gradient-border card-theme-orange bg-white overflow-hidden">
+              <div className="h-[3px] bg-gradient-to-r from-[#C2410C] via-[#F97316] to-[#C9A227]" />
+              <div className="p-5 space-y-4">
+                <SectionHeading title={t.homeLayout.notificationsTitle} accent="orange" />
+
+                {allNotices.length > 0 ? (
+                  <div className="divide-y divide-slate-100 max-h-[430px] overflow-y-auto custom-gold-scroll pr-1">
+                    {allNotices.slice(0, 8).map((n) => {
+                      const { day, month } = parseDayMonth(n.date);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => navigate('/notices')}
+                          className="group w-full py-3 flex items-start gap-3 text-left hover:bg-[#FFF7ED]/70 rounded-xl px-2 transition-colors"
+                        >
+                          <div className="w-11 rounded-xl bg-gradient-to-br from-[#0B1F4A] to-[#1B428A] text-white text-center py-1.5 shrink-0 shadow-xs">
+                            <p className="font-mono-tabular text-sm font-bold leading-none">{day}</p>
+                            <p className="text-[9px] font-semibold text-[#E6D399] mt-0.5">{month}</p>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-1.5">
+                              <p className="text-xs font-semibold text-[#0B1F4A] group-hover:text-[#C2410C] line-clamp-2 leading-snug flex-1 transition-colors">
+                                {lang === 'as' ? n.titleAs || n.titleEn : n.titleEn}
+                              </p>
+                              {n.isNew && (
+                                <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
+                                  NEW
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {n.category}
+                              {n.pinned ? ' · Pinned' : ''}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <EmptyState
+                    compact
+                    accent="orange"
+                    title={t.homeLayout.notificationsEmpty}
+                    icon={<Bell className="w-5 h-5" />}
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/notices')}
+                  className="btn-pro btn-pro-navy w-full py-2.5 text-xs uppercase tracking-wider group"
+                >
+                  <span>{t.homeLayout.viewAllNotifications}</span>
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* 6. TWO CARDS ROW (Principal's Desk + News & Events) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-7">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-[14px] items-stretch">
+          {/* PRINCIPAL'S DESK (Navy/Blue Theme) */}
+          <div id="principals-desk" className="scroll-mt-16 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col">
+            <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#2563EB] to-[#C9A227]" />
+            <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
+              <div className="space-y-5">
+                <SectionHeading title={t.homeLayout.principalsDeskTitle} accent="navy" />
+
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                  {siteContent?.principal.photoUrl ? (
+                    <img
+                      src={siteContent.principal.photoUrl}
+                      alt={siteContent.principal.name || t.homeLayout.principalsDeskTitle}
+                      referrerPolicy="no-referrer"
+                      className="w-24 h-24 rounded-full object-cover ring-2 ring-[#C9A227] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#F4F7FF] to-[#FEF9E7] border-[1.5px] border-dashed border-[#1D4ED8]/40 ring-2 ring-[#C9A227]/35 flex items-center justify-center text-center p-2 shrink-0">
+                      <span className="text-[10px] text-slate-500 leading-tight">
+                        {lang === 'as' ? 'অধ্যক্ষৰ ফটো' : 'Photo slot'}
+                      </span>
                     </div>
                   )}
+
+                  <div className="space-y-2 text-center sm:text-left">
+                    {siteContent?.principal.name && (
+                      <p className="font-display text-base font-semibold text-[#0B1F4A]">
+                        {siteContent.principal.name}
+                      </p>
+                    )}
+                    <p
+                      className={`text-sm leading-relaxed ${
+                        principalMsg ? 'text-slate-700' : 'text-slate-500 italic'
+                      }`}
+                    >
+                      {principalMsg || t.principal.emptyMessage}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              {achievementsConnected && visibleAchievements.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {visibleAchievements.map((ach) => (
-                    <div
-                      key={ach.id}
-                      className="rounded-2xl bg-[#F4F7FB] border border-[#0B1F4A]/10 p-5 text-center space-y-3"
+              <div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/about')}
+                  className="btn-pro btn-pro-outline px-5 py-2.5 text-xs uppercase tracking-wider group"
+                >
+                  <span>{t.homeLayout.knowMore}</span>
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* NEWS & EVENTS (Gold Theme) */}
+          <div id="news-events" className="scroll-mt-16 card-gradient-border card-theme-gold bg-white overflow-hidden flex flex-col">
+            <div className="h-[3px] bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]" />
+            <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
+              <div className="flex items-center justify-between gap-4">
+                <SectionHeading title={t.homeLayout.newsEventsTitle} accent="gold" />
+                {newsEvents.length > 2 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEventOffset((o) => Math.max(0, o - 1))}
+                      aria-label="Previous news"
+                      className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
                     >
-                      {ach.photoUrl ? (
-                        <img
-                          src={ach.photoUrl}
-                          alt={ach.studentName}
-                          referrerPolicy="no-referrer"
-                          className="w-20 h-20 rounded-full mx-auto object-cover ring-2 ring-[#0B1F4A]"
-                        />
-                      ) : (
-                        <div className="w-20 h-20 rounded-full mx-auto bg-[#0B1F4A] text-[#E6D399] ring-2 ring-[#C9A227] flex items-center justify-center font-display text-2xl font-bold">
-                          {ach.studentName.charAt(0).toUpperCase()}
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEventOffset((o) => (o + 2 < newsEvents.length ? o + 1 : 0))
+                      }
+                      aria-label="Next news"
+                      className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {visibleEvents.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {visibleEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="rounded-xl border-[1.5px] border-[#C9A227]/35 overflow-hidden bg-[#F4F7FB] flex flex-col justify-between"
+                    >
+                      {ev.imageUrl ? (
+                        <div className="aspect-[16/9] bg-slate-100 overflow-hidden">
+                          <img
+                            src={ev.imageUrl}
+                            alt={lang === 'as' ? ev.titleAs || ev.titleEn : ev.titleEn}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                      )}
-                      <div>
-                        <p className="font-display text-base font-semibold text-[#0B1F4A]">
-                          {ach.studentName}
-                        </p>
-                        <p className="text-xs text-slate-600 mt-0.5">{ach.streamOrSubject}</p>
-                        <p className="text-xs font-semibold text-[#9A7A16] mt-1.5">
-                          {ach.rankBadge}
-                        </p>
+                      ) : null}
+                      <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                        <div>
+                          <p className="font-mono-tabular text-[11px] text-slate-500">{ev.date}</p>
+                          <p className="font-display text-sm font-semibold text-[#0B1F4A] mt-0.5 line-clamp-2">
+                            {lang === 'as' ? ev.titleAs || ev.titleEn : ev.titleEn}
+                          </p>
+                        </div>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEvent(ev)}
+                            className="btn-pro btn-pro-gold px-3.5 py-1.5 text-[11px] uppercase tracking-wider group"
+                          >
+                            <span>{t.homeLayout.viewDetails}</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -930,305 +1090,128 @@ export function HomePage() {
               ) : (
                 <EmptyState
                   compact
-                  title={t.homeLayout.achievementEmpty}
-                  description={t.erpPendingNote}
-                  icon={<Award className="w-5 h-5" />}
+                  accent="gold"
+                  title={t.noDataYet}
+                  description={t.homeLayout.newsEventsEmpty}
+                  icon={<FileText className="w-5 h-5" />}
                 />
               )}
-            </motion.div>
-          </div>
-
-          {/* RIGHT (~30% Sticky Sidebar): NOTIFICATIONS */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-16">
-            <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-5 shadow-xs space-y-4">
-              <SectionHeading title={t.homeLayout.notificationsTitle} />
-
-              {allNotices.length > 0 ? (
-                <div className="divide-y divide-slate-100 max-h-[430px] overflow-y-auto pr-1">
-                  {allNotices.slice(0, 8).map((n) => {
-                    const { day, month } = parseDayMonth(n.date);
-                    return (
-                      <button
-                        key={n.id}
-                        type="button"
-                        onClick={() => navigate('/notices')}
-                        className="w-full py-3 flex items-start gap-3 text-left hover:bg-[#F4F7FB] rounded-xl px-1.5 transition-colors"
-                      >
-                        <div className="w-11 rounded-xl bg-[#0B1F4A] text-white text-center py-1.5 shrink-0">
-                          <p className="font-mono-tabular text-sm font-bold leading-none">{day}</p>
-                          <p className="text-[9px] font-semibold text-[#E6D399] mt-0.5">{month}</p>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start gap-1.5">
-                            <p className="text-xs font-semibold text-[#0B1F4A] line-clamp-2 leading-snug flex-1">
-                              {lang === 'as' ? n.titleAs || n.titleEn : n.titleEn}
-                            </p>
-                            {n.isNew && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0">
-                                NEW
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            {n.category}
-                            {n.pinned ? ' · Pinned' : ''}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  compact
-                  title={t.homeLayout.notificationsEmpty}
-                  icon={<Bell className="w-5 h-5" />}
-                />
-              )}
-
-              <button
-                type="button"
-                onClick={() => navigate('/notices')}
-                className="w-full py-2.5 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white text-xs font-bold uppercase tracking-wider transition-colors"
-              >
-                {t.homeLayout.viewAllNotifications}
-              </button>
             </div>
-          </aside>
+          </div>
         </div>
       </section>
 
-      {/* 6. TWO CARDS ROW (Principal's Desk + News & Events) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          {/* PRINCIPAL'S DESK (Navy top border) */}
-          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#0B1F4A] p-6 shadow-xs flex flex-col justify-between gap-5">
-            <div className="space-y-5">
-              <SectionHeading title={t.homeLayout.principalsDeskTitle} />
+      {/* 7. VIDEO GALLERY (Rose/Magenta Accent Theme) */}
+      <section id="video-gallery" className="scroll-mt-16 w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-7">
+        <div className="card-gradient-border card-theme-rose bg-white overflow-hidden">
+          <div className="h-[3px] bg-gradient-to-r from-[#9F1239] via-[#E11D48] to-[#C9A227]" />
+          <div className="p-5 sm:p-6 space-y-5">
+            <SectionHeading title={t.homeLayout.videoGalleryTitle} accent="rose" />
 
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                {siteContent?.principal.photoUrl ? (
-                  <img
-                    src={siteContent.principal.photoUrl}
-                    alt={siteContent.principal.name || t.homeLayout.principalsDeskTitle}
-                    referrerPolicy="no-referrer"
-                    className="w-24 h-24 rounded-full object-cover ring-2 ring-[#C9A227] shrink-0"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-full bg-[#F4F7FB] border border-dashed border-[#C9A227] ring-2 ring-[#C9A227]/30 flex items-center justify-center text-center p-2 shrink-0">
-                    <span className="text-[10px] text-slate-500 leading-tight">
-                      {lang === 'as' ? 'অধ্যক্ষৰ ফটো' : 'Photo slot'}
-                    </span>
-                  </div>
-                )}
-
-                <div className="space-y-2 text-center sm:text-left">
-                  {siteContent?.principal.name && (
-                    <p className="font-display text-base font-semibold text-[#0B1F4A]">
-                      {siteContent.principal.name}
-                    </p>
-                  )}
-                  <p
-                    className={`text-sm leading-relaxed ${
-                      principalMsg ? 'text-slate-700' : 'text-slate-500 italic'
-                    }`}
-                  >
-                    {principalMsg || t.principal.emptyMessage}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="button"
-                onClick={() => navigate('/about')}
-                className="px-5 py-2 rounded-full border border-[#0B1F4A] text-[#0B1F4A] hover:bg-[#0B1F4A] hover:text-white text-xs font-bold uppercase tracking-wider transition-colors"
-              >
-                {t.homeLayout.knowMore}
-              </button>
-            </div>
-          </div>
-
-          {/* NEWS & EVENTS (Gold top border) */}
-          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 border-t-[3px] border-t-[#C9A227] p-6 shadow-xs flex flex-col justify-between gap-5">
-            <div className="flex items-center justify-between gap-4">
-              <SectionHeading title={t.homeLayout.newsEventsTitle} />
-              {newsEvents.length > 2 && (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setEventOffset((o) => Math.max(0, o - 1))}
-                    aria-label="Previous news"
-                    className="w-8 h-8 rounded-full border border-[#C9A227] text-[#9A7A16] flex items-center justify-center"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEventOffset((o) => (o + 2 < newsEvents.length ? o + 1 : 0))
-                    }
-                    aria-label="Next news"
-                    className="w-8 h-8 rounded-full border border-[#C9A227] text-[#9A7A16] flex items-center justify-center"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {visibleEvents.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {visibleEvents.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="rounded-xl border border-slate-200 overflow-hidden bg-[#F4F7FB] flex flex-col justify-between"
-                  >
-                    {ev.imageUrl ? (
-                      <div className="aspect-[16/9] bg-slate-100 overflow-hidden">
-                        <img
-                          src={ev.imageUrl}
-                          alt={lang === 'as' ? ev.titleAs || ev.titleEn : ev.titleEn}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
+            {videoGallery.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {videoGallery.slice(0, 4).map((vid) => {
+                  const ytId = extractYoutubeId(vid.youtubeUrl);
+                  const thumb =
+                    vid.thumbnailUrl ||
+                    (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null);
+                  return (
+                    <button
+                      key={vid.id}
+                      type="button"
+                      onClick={() => setActiveVideo(vid)}
+                      className="group text-left space-y-2.5"
+                    >
+                      <div className="relative aspect-video rounded-2xl overflow-hidden bg-[#0B1F4A] border-[1.5px] border-[#E11D48]/30 group-hover:border-[#E11D48]/65 transition-colors">
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-school-lattice" />
+                        )}
+                        <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                          <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E2BE4B] to-[#B38A16] text-[#071535] flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                          </span>
+                        </div>
                       </div>
-                    ) : null}
-                    <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                      <div>
-                        <p className="font-mono-tabular text-[11px] text-slate-500">{ev.date}</p>
-                        <p className="font-display text-sm font-semibold text-[#0B1F4A] mt-0.5 line-clamp-2">
-                          {lang === 'as' ? ev.titleAs || ev.titleEn : ev.titleEn}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEvent(ev)}
-                        className="text-left text-[11px] font-bold uppercase tracking-wider text-[#9A7A16] hover:text-[#0B1F4A]"
-                      >
-                        {t.homeLayout.viewDetails}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                      <p className="text-sm font-semibold text-[#0B1F4A] group-hover:text-[#9F1239] line-clamp-2 transition-colors">
+                        {lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <EmptyState
                 compact
+                accent="rose"
                 title={t.noDataYet}
-                description={t.homeLayout.newsEventsEmpty}
-                icon={<FileText className="w-5 h-5" />}
+                description={t.homeLayout.videoGalleryEmpty}
+                icon={<Video className="w-5 h-5" />}
               />
             )}
           </div>
         </div>
       </section>
 
-      {/* 7. VIDEO GALLERY (4 Cards in a Row + Lightbox Player) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 shadow-xs space-y-5">
-          <SectionHeading title={t.homeLayout.videoGalleryTitle} />
+      {/* 8. IMPORTANT LINKS (Teal Theme) */}
+      <section id="important-links" className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-10">
+        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden">
+          <div className="h-[3px] bg-gradient-to-r from-[#0F766E] via-[#14B8A6] to-[#0B1F4A]" />
+          <div className="p-5 sm:p-6 space-y-5">
+            <SectionHeading title={t.homeLayout.importantLinksTitle} accent="teal" />
 
-          {videoGallery.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {videoGallery.slice(0, 4).map((vid) => {
-                const ytId = extractYoutubeId(vid.youtubeUrl);
-                const thumb =
-                  vid.thumbnailUrl ||
-                  (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null);
-                return (
-                  <button
-                    key={vid.id}
-                    type="button"
-                    onClick={() => setActiveVideo(vid)}
-                    className="group text-left space-y-2.5"
+            {importantLinks.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                {importantLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group card-gradient-border card-theme-teal bg-white p-4 flex flex-col items-center justify-center text-center gap-2"
                   >
-                    <div className="relative aspect-video rounded-2xl overflow-hidden bg-[#0B1F4A] border border-slate-200">
-                      {thumb ? (
-                        <img
-                          src={thumb}
-                          alt={lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-school-lattice" />
-                      )}
-                      <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-                        <span className="w-12 h-12 rounded-full bg-[#C9A227] group-hover:bg-[#b8921f] text-[#071535] flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
-                          <Play className="w-5 h-5 fill-current ml-0.5" />
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-sm font-semibold text-[#0B1F4A] line-clamp-2">
-                      {lang === 'as' ? vid.titleAs || vid.titleEn : vid.titleEn}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              compact
-              title={t.noDataYet}
-              description={t.homeLayout.videoGalleryEmpty}
-              icon={<Video className="w-5 h-5" />}
-            />
-          )}
-        </div>
-      </section>
-
-      {/* 8. IMPORTANT LINKS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-        <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 shadow-xs space-y-5">
-          <SectionHeading title={t.homeLayout.importantLinksTitle} />
-
-          {importantLinks.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {importantLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group rounded-xl bg-white border border-slate-200 hover:border-[#C9A227] p-4 flex flex-col items-center justify-center text-center gap-2 transition-all hover:shadow-sm"
-                >
-                  {link.logoUrl ? (
-                    <img
-                      src={link.logoUrl}
-                      alt={link.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-10 w-auto object-contain grayscale group-hover:grayscale-0 transition-all"
-                    />
-                  ) : (
-                    <Link2 className="w-6 h-6 text-slate-400 group-hover:text-[#0B1F4A] transition-colors" />
-                  )}
-                  <span className="text-xs font-semibold text-slate-600 group-hover:text-[#0B1F4A] inline-flex items-center gap-1">
-                    {link.title}
-                    <ExternalLink className="w-3 h-3 opacity-60" />
-                  </span>
-                </a>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              compact
-              title={t.noDataYet}
-              description={t.homeLayout.importantLinksEmpty}
-              icon={<Link2 className="w-5 h-5" />}
-            />
-          )}
+                    {link.logoUrl ? (
+                      <img
+                        src={link.logoUrl}
+                        alt={link.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-10 w-auto object-contain grayscale group-hover:grayscale-0 transition-all"
+                      />
+                    ) : (
+                      <Link2 className="w-6 h-6 text-[#0F766E] group-hover:text-[#0B1F4A] transition-colors" />
+                    )}
+                    <span className="text-xs font-semibold text-slate-600 group-hover:text-[#0B1F4A] inline-flex items-center gap-1">
+                      {link.title}
+                      <ExternalLink className="w-3 h-3 opacity-60" />
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                accent="teal"
+                title={t.noDataYet}
+                description={t.homeLayout.importantLinksEmpty}
+                icon={<Link2 className="w-5 h-5" />}
+              />
+            )}
+          </div>
         </div>
       </section>
 
       {/* News & Events Detail Modal */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="max-w-lg w-full rounded-2xl bg-white overflow-hidden shadow-2xl">
+          <div className="max-w-lg w-full card-gradient-static card-theme-gold bg-white overflow-hidden shadow-2xl">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <p className="font-mono-tabular text-xs text-slate-500">{selectedEvent.date}</p>
               <button
@@ -1279,7 +1262,7 @@ export function HomePage() {
       {/* Video Gallery Lightbox Player */}
       {activeVideo && (
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-          <div className="max-w-4xl w-full rounded-2xl bg-white overflow-hidden shadow-2xl">
+          <div className="max-w-4xl w-full card-gradient-static card-theme-rose bg-white overflow-hidden shadow-2xl">
             <div className="p-4 flex items-center justify-between border-b border-slate-100">
               <p className="font-display text-base font-semibold text-[#0B1F4A]">
                 {lang === 'as' ? activeVideo.titleAs || activeVideo.titleEn : activeVideo.titleEn}

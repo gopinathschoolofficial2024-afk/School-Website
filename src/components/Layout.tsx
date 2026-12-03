@@ -1,18 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp,
   ChevronDown,
+  Clock,
   Download,
   ExternalLink,
   Facebook,
+  Hash,
+  Headphones,
   Mail,
+  MapPin,
   Menu,
+  Phone,
+  ShieldCheck,
   Smartphone,
   X,
   Youtube,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from '../config/branding';
+import { DEFAULT_NAV_MENU, renderMenuIcon } from '../config/defaultNavMenu';
+import type { NavMenuChildItem, NavMenuItem } from '../types/school';
 import { SchoolCrest } from './SchoolCrest';
 
 export function LanguageSwitch({
@@ -67,10 +75,106 @@ export function LanguageSwitch({
   );
 }
 
+function isExternalUrl(path: string): boolean {
+  return path.startsWith('http://') || path.startsWith('https://');
+}
+
+function splitPathParts(target: string): { pathname: string; search: string; hash: string } {
+  if (!target || isExternalUrl(target)) {
+    return { pathname: target, search: '', hash: '' };
+  }
+  try {
+    const u = new URL(target.startsWith('/') || target.startsWith('#') ? target : `/${target}`, 'http://local');
+    return { pathname: u.pathname || '/', search: u.search || '', hash: u.hash || '' };
+  } catch {
+    return { pathname: target, search: '', hash: '' };
+  }
+}
+
 export function Header() {
-  const { lang, t, route, navigate, siteContent } = useApp();
+  const { lang, t, route, routeSearch, navigate, siteContent } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<'about' | 'academics' | 'student' | null>(null);
+  const [expandedMobileId, setExpandedMobileId] = useState<string | null>(null);
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [alignRightIds, setAlignRightIds] = useState<Record<string, boolean>>({});
+  const [locationHash, setLocationHash] = useState<string>(() => window.location.hash || '');
+
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const navContainerRef = useRef<HTMLElement | null>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuItemRefs = useRef<Record<string, Array<HTMLButtonElement | HTMLAnchorElement | null>>>({});
+
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    setLocationHash(window.location.hash || '');
+  }, [route, routeSearch]);
+
+  useEffect(() => {
+    const syncHash = () => setLocationHash(window.location.hash || '');
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  // Close desktop dropdown on outside click
+  useEffect(() => {
+    if (!openDropdownId) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (navContainerRef.current && !navContainerRef.current.contains(e.target as Node)) {
+        clearTimers();
+        setOpenDropdownId(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [openDropdownId, clearTimers]);
+
+  const menuItems: NavMenuItem[] = useMemo(() => {
+    const cmsMenu = siteContent?.navMenu;
+    const raw = cmsMenu && cmsMenu.length > 0 ? cmsMenu : DEFAULT_NAV_MENU;
+    return raw
+      .filter((item) => item.visible !== false && item.status !== 'draft')
+      .slice()
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map((item) => ({
+        ...item,
+        children: (item.children || [])
+          .filter((child) => child.visible !== false && child.status !== 'draft')
+          .slice()
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      }));
+  }, [siteContent?.navMenu]);
 
   const schoolNameEn =
     siteContent?.school.nameEn || 'Gopinath Bordoloi Sr. Sec. School, Paglahat';
@@ -78,360 +182,680 @@ export function Header() {
     siteContent?.school.nameAs || 'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট';
   const locationText =
     lang === 'as'
-      ? siteContent?.school.locationAs || 'বহাকাটি, ধুবুৰী (অসম)'
-      : siteContent?.school.locationEn || 'Bahakati, Dhubri (Assam)';
+      ? siteContent?.school.locationAs || 'বাহকাটী, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২'
+      : siteContent?.school.locationEn || 'Bahakati, Paglahat, Dhubri (Assam) 783332';
 
   const affiliationText =
     siteContent?.school.boardAffiliation?.trim() ||
     (siteContent?.school.affiliationNoteEn &&
     siteContent.school.affiliationNoteEn !== '[To be updated by school]'
       ? siteContent.school.affiliationNoteEn
-      : 'ASSEB (SEBA & AHSEC)');
+      : t.toBeUpdated);
 
   const codeText =
     siteContent?.school.udiseCode?.trim() ||
     siteContent?.school.schoolCode?.trim() ||
-    '18020200403';
+    t.toBeUpdated;
 
-  const handleNav = (path: string) => {
-    setMobileOpen(false);
-    setOpenDropdown(null);
-    navigate(path);
+  const helplineTitle =
+    lang === 'as'
+      ? siteContent?.contact.helplineTitleAs?.trim() ||
+        siteContent?.contact.helplineTitleEn?.trim() ||
+        'বিদ্যালয় হেল্পলাইন'
+      : siteContent?.contact.helplineTitleEn?.trim() || 'SCHOOL HELPLINE';
+
+  const helplineEmail = (
+    siteContent?.contact.helplineEmail ||
+    siteContent?.contact.email ||
+    ''
+  ).trim();
+
+  const helplinePhones = useMemo(() => {
+    const arr = siteContent?.contact.helplinePhones;
+    if (Array.isArray(arr) && arr.length > 0) {
+      return arr.map((p) => p.trim()).filter(Boolean);
+    }
+    const rawPhone = (siteContent?.contact.phone || '').trim();
+    if (!rawPhone) return [];
+    return rawPhone
+      .split(/[,|/]+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  }, [siteContent?.contact.helplinePhones, siteContent?.contact.phone]);
+
+  const helplineNote =
+    lang === 'as'
+      ? (siteContent?.contact.helplineNoteAs || siteContent?.contact.helplineNoteEn || '').trim()
+      : (siteContent?.contact.helplineNoteEn || '').trim();
+
+  const handleNav = useCallback(
+    (path: string, openInNewTab?: boolean) => {
+      clearTimers();
+      setMobileOpen(false);
+      setOpenDropdownId(null);
+      setHoveredId(null);
+      if (openInNewTab || isExternalUrl(path)) {
+        window.open(path, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      navigate(path);
+      const parts = splitPathParts(path);
+      setLocationHash(parts.hash);
+    },
+    [clearTimers, navigate]
+  );
+
+  const computeEdgeFlip = useCallback((itemId: string) => {
+    const btn = triggerRefs.current[itemId];
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const shouldFlip = rect.left + 305 > window.innerWidth - 16;
+    setAlignRightIds((prev) =>
+      prev[itemId] === shouldFlip ? prev : { ...prev, [itemId]: shouldFlip }
+    );
+  }, []);
+
+  const scheduleOpen = useCallback(
+    (itemId: string, hasChildren: boolean) => {
+      clearTimers();
+      setHoveredId(itemId);
+      if (!hasChildren) {
+        setOpenDropdownId(null);
+        return;
+      }
+      if (openDropdownId === itemId) {
+        computeEdgeFlip(itemId);
+        return;
+      }
+      // 120ms hover-intent open delay
+      openTimerRef.current = window.setTimeout(() => {
+        computeEdgeFlip(itemId);
+        setOpenDropdownId(itemId);
+      }, 120);
+    },
+    [clearTimers, computeEdgeFlip, openDropdownId]
+  );
+
+  const scheduleClose = useCallback(
+    (itemId: string) => {
+      clearTimers();
+      setHoveredId((curr) => (curr === itemId ? null : curr));
+      // 250ms grace delay so pointer moving into panel never flickers
+      closeTimerRef.current = window.setTimeout(() => {
+        setOpenDropdownId((curr) => (curr === itemId ? null : curr));
+      }, 250);
+    },
+    [clearTimers]
+  );
+
+  const isTopItemActive = useCallback(
+    (item: NavMenuItem): boolean => {
+      const hasChildren = Boolean(item.children && item.children.length > 0);
+      if (!hasChildren) {
+        if (!item.path) return false;
+        const top = splitPathParts(item.path);
+        if (top.pathname === '/') {
+          return route === '/';
+        }
+        return route === top.pathname;
+      }
+
+      if (item.id === 'nav-admission' && route.startsWith('/admission/')) return true;
+      if (item.id === 'nav-student' && route.startsWith('/portal')) return true;
+
+      return (item.children || []).some((ch) => {
+        if (isExternalUrl(ch.path)) return false;
+        const cp = splitPathParts(ch.path);
+        if (cp.pathname === '/') {
+          return Boolean(cp.hash && route === '/' && locationHash === cp.hash);
+        }
+        if (cp.search) return route === cp.pathname && routeSearch === cp.search;
+        return route === cp.pathname;
+      });
+    },
+    [route, routeSearch, locationHash]
+  );
+
+  const isChildActive = useCallback(
+    (child: NavMenuChildItem): boolean => {
+      if (isExternalUrl(child.path)) return false;
+      const cp = splitPathParts(child.path);
+      if (cp.search) {
+        return route === cp.pathname && routeSearch === cp.search;
+      }
+      if (cp.hash) {
+        return route === cp.pathname && locationHash === cp.hash;
+      }
+      return route === cp.pathname && !routeSearch && !locationHash;
+    },
+    [route, routeSearch, locationHash]
+  );
+
+  const openDropdownImmediatelyAndFocus = useCallback(
+    (itemId: string, focusIndex = 0) => {
+      clearTimers();
+      computeEdgeFlip(itemId);
+      setOpenDropdownId(itemId);
+      window.requestAnimationFrame(() => {
+        const list = menuItemRefs.current[itemId] || [];
+        const target = list[focusIndex];
+        target?.focus();
+      });
+    },
+    [clearTimers, computeEdgeFlip]
+  );
+
+  const handleTriggerKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    item: NavMenuItem,
+    index: number
+  ) => {
+    const hasChildren = Boolean(item.children && item.children.length > 0);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = menuItems[(index + 1) % menuItems.length];
+      if (next) {
+        triggerRefs.current[next.id]?.focus();
+        setOpenDropdownId(null);
+      }
+      return;
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = menuItems[(index - 1 + menuItems.length) % menuItems.length];
+      if (prev) {
+        triggerRefs.current[prev.id]?.focus();
+        setOpenDropdownId(null);
+      }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && hasChildren) {
+      e.preventDefault();
+      openDropdownImmediatelyAndFocus(item.id, 0);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      clearTimers();
+      setOpenDropdownId(null);
+    }
+  };
+
+  const handleOptionKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement | HTMLAnchorElement>,
+    parentItem: NavMenuItem,
+    optIdx: number
+  ) => {
+    const count = parentItem.children?.length || 0;
+    const refs = menuItemRefs.current[parentItem.id] || [];
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      refs[(optIdx + 1) % count]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      refs[(optIdx - 1 + count) % count]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      refs[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      refs[count - 1]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      clearTimers();
+      setOpenDropdownId(null);
+      triggerRefs.current[parentItem.id]?.focus();
+    } else if (e.key === 'Tab') {
+      setOpenDropdownId(null);
+    }
   };
 
   return (
     <div className="no-print">
-      {/* 1. HEADER (light gradient background) */}
-      <div className="bg-gradient-to-r from-[#F4F7FB] via-white to-[#FBF6E8] border-b border-[#0B1F4A]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Left: Logo + English & Assamese School Name + Bahakati, Dhubri (Assam) */}
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNav('/');
-            }}
-            className="flex items-center gap-3.5 sm:gap-5 group min-w-0"
-          >
-            <SchoolCrest
-              logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
-              schoolName={SCHOOL_LOGO_ALT}
-              size="header"
-              className="shrink-0"
-            />
-            <div className="min-w-0">
-              <p className="font-display text-[23px] font-bold text-[#0B1F4A] leading-tight lg:whitespace-nowrap">
-                {schoolNameEn}
-              </p>
-              <p className="font-['Noto_Sans_Assamese',sans-serif] text-[19px] font-semibold text-[#B08A17] mt-0.5 leading-snug">
-                {schoolNameAs}
-              </p>
-              <div className="mt-1.5 flex items-center gap-2.5">
-                <span className="h-[2px] w-12 bg-[#C9A227] inline-block shrink-0" />
-                <span className="text-[14px] leading-[15.5px] font-medium text-slate-600">
-                  {locationText}
+      {/* 1. HEADER (art-directed pearl/blue/gold layered header) */}
+      <div className="relative overflow-hidden header-hero-bg">
+        {/* Subtle faded diamond lattice echoing the crest */}
+        <div className="absolute inset-0 header-diamond-pattern pointer-events-none" aria-hidden="true" />
+        {/* Soft colour glows: royal blue left, gold right */}
+        <div
+          className="absolute -left-24 -top-20 w-80 h-80 rounded-full bg-[#1D4ED8]/[0.11] blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute -right-24 -bottom-20 w-80 h-80 rounded-full bg-[#C9A227]/[0.15] blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-2.5 sm:py-2.5 lg:py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
+          {/* Left: Glassy Logo Platform + School Name (EN + AS) + Location + Raised 3D Chips */}
+          <div className="flex items-center gap-[14px] sm:gap-[18px] lg:gap-[24px] min-w-0">
+            <div className="relative shrink-0">
+              <div
+                className="absolute -inset-1.5 rounded-[24px] bg-[#0B1F4A]/20 blur-md pointer-events-none"
+                aria-hidden="true"
+              />
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNav('/');
+                }}
+                className="relative block header-logo-float header-3d-shell rounded-[22px]"
+                aria-label={schoolNameEn}
+              >
+                <span className="header-3d-inner header-logo-sweep relative flex items-center justify-center rounded-[20.5px] p-1.5 sm:p-2 overflow-hidden">
+                  <SchoolCrest
+                    logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
+                    schoolName={SCHOOL_LOGO_ALT}
+                    size="header"
+                  />
                 </span>
+              </a>
+            </div>
+
+            <div className="min-w-0 flex-1 pl-0.5">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNav('/');
+                }}
+                className="block group"
+              >
+                <p className="header-enter-1 font-display text-[20.32px] font-bold leading-[30.384px] lg:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
+                  {schoolNameEn}
+                </p>
+                <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[16.86999px] font-semibold mt-[5px] py-0.5 leading-[26.805px] bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
+                  {schoolNameAs}
+                </p>
+                <div className="header-enter-3 mt-1 flex items-center gap-2">
+                  <span className="header-gold-rule-grow h-[2px] w-10 sm:w-12 rounded-full bg-gradient-to-r from-[#C9A227] via-[#E2BE4B] to-[#C9A227] inline-block shrink-0" />
+                  <MapPin
+                    className="w-3.5 h-3.5 text-[#B08A17] header-pin-pulse shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[12.5px] text-center sm:text-left leading-tight font-medium text-slate-700 lg:whitespace-nowrap">
+                    {locationText}
+                  </span>
+                </div>
+              </a>
+
+              {/* Two Separate Raised 3D Affiliation & UDISE Chips (desktop/tablet inline) */}
+              <div className="mt-1.5 hidden sm:flex flex-wrap items-stretch gap-2.5">
+                <div className="header-3d-shell rounded-[12px] shrink-0">
+                  <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#EEF2FF] to-[#FEF9E7] border border-[#0B1F4A]/15 text-[#0B1F4A] flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0B1F4A]" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
+                        {t.homeLayout.affiliationLabel}
+                      </p>
+                      <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
+                        {affiliationText}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="header-3d-shell rounded-[12px] shrink-0">
+                  <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
+                    <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#FEF9E7] to-[#EEF2FF] border border-[#C9A227]/35 text-[#9A7A16] flex items-center justify-center shrink-0">
+                      <Hash className="w-3.5 h-3.5 text-[#9A7A16]" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
+                        {t.homeLayout.schoolCodeLabel}
+                      </p>
+                      <p className="font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
+                        {codeText}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          </a>
+          </div>
 
-          {/* Right: Divided Affiliation / Recognition Info Block */}
-          <div className="flex items-center lg:justify-end shrink-0">
-            <div className="grid grid-cols-2 divide-x divide-[#0B1F4A]/15 rounded-xl bg-white/90 border border-[#0B1F4A]/10 px-4 py-2 text-xs w-full sm:w-auto">
-              <div className="pr-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 text-center bg-[#f8f8f1]">
-                  {t.homeLayout.affiliationLabel}
-                </p>
-                <p className="font-['Plus_Jakarta_Sans',sans-serif] font-semibold text-[#0B1F4A] mt-0.5 whitespace-nowrap text-center">
-                  {affiliationText}
-                </p>
+          {/* Mobile-only Raised 3D Affiliation & UDISE Chips */}
+          <div className="sm:hidden flex items-stretch gap-2.5 overflow-x-auto pb-0.5">
+            <div className="header-3d-shell rounded-[12px] shrink-0">
+              <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#EEF2FF] to-[#FEF9E7] border border-[#0B1F4A]/15 text-[#0B1F4A] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#0B1F4A]" />
+                </span>
+                <div>
+                  <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
+                    {t.homeLayout.affiliationLabel}
+                  </p>
+                  <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
+                    {affiliationText}
+                  </p>
+                </div>
               </div>
-              <div className="pl-4">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 text-center">
-                  {t.homeLayout.schoolCodeLabel}
-                </p>
-                <p className="font-['Plus_Jakarta_Sans',sans-serif] font-semibold text-[#0B1F4A] mt-0.5 whitespace-nowrap text-center">
-                  {codeText}
-                </p>
+            </div>
+
+            <div className="header-3d-shell rounded-[12px] shrink-0">
+              <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#FEF9E7] to-[#EEF2FF] border border-[#C9A227]/35 text-[#9A7A16] flex items-center justify-center shrink-0">
+                  <Hash className="w-3.5 h-3.5 text-[#9A7A16]" />
+                </span>
+                <div>
+                  <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
+                    {t.homeLayout.schoolCodeLabel}
+                  </p>
+                  <p className="font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
+                    {codeText}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Transparent Blended School Helpline Panel (matches header gradient & diamonds) */}
+          <div className="w-full sm:w-fit lg:w-auto shrink-0 flex lg:justify-end">
+            <div className="header-helpline-panel w-full sm:w-fit sm:min-w-[368px] sm:max-w-[400px] lg:w-auto lg:min-w-[376px] lg:max-w-[400px]">
+              <div className="relative z-10 p-[16px] flex flex-col gap-[10px]">
+                {/* Row 1: Gold gradient headphone tile with soft pulsing glow + Navy-to-gold title */}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="header-helpline-icon-glow w-6 h-6 rounded-lg bg-gradient-to-br from-[#F6DC84] via-[#C9A227] to-[#9E7912] text-[#071535] flex items-center justify-center shrink-0">
+                    <Headphones className="relative z-10 w-3.5 h-3.5" />
+                  </span>
+                  <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[15.5px] font-bold uppercase tracking-[0.12em] bg-gradient-to-r from-[#0B1F4A] via-[#1E3A8A] to-[#8F6B0B] bg-clip-text text-transparent leading-none truncate">
+                    {helplineTitle}
+                  </p>
+                </div>
+
+                {/* Row 2: Soft white glass mail tile + navy clickable mailto link */}
+                {helplineEmail ? (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-6 h-6 rounded-md bg-white/70 text-[#0B1F4A] shadow-[0_2px_6px_-2px_rgba(11,31,74,0.12)] flex items-center justify-center shrink-0">
+                      <Mail className="w-3.5 h-3.5" />
+                    </span>
+                    <a
+                      href={`mailto:${helplineEmail}`}
+                      className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] font-semibold text-[#0B1F4A] hover:text-[#8F6B0B] hover:underline decoration-[#C9A227] decoration-2 underline-offset-2 transition-colors truncate"
+                    >
+                      {helplineEmail}
+                    </a>
+                  </div>
+                ) : null}
+
+                {/* Row 3: Phone numbers — soft white frosted pills (70% white), gold hover, 3 large tap-to-call pills on mobile */}
+                {helplinePhones.length > 0 ? (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="hidden sm:flex w-6 h-6 rounded-md bg-white/70 text-[#0B1F4A] shadow-[0_2px_6px_-2px_rgba(11,31,74,0.12)] items-center justify-center shrink-0">
+                      <Phone className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 flex-1 min-w-0">
+                      {helplinePhones.map((rawNum, idx) => {
+                        const cleanTel = rawNum.replace(/[^\d+]/g, '');
+                        return (
+                          <a
+                            key={`${rawNum}-${idx}`}
+                            href={`tel:${cleanTel}`}
+                            className="header-navy-phone-pill inline-flex items-center justify-center px-1.5 py-2.5 sm:px-3 sm:py-1 min-h-[44px] sm:min-h-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums whitespace-nowrap text-[12px] sm:text-[11.5px] font-semibold"
+                          >
+                            {rawNum}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-600 italic">{t.toBeUpdated}</p>
+                )}
+
+                {/* Row 4: Single-line soft amber badge + Navy gradient "Email School Office" button */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-[10px] sm:gap-2">
+                  {helplineNote && (
+                    <span className="header-helpline-time-badge inline-flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap shrink-0">
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span>{helplineNote}</span>
+                    </span>
+                  )}
+
+                  {helplineEmail && (
+                    <a
+                      href={`mailto:${helplineEmail}`}
+                      className="header-helpline-email-btn w-full sm:w-auto px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-[12.5px] sm:text-[11px] whitespace-nowrap shrink-0"
+                    >
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'as' ? 'ই-মেইল পঠিয়াওক' : 'Email School Office'}</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Bottom Animated Gradient Shimmer Edge */}
+        <div className="header-bottom-line" aria-hidden="true" />
       </div>
 
       {/* 2. NAVIGATION BAR (dark navy, sticky, gold underline on active/hover) */}
-      <header className="sticky top-0 z-40 bg-[#0B1F4A] text-white border-b border-[#C9A227]/40 shadow-sm">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between lg:justify-center">
+      <header className="sticky top-0 z-50 bg-[#0B1F4A] text-white border-b border-[#C9A227]/40 shadow-sm">
+        <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-12 flex items-center justify-between lg:justify-center">
           <nav
+            ref={navContainerRef}
             className="hidden lg:flex items-center justify-center gap-3.5 xl:gap-5 text-xs font-medium tracking-wide"
             aria-label="Primary navigation"
           >
-            <button
-              type="button"
-              onClick={() => handleNav('/')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/' ? 'text-[#E6D399] font-semibold' : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.home}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
+            {menuItems.map((item, idx) => {
+              const children = item.children || [];
+              const hasChildren = children.length > 0;
+              const isOpen = openDropdownId === item.id;
+              const isActive = isTopItemActive(item);
+              const isHovered = hoveredId === item.id;
+              const flipRight = Boolean(alignRightIds[item.id]);
+              const label = lang === 'as' ? item.labelAs || item.labelEn : item.labelEn;
 
-            {/* About Us Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setOpenDropdown('about')}
-              onMouseLeave={() => setOpenDropdown(null)}
-            >
-              <button
-                type="button"
-                onClick={() => handleNav('/about')}
-                className={`relative py-3 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-                  route === '/about' ? 'text-[#E6D399] font-semibold' : 'text-slate-100 hover:text-[#E6D399]'
-                }`}
-              >
-                {t.nav.about}
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span
-                  className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                    route === '/about' ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
-              </button>
-              {openDropdown === 'about' && (
-                <div className="absolute left-0 top-full w-52 rounded-b-xl bg-white text-[#0B1F4A] shadow-lg border border-slate-200 py-1.5 z-50">
+              return (
+                <div
+                  key={item.id}
+                  className="relative"
+                  onMouseEnter={() => scheduleOpen(item.id, hasChildren)}
+                  onMouseLeave={() => scheduleClose(item.id)}
+                >
                   <button
+                    ref={(el) => {
+                      triggerRefs.current[item.id] = el;
+                    }}
                     type="button"
-                    onClick={() => handleNav('/about')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
+                    aria-haspopup={hasChildren ? 'menu' : undefined}
+                    aria-expanded={hasChildren ? isOpen : undefined}
+                    onClick={
+                      hasChildren
+                        ? (e) => {
+                            e.preventDefault();
+                          }
+                        : () => {
+                            if (item.path) {
+                              handleNav(item.path, item.openInNewTab);
+                            }
+                          }
+                    }
+                    onKeyDown={(e) => handleTriggerKeyDown(e, item, idx)}
+                    className={`relative py-3 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:text-[#E6D399] ${
+                      hasChildren ? 'cursor-default' : 'cursor-pointer'
+                    } ${
+                      isActive || isOpen || isHovered
+                        ? 'text-[#E6D399] font-semibold'
+                        : 'text-slate-100 hover:text-[#E6D399]'
+                    }`}
                   >
-                    History & Overview
+                    <span>{label}</span>
+                    {hasChildren && (
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#C9A227]' : ''
+                        }`}
+                      />
+                    )}
+                    <span
+                      className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-200 origin-center ${
+                        isActive || isOpen || isHovered ? 'scale-x-100' : 'scale-x-0'
+                      }`}
+                    />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/about')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    Vision & Mission
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/administration')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    {t.nav.administration}
-                  </button>
+
+                  {hasChildren && isOpen && (
+                    <div
+                      className={`absolute top-full pt-2 z-[60] ${
+                        flipRight ? 'right-0' : 'left-0'
+                      }`}
+                      onMouseEnter={() => {
+                        clearTimers();
+                        setHoveredId(item.id);
+                        setOpenDropdownId(item.id);
+                      }}
+                      onMouseLeave={() => scheduleClose(item.id)}
+                    >
+                      <div
+                        role="menu"
+                        aria-label={`${label} submenu`}
+                        className="relative nav-dropdown-panel min-w-[260px] w-[288px] max-w-[320px] p-2 text-[#0B1F4A]"
+                      >
+                        {/* Top Pointer Caret */}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute -top-[7px] w-3 h-3 rotate-45 bg-white border-l-[1.5px] border-t-[1.5px] border-[#1D4ED8]/60 ${
+                            flipRight ? 'right-6' : 'left-6'
+                          }`}
+                        />
+
+                        <div className="relative z-10 space-y-0.5 max-h-[72vh] overflow-y-auto custom-gold-scroll">
+                          {children.map((child, optIdx) => {
+                            const optActive = isChildActive(child);
+                            const optLabel =
+                              lang === 'as' ? child.labelAs || child.labelEn : child.labelEn;
+                            const optDesc =
+                              lang === 'as'
+                                ? child.descriptionAs || child.descriptionEn
+                                : child.descriptionEn;
+                            const isExt = Boolean(child.openInNewTab || isExternalUrl(child.path));
+
+                            const commonRowClass = `group/opt relative w-full text-left px-2.5 py-2 rounded-[10px] flex items-start gap-2.5 cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
+                              optActive
+                                ? 'bg-[#FEF9E7] text-[#0B1F4A] font-semibold translate-x-1'
+                                : 'text-slate-700 hover:bg-[#FEF9E7] hover:text-[#0B1F4A] hover:translate-x-1'
+                            }`;
+
+                            const innerContent = (
+                              <>
+                                {/* Subtle gold left accent indicator bar on hover/active */}
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#C9A227] transition-opacity duration-150 ${
+                                    optActive
+                                      ? 'opacity-100'
+                                      : 'opacity-0 group-hover/opt:opacity-100 group-focus-visible/opt:opacity-100'
+                                  }`}
+                                />
+                                <span
+                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border transition-colors ${
+                                    optActive
+                                      ? 'bg-[#C9A227] text-[#071535] border-[#C9A227]'
+                                      : 'bg-[#FEF9E7] text-[#9A7A16] border-[#C9A227]/35 group-hover/opt:bg-[#FDE68A]/70 group-hover/opt:text-[#0B1F4A]'
+                                  }`}
+                                >
+                                  {renderMenuIcon(child.icon, 'w-3.5 h-3.5')}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-center justify-between gap-2">
+                                    <span
+                                      className={`text-[12.5px] leading-snug transition-colors ${
+                                        optActive
+                                          ? 'font-bold text-[#0B1F4A]'
+                                          : 'font-semibold text-[#0B1F4A]/90 group-hover/opt:font-bold group-hover/opt:text-[#0B1F4A]'
+                                      }`}
+                                    >
+                                      {optLabel}
+                                    </span>
+                                    {child.isNew && (
+                                      <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
+                                        NEW
+                                      </span>
+                                    )}
+                                    {isExt && !child.isNew && (
+                                      <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                                    )}
+                                  </span>
+                                  {optDesc && (
+                                    <span className="block text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5">
+                                      {optDesc}
+                                    </span>
+                                  )}
+                                </span>
+                              </>
+                            );
+
+                            return (
+                              <React.Fragment key={child.id}>
+                                {child.dividerBefore && (
+                                  <div className="my-1 border-t border-slate-100" />
+                                )}
+                                {isExt ? (
+                                  <a
+                                    ref={(el) => {
+                                      if (!menuItemRefs.current[item.id]) {
+                                        menuItemRefs.current[item.id] = [];
+                                      }
+                                      menuItemRefs.current[item.id][optIdx] = el;
+                                    }}
+                                    role="menuitem"
+                                    href={child.path}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => {
+                                      clearTimers();
+                                      setOpenDropdownId(null);
+                                    }}
+                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                    className={commonRowClass}
+                                  >
+                                    {innerContent}
+                                  </a>
+                                ) : (
+                                  <button
+                                    ref={(el) => {
+                                      if (!menuItemRefs.current[item.id]) {
+                                        menuItemRefs.current[item.id] = [];
+                                      }
+                                      menuItemRefs.current[item.id][optIdx] = el;
+                                    }}
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => handleNav(child.path, child.openInNewTab)}
+                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                    className={commonRowClass}
+                                  >
+                                    {innerContent}
+                                  </button>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleNav('/administration')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/administration'
-                  ? 'text-[#E6D399] font-semibold'
-                  : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.administration}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/administration' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
-
-            {/* Academics Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setOpenDropdown('academics')}
-              onMouseLeave={() => setOpenDropdown(null)}
-            >
-              <button
-                type="button"
-                onClick={() => handleNav('/academics')}
-                className={`relative py-3 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-                  route === '/academics'
-                    ? 'text-[#E6D399] font-semibold'
-                    : 'text-slate-100 hover:text-[#E6D399]'
-                }`}
-              >
-                {t.nav.academics}
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span
-                  className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                    route === '/academics' ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
-              </button>
-              {openDropdown === 'academics' && (
-                <div className="absolute left-0 top-full w-52 rounded-b-xl bg-white text-[#0B1F4A] shadow-lg border border-slate-200 py-1.5 z-50">
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/academics')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    Classes (Ankur – H.S 2nd Year)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/academics')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    Academic Calendar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/faculty')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    {t.nav.faculty}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleNav('/admissions')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/admissions'
-                  ? 'text-[#E6D399] font-semibold'
-                  : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.admissions}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/admissions' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
-
-            {/* Student Corner Dropdown */}
-            <div
-              className="relative"
-              onMouseEnter={() => setOpenDropdown('student')}
-              onMouseLeave={() => setOpenDropdown(null)}
-            >
-              <button
-                type="button"
-                onClick={() => handleNav('/portal')}
-                className={`relative py-3 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-                  route.startsWith('/portal')
-                    ? 'text-[#E6D399] font-semibold'
-                    : 'text-slate-100 hover:text-[#E6D399]'
-                }`}
-              >
-                {t.nav.studentCorner}
-                <ChevronDown className="w-3.5 h-3.5" />
-                <span
-                  className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                    route.startsWith('/portal') ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
-              </button>
-              {openDropdown === 'student' && (
-                <div className="absolute left-0 top-full w-48 rounded-b-xl bg-white text-[#0B1F4A] shadow-lg border border-slate-200 py-1.5 z-50">
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/portal')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    Student Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/portal')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium hover:bg-[#F4F7FB]"
-                  >
-                    Guardian Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/portal/register')}
-                    className="w-full text-left px-4 py-2 text-xs font-semibold text-[#9A7A16] hover:bg-[#F4F7FB]"
-                  >
-                    Register
-                  </button>
-                  <div className="my-1 border-t border-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => handleNav('/staff-login')}
-                    className="w-full text-left px-4 py-2 text-xs font-medium text-slate-600 hover:text-[#0B1F4A] hover:bg-[#F4F7FB]"
-                  >
-                    Staff Login
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleNav('/gallery')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/gallery'
-                  ? 'text-[#E6D399] font-semibold'
-                  : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.gallery}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/gallery' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNav('/notices')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/notices'
-                  ? 'text-[#E6D399] font-semibold'
-                  : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.notices}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/notices' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNav('/contact')}
-              className={`relative py-3 whitespace-nowrap shrink-0 transition-colors ${
-                route === '/contact'
-                  ? 'text-[#E6D399] font-semibold'
-                  : 'text-slate-100 hover:text-[#E6D399]'
-              }`}
-            >
-              {t.nav.contact}
-              <span
-                className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-150 ${
-                  route === '/contact' ? 'scale-x-100' : 'scale-x-0'
-                }`}
-              />
-            </button>
+              );
+            })}
           </nav>
 
-          {/* Mobile Menu Toggle + Brand */}
+          {/* Mobile / Tablet Hamburger Toggle + Brand */}
           <div className="flex lg:hidden items-center gap-2.5 min-w-0 pr-2">
             <button
               type="button"
-              onClick={() => setMobileOpen((o) => !o)}
-              aria-label="Toggle navigation menu"
-              className="inline-flex items-center justify-center p-1.5 rounded-lg bg-white/10 text-white shrink-0"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileOpen}
+              className="inline-flex items-center justify-center p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors"
             >
-              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <Menu className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -454,41 +878,164 @@ export function Header() {
           </div>
 
           {/* Right End: Language Toggle EN / অসমীয়া (absolute on desktop so centered nav never shifts) */}
-          <div className="lg:absolute lg:right-8 lg:top-1/2 lg:-translate-y-1/2 flex items-center gap-3 shrink-0">
+          <div className="lg:absolute lg:right-[16px] lg:top-1/2 lg:-translate-y-1/2 flex items-center gap-3 shrink-0">
             <LanguageSwitch compact variant="navy" />
           </div>
         </div>
 
-        {/* Mobile Hamburger Drawer */}
+        {/* Full-Height Mobile / Tablet Slide-Over Drawer (Tap-only Accordions) */}
         {mobileOpen && (
-          <div className="lg:hidden bg-[#071535] border-t border-white/10 px-4 py-4 space-y-1">
-            {[
-              { path: '/', label: t.nav.home },
-              { path: '/about', label: t.nav.about },
-              { path: '/administration', label: t.nav.administration },
-              { path: '/academics', label: t.nav.academics },
-              { path: '/admissions', label: t.nav.admissions },
-              { path: '/portal', label: `${t.nav.studentCorner} — Login` },
-              { path: '/portal/register', label: `${t.nav.studentCorner} — Register` },
-              { path: '/gallery', label: t.nav.gallery },
-              { path: '/notices', label: t.nav.notices },
-              { path: '/faculty', label: t.nav.faculty },
-              { path: '/contact', label: t.nav.contact },
-              { path: '/staff-login', label: 'Staff Login' },
-            ].map((item) => (
-              <button
-                key={`${item.path}-${item.label}`}
-                type="button"
-                onClick={() => handleNav(item.path)}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium ${
-                  route === item.path
-                    ? 'bg-[#C9A227] text-[#071535] font-semibold'
-                    : 'text-slate-200 hover:bg-white/10'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div
+            className="fixed inset-0 z-[70] lg:hidden flex"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation menu"
+          >
+            <div
+              className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
+              onClick={() => setMobileOpen(false)}
+            />
+            <aside className="relative z-10 w-[308px] max-w-[88vw] h-full bg-[#071535] text-white border-r border-[#C9A227]/35 flex flex-col shadow-2xl nav-drawer-slide">
+              <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0B1F4A]">
+                <button
+                  type="button"
+                  onClick={() => handleNav('/')}
+                  className="flex items-center gap-2.5 min-w-0 text-left"
+                >
+                  <SchoolCrest
+                    logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
+                    schoolName={SCHOOL_LOGO_ALT}
+                    size="sm"
+                    lightOnDark
+                    className="h-8 w-auto shrink-0"
+                  />
+                  <span className="font-display text-xs font-semibold text-white truncate">
+                    {lang === 'as'
+                      ? siteContent?.school.shortNameAs || 'গোপীনাথ বৰদলৈ স্কুল'
+                      : siteContent?.school.shortNameEn || 'Gopinath Bordoloi Sr. Sec. School'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-3 py-3 space-y-1 custom-gold-scroll">
+                {menuItems.map((item) => {
+                  const children = item.children || [];
+                  const hasChildren = children.length > 0;
+                  const isExpanded = expandedMobileId === item.id;
+                  const isActive = isTopItemActive(item);
+                  const label = lang === 'as' ? item.labelAs || item.labelEn : item.labelEn;
+
+                  if (!hasChildren) {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (item.path) {
+                            handleNav(item.path, item.openInNewTab);
+                          }
+                        }}
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                          isActive
+                            ? 'bg-[#C9A227] text-[#071535]'
+                            : 'text-slate-100 hover:bg-white/10'
+                        }`}
+                      >
+                        <span>{label}</span>
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border transition-colors ${
+                        isExpanded
+                          ? 'bg-white/[0.06] border-[#C9A227]/40'
+                          : 'border-transparent'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedMobileId((curr) => (curr === item.id ? null : item.id))
+                        }
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${
+                          isActive && !isExpanded
+                            ? 'text-[#E6D399] bg-white/[0.05]'
+                            : isExpanded
+                              ? 'text-[#E6D399]'
+                              : 'text-slate-100 hover:bg-white/10'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#C9A227] shrink-0 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      <div className="nav-accordion-body" data-open={isExpanded ? 'true' : 'false'}>
+                        <div className="nav-accordion-inner">
+                          <div className="px-2 pb-2 pt-1 space-y-1">
+                            {children.map((child) => {
+                              const optActive = isChildActive(child);
+                              const optLabel =
+                                lang === 'as' ? child.labelAs || child.labelEn : child.labelEn;
+                              return (
+                                <button
+                                  key={child.id}
+                                  type="button"
+                                  onClick={() => handleNav(child.path, child.openInNewTab)}
+                                  className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center gap-2.5 cursor-pointer transition-colors ${
+                                    optActive
+                                      ? 'bg-[#C9A227] text-[#071535] font-bold'
+                                      : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
+                                      optActive
+                                        ? 'bg-[#071535]/15 text-[#071535]'
+                                        : 'bg-white/10 text-[#E6D399]'
+                                    }`}
+                                  >
+                                    {renderMenuIcon(child.icon, 'w-3.5 h-3.5')}
+                                  </span>
+                                  <span className="flex-1 min-w-0 truncate">{optLabel}</span>
+                                  {child.isNew && (
+                                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
+                                      NEW
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="p-3.5 border-t border-white/10 bg-[#0B1F4A]/80 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-300">
+                  {lang === 'as' ? 'ভাষা বাছনি' : 'Language'}
+                </span>
+                <LanguageSwitch compact variant="navy" />
+              </div>
+            </aside>
           </div>
         )}
       </header>
@@ -516,15 +1063,29 @@ export function Footer() {
     siteContent?.contact.facebookPageUrl || siteContent?.contact.socialLinks?.facebook || '';
   const ytUrl = siteContent?.contact.socialLinks?.youtube || '';
   const appUrl = siteContent?.contact.appDownloadUrl || '';
-  const email = siteContent?.contact.email || '';
+  const email = siteContent?.contact.helplineEmail || siteContent?.contact.email || '';
+  const footerAddress =
+    lang === 'as'
+      ? siteContent?.contact.addressAs || siteContent?.school.locationAs || t.location
+      : siteContent?.contact.addressEn || siteContent?.school.locationEn || t.location;
+  const footerPhones = (() => {
+    const arr = siteContent?.contact.helplinePhones;
+    if (Array.isArray(arr) && arr.length > 0) {
+      return arr.map((p) => p.trim()).filter(Boolean);
+    }
+    return (siteContent?.contact.phone || '')
+      .split(/[,|/]+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  })();
 
   return (
     <footer className="no-print bg-gradient-to-b from-[#0B1F4A] to-[#06122E] text-slate-200 border-t border-[#C9A227]/40 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+      <div className="w-full px-[10px] sm:px-[12px] lg:px-[16px] py-12 lg:py-14">
         {/* 3 Glass-Style Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-[14px]">
           {/* Card 1: Find us (Facebook page / social feed slot) */}
-          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/15 p-6 space-y-4">
+          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#14B8A6]/80 hover:border-[#14B8A6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-display text-lg font-semibold text-white">
                 {t.homeLayout.findUsTitle}
@@ -535,30 +1096,45 @@ export function Footer() {
             {fbUrl ? (
               <div className="space-y-3">
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  {schoolName} · {t.location}
+                  {schoolName} · {footerAddress}
                 </p>
                 <a
                   href={fbUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#E6D399] transition-colors"
+                  className="btn-pro btn-pro-gold px-4 py-2 text-xs"
                 >
                   <span>Open Official Facebook Page</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-white/20 bg-white/[0.03] p-5 text-center space-y-2">
+              <div className="rounded-xl border border-dashed border-[#14B8A6]/45 bg-white/[0.03] p-5 text-center space-y-2">
                 <p className="text-xs text-slate-300">{t.homeLayout.findUsEmpty}</p>
-                <p className="text-[11px] text-slate-400">
-                  {lang === 'as' ? siteContent?.contact.addressAs || t.location : siteContent?.contact.addressEn || t.location}
-                </p>
+                <p className="text-[11px] text-slate-300">{footerAddress}</p>
+              </div>
+            )}
+
+            {footerPhones.length > 0 && (
+              <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-300">
+                <Phone className="w-3.5 h-3.5 text-[#E6D399] shrink-0" />
+                {footerPhones.map((num, idx) => (
+                  <React.Fragment key={`fp-${num}-${idx}`}>
+                    {idx > 0 && <span className="text-slate-500">|</span>}
+                    <a
+                      href={`tel:${num.replace(/[^\d+]/g, '')}`}
+                      className="tabular-nums hover:text-[#E6D399] hover:underline"
+                    >
+                      {num}
+                    </a>
+                  </React.Fragment>
+                ))}
               </div>
             )}
           </div>
 
           {/* Card 2: Policies & Important Links in 2 columns + Connect with us */}
-          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/15 p-6 space-y-5">
+          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#C9A227]/85 hover:border-[#C9A227]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-5 shadow-lg">
             <div className="border-b border-white/10 pb-3">
               <h3 className="font-display text-lg font-semibold text-white">
                 {lang === 'as' ? 'নীতি আৰু তথ্য' : 'Policies & Links'}
@@ -694,7 +1270,7 @@ export function Footer() {
           </div>
 
           {/* Card 3: Downloads */}
-          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/15 p-6 space-y-4">
+          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#3B82F6]/85 hover:border-[#3B82F6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-display text-lg font-semibold text-white">
                 {t.homeLayout.downloadsTitle}
@@ -773,7 +1349,7 @@ export function Footer() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={t.homeLayout.backToTop}
-          className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#C9A227] hover:bg-[#b8921f] text-[#071535] shadow-lg flex items-center justify-center transition-transform hover:-translate-y-0.5"
+          className="btn-pro btn-pro-gold fixed bottom-6 right-6 z-40 w-11 h-11 !rounded-full shadow-lg"
         >
           <ArrowUp className="w-5 h-5" />
         </button>

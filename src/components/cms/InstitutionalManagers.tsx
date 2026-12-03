@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileText,
   Globe,
+  Headphones,
   Inbox,
   MapPin,
   Plus,
@@ -665,19 +666,35 @@ export function ContactMapManager({
   onSaveSection: (section: string, value: unknown, actionLabel: string, title: string) => Promise<void>;
 }) {
   const [form, setForm] = useState(contact);
+  const [newPhone, setNewPhone] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setForm(contact);
   }, [contact]);
 
+  const phoneList = Array.isArray(form.helplinePhones)
+    ? form.helplinePhones
+    : (form.phone || '')
+        .split(/[,|/]+/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+  const updatePhoneList = (nextPhones: string[]) => {
+    setForm((prev) => ({
+      ...prev,
+      helplinePhones: nextPhones,
+      phone: nextPhones.join(', '),
+    }));
+  };
+
   return (
-    <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-5">
+    <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <MapPin className="w-5 h-5 text-[#C9A227]" />
           <h2 className="font-display text-lg font-bold text-[#0B1F4A]">
-            Contact Details, Social Links &amp; Map Embed
+            Contact Details, School Helpline &amp; Map Embed
           </h2>
         </div>
         <button
@@ -686,7 +703,15 @@ export function ContactMapManager({
           onClick={async () => {
             setSaving(true);
             try {
-              await onSaveSection('contact', form, 'UPDATE_CONTACT', 'Contact & Map Details');
+              const cleanedPhones = phoneList.map((p) => p.trim()).filter(Boolean);
+              const payload = {
+                ...form,
+                helplinePhones: cleanedPhones,
+                phone: form.phone?.trim() || cleanedPhones.join(', '),
+                email: form.email?.trim() || form.helplineEmail?.trim() || '',
+                helplineEmail: form.helplineEmail?.trim() || form.email?.trim() || '',
+              };
+              await onSaveSection('contact', payload, 'UPDATE_CONTACT', 'Contact & Helpline Details');
             } finally {
               setSaving(false);
             }
@@ -696,6 +721,140 @@ export function ContactMapManager({
           <Save className="w-3.5 h-3.5 text-[#C9A227]" />
           {saving ? 'Saving...' : 'Save Contact Details'}
         </button>
+      </div>
+
+      {/* Header School Helpline Card Configuration */}
+      <div className="rounded-2xl border border-[#C9A227]/40 bg-[#FBF6E8]/40 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Headphones className="w-4 h-4 text-[#B08A17]" />
+          <h3 className="text-sm font-bold text-[#0B1F4A]">
+            Header School Helpline Card
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Helpline Title (English)
+            </label>
+            <input
+              type="text"
+              value={form.helplineTitleEn || ''}
+              onChange={(e) => setForm({ ...form, helplineTitleEn: e.target.value })}
+              placeholder="SCHOOL HELPLINE"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Helpline Title (অসমীয়া)
+            </label>
+            <input
+              type="text"
+              value={form.helplineTitleAs || ''}
+              onChange={(e) => setForm({ ...form, helplineTitleAs: e.target.value })}
+              placeholder="বিদ্যালয় হেল্পলাইন"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-assamese"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Helpline Email
+            </label>
+            <input
+              type="email"
+              value={form.helplineEmail ?? form.email ?? ''}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  helplineEmail: e.target.value,
+                  email: e.target.value,
+                })
+              }
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        {/* Dynamic Helpline Phone Numbers List */}
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-slate-700">
+            Helpline Phone Numbers ({phoneList.length})
+          </label>
+          <div className="space-y-2">
+            {phoneList.map((num, idx) => (
+              <div key={`hp-${idx}`} className="flex items-center gap-2 max-w-md">
+                <input
+                  type="text"
+                  value={num}
+                  onChange={(e) => {
+                    const next = [...phoneList];
+                    next[idx] = e.target.value;
+                    updatePhoneList(next);
+                  }}
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono-tabular"
+                />
+                <button
+                  type="button"
+                  onClick={() => updatePhoneList(phoneList.filter((_, i) => i !== idx))}
+                  className="p-2 rounded-lg text-red-600 hover:bg-red-50"
+                  title="Remove phone number"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            <div className="flex items-center gap-2 max-w-md pt-1">
+              <input
+                type="text"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                placeholder="Add another phone number"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono-tabular"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = newPhone.trim();
+                  if (!trimmed) return;
+                  updatePhoneList([...phoneList, trimmed]);
+                  setNewPhone('');
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#C9A227]" />
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Call Timing Note (English)
+            </label>
+            <input
+              type="text"
+              value={form.helplineNoteEn || ''}
+              onChange={(e) => setForm({ ...form, helplineNoteEn: e.target.value })}
+              placeholder="Call only during school time"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Call Timing Note (অসমীয়া)
+            </label>
+            <input
+              type="text"
+              value={form.helplineNoteAs || ''}
+              onChange={(e) => setForm({ ...form, helplineNoteAs: e.target.value })}
+              placeholder="স্কুলৰ সময়ত মাত্ৰ ফোন কৰিব"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-assamese"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -718,7 +877,7 @@ export function ContactMapManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Official Phone</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Official Phone (Contact Page)</label>
           <input
             type="text"
             value={form.phone}
@@ -727,7 +886,7 @@ export function ContactMapManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Official Email</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Official Email (Contact Page)</label>
           <input
             type="email"
             value={form.email}

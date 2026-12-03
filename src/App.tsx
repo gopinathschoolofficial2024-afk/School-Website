@@ -10,8 +10,10 @@ import {
   AcademicsPage,
   AdministrationPage,
   AdmissionsPage,
+  ComingSoonPage,
   ContactPage,
   CustomCmsPageView,
+  DownloadsPage,
   FacultyPage,
   GalleryPage,
   LegalPage,
@@ -21,6 +23,9 @@ import { PortalAuthPage } from './pages/PortalAuthPage';
 import { PortalDashboardPage } from './pages/PortalDashboardPage';
 import { StaffAuthPage } from './pages/StaffAuthPage';
 import { StaffDashboardPage } from './pages/StaffDashboardPage';
+import { AdmissionApplyPage } from './pages/AdmissionApplyPage';
+import { AdmissionTrackPage } from './pages/AdmissionTrackPage';
+import { VerifyReceiptPage } from './pages/VerifyReceiptPage';
 
 function SplashLoadingScreen() {
   return (
@@ -34,7 +39,7 @@ function SplashLoadingScreen() {
       <p className="font-display text-lg font-semibold text-[#0B1F4A]">
         Gopinath Bordoloi Sr. Sec. School, Paglahat
       </p>
-      <p className="text-xs text-slate-500">Bahakati, Dhubri (Assam)</p>
+      <p className="text-xs text-slate-500">Bahakati, Paglahat, Dhubri (Assam) 783332</p>
     </div>
   );
 }
@@ -148,6 +153,11 @@ function RouterView() {
       return <CustomCmsPageView slug={slug} />;
     }
 
+    if (route.startsWith('/coming-soon/')) {
+      const featureSlug = decodeURIComponent(route.slice('/coming-soon/'.length));
+      return <ComingSoonPage featureSlug={featureSlug} />;
+    }
+
     switch (route) {
       case '/':
         return <HomePage />;
@@ -159,8 +169,18 @@ function RouterView() {
         return <AcademicsPage />;
       case '/admissions':
         return <AdmissionsPage />;
+      case '/admission/apply':
+        return <AdmissionApplyPage />;
+      case '/admission/track':
+        return <AdmissionTrackPage />;
+      case '/admission/verify-receipt':
+        return <VerifyReceiptPage />;
       case '/notices':
         return <NoticesPage />;
+      case '/downloads':
+        return <DownloadsPage />;
+      case '/coming-soon':
+        return <ComingSoonPage />;
       case '/gallery':
         return <GalleryPage />;
       case '/faculty':

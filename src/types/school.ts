@@ -146,6 +146,7 @@ export interface HeroSlide {
   image: string;
   imageUrl?: string;
   title?: string;
+  titleEn?: string;
   titleAs?: string;
   caption?: string;
   captionEn?: string;
@@ -173,7 +174,17 @@ export type QuickLinkIconName =
   | 'Sparkles'
   | 'MessageSquare'
   | 'Link2'
-  | 'FileText';
+  | 'FileText'
+  | 'KeyRound'
+  | 'HelpCircle'
+  | 'ClipboardList'
+  | 'CreditCard'
+  | 'CheckSquare'
+  | 'Phone'
+  | 'Building2'
+  | 'Compass'
+  | 'UserPlus'
+  | 'AlertCircle';
 
 export interface QuickLinkConfigItem {
   id: string;
@@ -187,6 +198,36 @@ export interface QuickLinkConfigItem {
   visible?: boolean;
   status?: CmsPublishStatus;
   scheduledAt?: string | null;
+}
+
+export interface NavMenuChildItem {
+  id: string;
+  labelEn: string;
+  labelAs: string;
+  descriptionEn?: string;
+  descriptionAs?: string;
+  path: string;
+  icon?: QuickLinkIconName;
+  openInNewTab?: boolean;
+  isNew?: boolean;
+  dividerBefore?: boolean;
+  order?: number;
+  visible?: boolean;
+  status?: CmsPublishStatus;
+  scheduledAt?: string | null;
+}
+
+export interface NavMenuItem {
+  id: string;
+  labelEn: string;
+  labelAs: string;
+  path?: string;
+  openInNewTab?: boolean;
+  order?: number;
+  visible?: boolean;
+  status?: CmsPublishStatus;
+  scheduledAt?: string | null;
+  children?: NavMenuChildItem[];
 }
 
 export interface VideoCardItem {
@@ -290,6 +331,7 @@ export interface SiteContent {
   heroSlides?: HeroSlide[];
   quickLinksLeft?: QuickLinkConfigItem[];
   quickLinksRight?: QuickLinkConfigItem[];
+  navMenu?: NavMenuItem[];
   glimpses?: VideoCardItem[];
   newsEvents?: NewsEventItem[];
   videoGallery?: VideoCardItem[];
@@ -339,6 +381,12 @@ export interface SiteContent {
     addressAs: string;
     phone: string;
     email: string;
+    helplineTitleEn?: string;
+    helplineTitleAs?: string;
+    helplineEmail?: string;
+    helplinePhones?: string[];
+    helplineNoteEn?: string;
+    helplineNoteAs?: string;
     officeHoursEn: string;
     officeHoursAs: string;
     mapEmbedUrl: string;
@@ -388,6 +436,7 @@ export interface StudentProfile {
   hostelRoom?: string;
   libraryEnabled?: boolean;
   libraryBooksIssued?: number;
+  applicationNo?: string;
 }
 
 export interface AttendanceDay {
@@ -593,5 +642,195 @@ export interface CmsBootstrapPayload {
   approvedAchievements: AchievementRecord[];
   users?: StaffUserSession[];
   activityLog?: ActivityLogEntry[];
+}
+
+export type AdmissionApplicationStatus =
+  | 'Submitted'
+  | 'Under Review'
+  | 'Documents Required'
+  | 'Approved'
+  | 'Rejected'
+  | 'Waitlisted';
+
+export type AdmissionPaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
+
+export type AdmissionDocumentType =
+  | 'photo'
+  | 'birth_certificate'
+  | 'marksheet_tc'
+  | 'other';
+
+export interface OpenAdmissionClass {
+  id: string;
+  nameEn: string;
+  nameAs?: string;
+  stage?: string;
+  requiresStream?: boolean;
+  streams?: string[];
+  seatsAvailable?: number | null;
+}
+
+export interface OpenClassesResponse {
+  connected: boolean;
+  activeSession: string;
+  classes: OpenAdmissionClass[];
+  message?: string;
+}
+
+export interface AdmissionFeeHead {
+  name: string;
+  amount: number;
+}
+
+export interface AdmissionFeeStructureResponse {
+  connected: boolean;
+  configured: boolean;
+  currency: string;
+  session: string;
+  className: string;
+  stream?: string;
+  heads: AdmissionFeeHead[];
+  totalAmount: number | null;
+  message?: string;
+}
+
+export interface AdmissionDocumentRecord {
+  docId: string;
+  docType: AdmissionDocumentType;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  accessUrl: string;
+}
+
+export interface AdmissionApplicationPayload {
+  session: string;
+  classId: string;
+  className: string;
+  stream?: string;
+  studentName: string;
+  dob: string;
+  gender: 'Male' | 'Female' | 'Other' | '';
+  bloodGroup?: string;
+  religionOrCategory?: string;
+  nationality: string;
+  aadhaar?: string;
+  presentAddress: string;
+  permanentAddress: string;
+  previousSchool?: string;
+  previousClass?: string;
+  previousMarks?: string;
+  fatherName: string;
+  motherName: string;
+  guardianName: string;
+  guardianOccupation?: string;
+  guardianMobile: string;
+  guardianEmail?: string;
+  guardianRelation: string;
+  documents: AdmissionDocumentRecord[];
+  otpToken: string;
+  captchaId: string;
+  captchaAnswer: string;
+  consentAccepted: boolean;
+}
+
+export interface AdmissionApplicationRecord {
+  applicationNo: string;
+  session: string;
+  classId: string;
+  className: string;
+  stream?: string;
+  studentName: string;
+  dob: string;
+  gender: string;
+  bloodGroup?: string;
+  religionOrCategory?: string;
+  nationality: string;
+  aadhaarMasked?: string;
+  presentAddress: string;
+  permanentAddress: string;
+  previousSchool?: string;
+  previousClass?: string;
+  previousMarks?: string;
+  fatherName: string;
+  motherName: string;
+  guardianName: string;
+  guardianOccupation?: string;
+  guardianMobile: string;
+  guardianEmail?: string;
+  guardianRelation: string;
+  documents: AdmissionDocumentRecord[];
+  status: AdmissionApplicationStatus;
+  remarks?: string;
+  paymentStatus: AdmissionPaymentStatus;
+  feeHeads: AdmissionFeeHead[];
+  feeAmount: number | null;
+  paymentMode?: 'Online' | 'School Office' | null;
+  transactionRef?: string | null;
+  receiptNo?: string | null;
+  paidAt?: string | null;
+  syncedToErp: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdmissionReceiptData {
+  receiptType: 'application';
+  schoolNameEn: string;
+  schoolNameAs: string;
+  addressEn: string;
+  helplinePhone?: string;
+  udiseCode: string;
+  logoUrl: string;
+  applicationNo: string;
+  session: string;
+  submittedAt: string;
+  studentName: string;
+  dob: string;
+  className: string;
+  stream?: string;
+  guardianName: string;
+  guardianMobile: string;
+  documents: Array<{ docId: string; docType: AdmissionDocumentType; originalName: string }>;
+  photoUrl?: string | null;
+  verifyUrl: string;
+  note: string;
+}
+
+export interface FeePaymentReceiptData {
+  receiptType: 'fee';
+  schoolNameEn: string;
+  schoolNameAs: string;
+  addressEn: string;
+  helplinePhone?: string;
+  udiseCode: string;
+  logoUrl: string;
+  receiptNo: string | null;
+  paymentStatus: AdmissionPaymentStatus;
+  paidAt: string | null;
+  applicationNo: string;
+  session: string;
+  studentName: string;
+  className: string;
+  stream?: string;
+  guardianName: string;
+  heads: AdmissionFeeHead[];
+  totalAmount: number | null;
+  amountInWords: string;
+  paymentMode: string;
+  transactionRef: string;
+  verifyUrl: string | null;
+}
+
+export interface PublicReceiptVerifyResult {
+  valid: boolean;
+  receiptType?: 'application' | 'fee';
+  status?: string;
+  studentInitials?: string;
+  className?: string;
+  amount?: number | null;
+  issuedAt?: string;
+  message?: string;
 }
 
