@@ -168,6 +168,7 @@ function RouterView() {
         return <AdministrationPage />;
       case '/academics':
         return <AcademicsPage />;
+      case '/admission':
       case '/admissions':
         return <AdmissionsPage />;
       case '/admission/apply':

@@ -471,6 +471,7 @@ async function startServer() {
     callErp,
     isErpConnected: () => Boolean(getErpConfig()),
     dispatchSmsOtp,
+    requireStaffRole: cms.requireStaffRole,
   });
 
   app.use(admission.router);

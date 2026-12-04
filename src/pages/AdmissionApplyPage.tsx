@@ -178,7 +178,6 @@ export function AdmissionApplyPage() {
   const { lang, t, navigate } = useApp();
 
   const [loadingOpen, setLoadingOpen] = useState(true);
-  const [erpConnected, setErpConnected] = useState(false);
   const [activeSession, setActiveSession] = useState('');
   const [openClasses, setOpenClasses] = useState<OpenAdmissionClass[]>([]);
 
@@ -228,7 +227,6 @@ export function AdmissionApplyPage() {
       .getOpenClasses()
       .then((res) => {
         if (!active) return;
-        setErpConnected(res.connected);
         setActiveSession(res.activeSession || '');
         setOpenClasses(res.classes || []);
         if (res.activeSession) {
@@ -237,7 +235,6 @@ export function AdmissionApplyPage() {
       })
       .catch(() => {
         if (!active) return;
-        setErpConnected(false);
         setOpenClasses([]);
       })
       .finally(() => {
@@ -611,8 +608,8 @@ export function AdmissionApplyPage() {
     );
   }
 
-  // Empty / Not Connected State (ZERO FAKE DATA)
-  if (!erpConnected || openClasses.length === 0) {
+  // Closed Admissions Empty State (ZERO FAKE DATA)
+  if (openClasses.length === 0) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
         <div className="card-gradient-static card-theme-navy bg-white p-8 sm:p-10 text-center space-y-5">
@@ -621,28 +618,23 @@ export function AdmissionApplyPage() {
           </div>
           <div className="space-y-2">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F4A]">
-              {!erpConnected
-                ? t.admissionPortal.notConnectedTitle
-                : t.admissionPortal.noOpenClasses}
+              {lang === 'as'
+                ? 'বৰ্তমান নামভৰ্তি বন্ধ আছে'
+                : 'Admissions Are Currently Closed'}
             </h1>
             <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-              {t.admissionPortal.notConnectedDesc}
+              {lang === 'as'
+                ? 'বিদ্যালয় কৰ্তৃপক্ষই শ্ৰেণীসমূহ মুকলি কৰিলে ইয়াত অনলাইন আবেদন উপলব্ধ হ’ব।'
+                : 'No classes are currently open for online admission. Please check back once the school office opens admissions for the session.'}
             </p>
           </div>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => navigate('/admissions')}
+              onClick={() => navigate('/admission')}
               className="btn-pro btn-pro-gold px-5 py-2.5 text-sm"
             >
-              <span>{lang === 'as' ? 'নামভৰ্তি অনুসন্ধান কৰক' : 'Submit Admission Enquiry'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admission/track')}
-              className="btn-pro btn-pro-navy px-5 py-2.5 text-sm"
-            >
-              <span>{lang === 'as' ? 'আবেদন ট্ৰেক কৰক' : 'Track Existing Application'}</span>
+              <span>{lang === 'as' ? 'নামভৰ্তি পৃষ্ঠা' : 'Admission Page'}</span>
             </button>
             <button
               type="button"
@@ -1566,34 +1558,35 @@ export function AdmissionApplyPage() {
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`px-3 py-1 rounded-md text-xs font-bold uppercase ${
-                    submittedApp.paymentStatus === 'Paid'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-100 text-amber-900 border border-amber-300'
-                  }`}
-                >
-                  Fee Status: {submittedApp.paymentStatus}
-                </span>
+                {submittedApp.feeAmount !== null && submittedApp.feeAmount > 0 && (
+                  <span
+                    className={`px-3 py-1 rounded-md text-xs font-bold uppercase ${
+                      submittedApp.paymentStatus === 'Paid'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-amber-100 text-amber-900 border border-amber-300'
+                    }`}
+                  >
+                    Fee Status: {submittedApp.paymentStatus}
+                  </span>
+                )}
               </div>
 
-              {/* Payment Options Box */}
-              {submittedApp.paymentStatus !== 'Paid' && (
-                <div className="rounded-2xl bg-[#F4F7FB] border border-[#0B1F4A]/15 p-5 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
-                        Admission / Registration Fee Payment
-                      </p>
-                      <p className="text-sm font-semibold text-slate-800 mt-0.5">
-                        {submittedApp.feeAmount !== null
-                          ? `Total Payable: ₹${submittedApp.feeAmount.toLocaleString('en-IN')}`
-                          : t.admissionPortal.feeNotSet}
-                      </p>
-                    </div>
+              {/* Payment Options Box (skipped automatically when feeAmount is not configured) */}
+              {submittedApp.feeAmount !== null &&
+                submittedApp.feeAmount > 0 &&
+                submittedApp.paymentStatus !== 'Paid' && (
+                  <div className="rounded-2xl bg-[#F4F7FB] border border-[#0B1F4A]/15 p-5 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
+                          Admission / Registration Fee Payment
+                        </p>
+                        <p className="text-sm font-semibold text-slate-800 mt-0.5">
+                          {`Total Payable: ₹${submittedApp.feeAmount.toLocaleString('en-IN')}`}
+                        </p>
+                      </div>
 
-                    <div className="flex flex-wrap gap-2.5">
-                      {submittedApp.feeAmount !== null && submittedApp.feeAmount > 0 && (
+                      <div className="flex flex-wrap gap-2.5">
                         <button
                           type="button"
                           disabled={paymentProcessing}
@@ -1603,25 +1596,32 @@ export function AdmissionApplyPage() {
                           <CreditCard className="w-4 h-4" />
                           <span>{paymentProcessing ? 'Processing...' : 'Pay Online'}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={paymentProcessing}
-                        onClick={() => handleCreatePayment('School Office')}
-                        className="btn-pro btn-pro-navy px-4 py-2 text-xs disabled:opacity-60"
-                      >
-                        <Building2 className="w-4 h-4" />
-                        <span>Pay at School Office</span>
-                      </button>
+                        <button
+                          type="button"
+                          disabled={paymentProcessing}
+                          onClick={() => handleCreatePayment('School Office')}
+                          className="btn-pro btn-pro-navy px-4 py-2 text-xs disabled:opacity-60"
+                        >
+                          <Building2 className="w-4 h-4" />
+                          <span>Pay at School Office</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {paymentMessage && (
-                    <p className="text-xs font-semibold text-[#0B1F4A] bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">
-                      {paymentMessage}
-                    </p>
-                  )}
-                </div>
+                    {paymentMessage && (
+                      <p className="text-xs font-semibold text-[#0B1F4A] bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        {paymentMessage}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+              {(submittedApp.feeAmount === null || submittedApp.feeAmount <= 0) && (
+                <p className="text-xs text-slate-600 bg-[#F4F7FB] border border-slate-200 rounded-xl px-4 py-3">
+                  {lang === 'as'
+                    ? 'এই শ্ৰেণীৰ বাবে অনলাইন মাচুল এতিয়া নিৰ্ধাৰিত হোৱা নাই। বিদ্যালয়ৰ কাৰ্যালয়ে পৰৱৰ্তী নিৰ্দেশনা জনাব। তলৰ আবেদন ৰচিদখন প্ৰিণ্ট বা সংৰক্ষণ কৰক।'
+                    : 'No online admission fee is currently required for this class. The school office will inform you about applicable fees during verification. Please print or save your Application Receipt below.'}
+                </p>
               )}
 
               {/* Receipt View Switcher */}
@@ -1638,18 +1638,20 @@ export function AdmissionApplyPage() {
                   <Printer className="w-3.5 h-3.5" />
                   <span>Application Receipt</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveReceiptTab('fee')}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 ${
-                    activeReceiptTab === 'fee'
-                      ? 'bg-[#0B1F4A] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Fee Payment Receipt</span>
-                </button>
+                {submittedApp.feeAmount !== null && submittedApp.feeAmount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveReceiptTab('fee')}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 ${
+                      activeReceiptTab === 'fee'
+                        ? 'bg-[#0B1F4A] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Fee Payment Receipt</span>
+                  </button>
+                )}
               </div>
             </div>
 

@@ -1,23 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  ArrowLeft,
   ArrowRight,
+  BadgeCheck,
   BookOpen,
   Calendar,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
+  CreditCard,
   Download,
+  FileCheck2,
   FileText,
   GraduationCap,
+  KeyRound,
   Mail,
   MapPin,
   Phone,
   Search,
   Shield,
+  Upload,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { erpService } from '../services/erp';
+import { admissionService, type PublicAdmissionSettings } from '../services/admission';
 import type { NoticeItem } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
 import { SafeRichText } from '../utils/richText';
@@ -388,293 +396,401 @@ export function AcademicsPage() {
   );
 }
 
+const ADMISSION_TIMELINE_STEPS = [
+  {
+    number: 1,
+    icon: FileCheck2,
+    theme: 'from-[#0B1F4A] to-[#1D3E8A]',
+    ring: 'border-[#0B1F4A]/20',
+    titleEn: 'Apply Online',
+    titleAs: 'অনলাইন আবেদন কৰক',
+    descEn: 'Fill in student, guardian, and previous school details online.',
+    descAs: 'ছাত্ৰ-ছাত্ৰী, অভিভাৱক আৰু পূৰ্বৰ বিদ্যালয়ৰ তথ্য অনলাইনত পূৰণ কৰক।',
+  },
+  {
+    number: 2,
+    icon: Upload,
+    theme: 'from-[#1D4ED8] to-[#0B1F4A]',
+    ring: 'border-[#1D4ED8]/20',
+    titleEn: 'Upload Documents',
+    titleAs: 'নথিপত্ৰ আপলোড কৰক',
+    descEn: 'Attach clear photo, birth certificate, marksheet, and ID copies.',
+    descAs: 'ফটো, জন্মৰ প্ৰমাণপত্ৰ, নম্বৰপত্ৰ আৰু পৰিচয়পত্ৰ আপলোড কৰক।',
+  },
+  {
+    number: 3,
+    icon: CreditCard,
+    theme: 'from-[#C9A227] to-[#9A7A16]',
+    ring: 'border-[#C9A227]/35',
+    titleEn: 'Pay Admission Fee',
+    titleAs: 'নামভৰ্তি মাচুল আদায় দিয়ক',
+    descEn: 'Pay the applicable fee online or at the school office counter.',
+    descAs: 'প্ৰযোজ্য মাচুল অনলাইনত বা বিদ্যালয়ৰ কাৰ্যালয়ত জমা দিয়ক।',
+  },
+  {
+    number: 4,
+    icon: ClipboardCheck,
+    theme: 'from-[#0F766E] to-[#115E59]',
+    ring: 'border-[#0F766E]/25',
+    titleEn: 'School Reviews Application',
+    titleAs: 'বিদ্যালয়ে আবেদন পৰীক্ষা কৰে',
+    descEn: 'The admission desk verifies your submitted form and documents.',
+    descAs: 'নামভৰ্তি বিভাগে আপোনাৰ আবেদন আৰু নথিপত্ৰ সত্যাপন কৰে।',
+  },
+  {
+    number: 5,
+    icon: BadgeCheck,
+    theme: 'from-[#0B1F4A] to-[#0F766E]',
+    ring: 'border-[#0B1F4A]/20',
+    titleEn: 'Approval and Admission Number',
+    titleAs: 'অনুমোদন আৰু নামভৰ্তি নম্বৰ',
+    descEn: 'Approved students receive official confirmation and admission number.',
+    descAs: 'অনুমোদিত ছাত্ৰ-ছাত্ৰীয়ে আনুষ্ঠানিক নিশ্চিতি আৰু নামভৰ্তি নম্বৰ লাভ কৰে।',
+  },
+  {
+    number: 6,
+    icon: KeyRound,
+    theme: 'from-[#B8921C] to-[#0B1F4A]',
+    ring: 'border-[#C9A227]/35',
+    titleEn: 'Student Portal Activated',
+    titleAs: 'ছাত্ৰ পৰ্টেল সক্ৰিয় কৰা হয়',
+    descEn: 'Log in to access student profile, attendance, fees, and results.',
+    descAs: 'প্ৰ’ফাইল, উপস্থিতি, মাচুল আৰু ফলাফল চাবলৈ লগ-ইন কৰক।',
+  },
+] as const;
+
 export function AdmissionsPage() {
-  const { lang, t, navigate, siteContent } = useApp();
-  const admissions = siteContent?.admissions;
-  const classes = siteContent?.academics.classes || [];
+  const { lang, navigate, siteContent } = useApp();
+  const [settings, setSettings] = useState<PublicAdmissionSettings | null>(null);
+  const [loadingSettings, setLoadingSettings] = useState(true);
 
-  const [applicantName, setApplicantName] = useState('');
-  const [guardianName, setGuardianName] = useState('');
-  const [applyingClass, setApplyingClass] = useState('Ankur (Pre-Primary)');
-  const [mobile, setMobile] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ referenceId: string; message: string } | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const res = await erpService.submitEnquiry({
-        type: 'admission',
-        applicantName,
-        guardianName,
-        applyingClass,
-        mobile,
-        email,
-        message,
+  useEffect(() => {
+    let active = true;
+    setLoadingSettings(true);
+    admissionService
+      .getPublicSettings()
+      .then((data) => {
+        if (active) setSettings(data);
+      })
+      .catch(() => {
+        if (active) setSettings(null);
+      })
+      .finally(() => {
+        if (active) setLoadingSettings(false);
       });
-      setResult({ referenceId: res.referenceId, message: res.message });
-      setApplicantName('');
-      setGuardianName('');
-      setMobile('');
-      setEmail('');
-      setMessage('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.errorRetry);
-    } finally {
-      setSubmitting(false);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activeSession =
+    settings?.activeSession || siteContent?.school.session || '2026-27';
+
+  const heroTitle =
+    lang === 'as' ? `নামভৰ্তি ${activeSession}` : `Admission ${activeSession}`;
+
+  const heroIntro =
+    lang === 'as'
+      ? settings?.introAs ||
+        siteContent?.admissions?.statusNoteAs ||
+        'শিক্ষাবৰ্ষৰ বাবে অনলাইন নতুন নামভৰ্তিৰ আবেদন প্ৰক্ৰিয়া আৰম্ভ হৈছে।'
+      : settings?.introEn ||
+        siteContent?.admissions?.statusNoteEn ||
+        'Online applications are invited for eligible classes for the upcoming academic session.';
+
+  const requiredDocs = useMemo(() => {
+    if (settings && settings.requiredDocuments.length > 0) {
+      return settings.requiredDocuments;
     }
-  };
+    return siteContent?.admissions?.requiredDocuments || [];
+  }, [settings, siteContent]);
+
+  const openClasses = settings?.classes || [];
+
+  const emptyUpdateText =
+    lang === 'as' ? 'বিদ্যালয়ৰ দ্বাৰা আপডেট কৰা হ’ব' : 'To be updated by school';
 
   return (
-    <div>
-      <PageHeader title={t.admissionsPage.title} subtitle={t.admissionsPage.subtitle} />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-        <div className="card-gradient-static card-theme-gold bg-white p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-red-600 text-white rounded badge-new-pulse">
-                NEW
-              </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#9A7A16]">
-                {siteContent?.school.session ? `Session ${siteContent.school.session}` : t.sessionBadge}
+    <div className="bg-[#F4F7FB] min-h-screen">
+      {/* Page Hero */}
+      <section className="bg-[#0B1F4A] text-white border-b-2 border-[#C9A227]/50 relative overflow-hidden">
+        <div className="absolute inset-0 bg-school-lattice opacity-65 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="max-w-3xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-px w-12 bg-[#C9A227]" />
+              <span className="text-xs font-bold uppercase tracking-widest text-[#E2BB4B]">
+                {lang === 'as' ? `শিক্ষাবৰ্ষ ${activeSession}` : `Session ${activeSession}`}
               </span>
             </div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F4A]">
-              {lang === 'as' ? 'অনলাইন নতুন নামভৰ্তি আবেদন' : 'Online New Admission Application'}
-            </h2>
-            <p className="text-sm text-slate-600 max-w-2xl">
-              {lang === 'as'
-                ? 'বিদ্যালয়ৰ ERP-ত মুকলি থকা শ্ৰেণীসমূহত অনলাইন নামভৰ্তিৰ বাবে আবেদন কৰক, নথিপত্ৰ আপলোড কৰক আৰু আবেদনৰ অৱস্থা চাওক।'
-                : 'Apply online for classes opened by the school in the ERP, upload required documents, and track application status with OTP security.'}
+            <h1 className="font-display text-3xl sm:text-5xl font-bold text-white tracking-tight">
+              {heroTitle}
+            </h1>
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+              {heroIntro}
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate('/admission/apply')}
-              className="btn-pro btn-pro-gold px-5 py-2.5 text-sm"
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>{lang === 'as' ? 'এতিয়াই আবেদন কৰক' : 'Apply Now'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admission/track')}
-              className="btn-pro btn-pro-navy px-4 py-2.5 text-xs sm:text-sm"
-            >
-              <span>{lang === 'as' ? 'আবেদন ট্ৰেক কৰক' : 'Track Application'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admission/verify-receipt')}
-              className="btn-pro btn-pro-outline px-4 py-2.5 text-xs sm:text-sm"
-            >
-              <span>{lang === 'as' ? 'ৰচিদ সত্যাপন' : 'Verify Receipt'}</span>
-            </button>
+            {settings?.lastDate && (
+              <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#F6DF92] pt-0.5">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'as'
+                    ? `আবেদনৰ অন্তিম তাৰিখ: ${settings.lastDate}`
+                    : `Last date to apply: ${settings.lastDate}`}
+                </span>
+              </p>
+            )}
+
+            {/* ONLY TWO BUTTONS: Apply Now + Back to Home */}
+            <div className="pt-4 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => navigate('/admission/apply')}
+                className="btn-pro btn-pro-gold px-7 py-3.5 text-base font-bold shadow-lg"
+              >
+                <GraduationCap className="w-5 h-5" />
+                <span>{lang === 'as' ? 'এতিয়াই আবেদন কৰক' : 'Apply Now'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border-2 border-white/60 text-white hover:bg-white/10 hover:border-[#E2BB4B] text-sm font-semibold transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{lang === 'as' ? 'মূল পৃষ্ঠালৈ ঘূৰি যাওক' : 'Back to Home'}</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Left: Process & Required Documents */}
-        <div className="lg:col-span-6 space-y-10">
-          <section id="process" className="scroll-mt-16 space-y-4">
-            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-              {t.admissionsPage.processHeading}
-            </h2>
-            {admissions && admissions.processSteps.length > 0 ? (
-              <div className="space-y-4">
-                {admissions.processSteps.map((step) => (
-                  <div
-                    key={step.id}
-                    className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5 flex items-start gap-4"
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+        {/* 6-Step Animated Admission Process Timeline */}
+        <section id="process" className="scroll-mt-16 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#9A7A16]">
+                {lang === 'as' ? '৬টা সহজ পদক্ষেপ' : '6 Simple Steps'}
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1F4A]">
+                {lang === 'as' ? 'নামভৰ্তি প্ৰক্ৰিয়া' : 'Admission Process'}
+              </h2>
+            </div>
+          </div>
+
+          {/* Horizontal timeline on desktop (lg:grid-cols-6 / md:grid-cols-3), vertical on mobile */}
+          <div className="relative">
+            {/* Desktop horizontal connector line */}
+            <div
+              className="hidden lg:block absolute top-11 left-[8%] right-[8%] h-0.5 bg-gradient-to-r from-[#0B1F4A]/25 via-[#C9A227]/70 to-[#0B1F4A]/25 pointer-events-none"
+              aria-hidden="true"
+            />
+            {/* Mobile vertical connector line */}
+            <div
+              className="lg:hidden absolute top-8 bottom-8 left-[27px] w-0.5 bg-gradient-to-b from-[#0B1F4A]/25 via-[#C9A227]/70 to-[#0B1F4A]/25 pointer-events-none"
+              aria-hidden="true"
+            />
+
+            <ol className="grid grid-cols-1 lg:grid-cols-6 gap-4 lg:gap-3.5 relative">
+              {ADMISSION_TIMELINE_STEPS.map((step, index) => {
+                const Icon = step.icon;
+                return (
+                  <motion.li
+                    key={step.number}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.35, delay: index * 0.06 }}
+                    className="relative flex lg:flex-col items-start lg:items-center lg:text-center gap-4 lg:gap-3 card-gradient-static card-theme-gold bg-white p-4 lg:p-5 hover:-translate-y-0.5 transition-transform"
                   >
-                    <span className="font-mono-tabular text-sm font-bold text-[#C9A227] pt-0.5">
-                      0{step.stepNumber}.
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#0B1F4A]">
-                        {lang === 'as' ? step.titleAs || step.titleEn : step.titleEn}
+                    <div className="relative shrink-0">
+                      <div
+                        className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${step.theme} text-white flex items-center justify-center shadow-md`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="font-mono-tabular absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#C9A227] text-[#0B1F4A] text-[11px] font-extrabold flex items-center justify-center border-2 border-white shadow-xs">
+                        {step.number}
+                      </span>
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-sm font-bold text-[#0B1F4A] leading-snug">
+                        {lang === 'as' ? step.titleAs : step.titleEn}
                       </h3>
-                      <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                        {lang === 'as' ? step.descriptionAs || step.descriptionEn : step.descriptionEn}
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {lang === 'as' ? step.descAs : step.descEn}
                       </p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                compact
-                title={t.noDataYet}
-                description={t.admissionsPage.processEmpty}
-              />
-            )}
-          </section>
+                  </motion.li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
 
-          <section id="documents" className="scroll-mt-16 space-y-4">
-            <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-              {t.admissionsPage.docsHeading}
-            </h2>
-            {admissions && admissions.requiredDocuments.length > 0 ? (
-              <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100">
-                {admissions.requiredDocuments.map((doc) => (
-                  <div key={doc.id} className="px-5 py-3.5 flex items-center justify-between text-sm">
-                    <span className="text-slate-700">
-                      {lang === 'as' ? doc.titleAs || doc.titleEn : doc.titleEn}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {doc.mandatory ? 'Mandatory' : 'If applicable'}
-                    </span>
-                  </div>
-                ))}
+        {/* Required Documents & Classes Open for Admission */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Required Documents Card */}
+          <section
+            id="documents"
+            className="scroll-mt-16 lg:col-span-5 card-gradient-static card-theme-navy bg-white overflow-hidden"
+          >
+            <div className="bg-gradient-to-r from-[#0B1F4A] to-[#163473] px-6 py-4 flex items-center gap-3 text-white">
+              <div className="w-9 h-9 rounded-xl bg-[#C9A227]/20 border border-[#C9A227]/50 text-[#E2BB4B] flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4" />
               </div>
-            ) : (
-              <EmptyState
-                compact
-                title={t.noDataYet}
-                description={t.admissionsPage.docsEmpty}
-              />
-            )}
-          </section>
-        </div>
-
-        {/* Right: Admission Enquiry Form */}
-        <div id="enquiry" className="scroll-mt-16 lg:col-span-6">
-          <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-8 shadow-xs space-y-6">
-            <div className="space-y-1.5">
-              <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-                {t.admissionsPage.formHeading}
-              </h2>
-              <p className="text-sm text-slate-600">{t.admissionsPage.formSubtitle}</p>
+              <div>
+                <h2 className="font-display text-lg font-bold text-white leading-tight">
+                  {lang === 'as' ? 'প্ৰয়োজনীয় নথিপত্ৰসমূহ' : 'Required Documents'}
+                </h2>
+                <p className="text-[11px] text-slate-200">
+                  {lang === 'as'
+                    ? 'আবেদনৰ সময়ত আপলোড কৰিবলগীয়া নথি'
+                    : 'Keep clear JPG, PNG, or PDF copies ready (max 5 MB)'}
+                </p>
+              </div>
             </div>
 
-            {result ? (
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 space-y-3">
-                <div className="flex items-center gap-2 text-emerald-800 font-semibold">
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>{t.admissionsPage.submittedTitle}</span>
+            <div className="p-6">
+              {loadingSettings ? (
+                <div className="py-8 text-center text-sm text-slate-500">
+                  {lang === 'as' ? 'লোড হৈ আছে...' : 'Loading...'}
                 </div>
-                <p className="text-sm text-emerald-900">{result.message}</p>
-                <p className="font-mono-tabular text-xs font-semibold text-emerald-800">
-                  Reference ID: {result.referenceId}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setResult(null)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 transition-colors"
-                >
-                  Submit Another Enquiry
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {error && (
-                  <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                    {error}
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {t.admissionsPage.studentName} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={applicantName}
-                    onChange={(e) => setApplicantName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {t.admissionsPage.guardianName} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={guardianName}
-                    onChange={(e) => setGuardianName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      {t.admissionsPage.applyingClass} *
-                    </label>
-                    <select
-                      value={applyingClass}
-                      onChange={(e) => setApplyingClass(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#0B1F4A]"
+              ) : requiredDocs.length > 0 ? (
+                <ul className="divide-y divide-slate-100">
+                  {requiredDocs.map((doc) => (
+                    <li
+                      key={doc.id}
+                      className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm"
                     >
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.nameEn}>
-                          {lang === 'as' ? c.nameAs : c.nameEn}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      {t.admissionsPage.mobile} *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      pattern="[0-9]{10}"
-                      placeholder="10-digit mobile"
-                      value={mobile}
-                      onChange={(e) => setMobile(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:border-[#0B1F4A]"
-                    />
-                  </div>
+                      <span className="flex items-start gap-2.5 text-slate-700">
+                        <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                        <span>{lang === 'as' ? doc.titleAs || doc.titleEn : doc.titleEn}</span>
+                      </span>
+                      <span
+                        className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                          doc.mandatory
+                            ? 'bg-[#0B1F4A]/8 text-[#0B1F4A]'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {doc.mandatory
+                          ? lang === 'as'
+                            ? 'বাধ্যতামূলক'
+                            : 'Mandatory'
+                          : lang === 'as'
+                            ? 'প্ৰযোজ্য হ’লে'
+                            : 'If applicable'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="py-10 px-4 rounded-xl bg-[#F4F7FB] border border-dashed border-slate-300 text-center space-y-1.5">
+                  <FileText className="w-7 h-7 text-slate-400 mx-auto" />
+                  <p className="text-sm font-semibold text-[#0B1F4A]">{emptyUpdateText}</p>
                 </div>
+              )}
+            </div>
+          </section>
 
+          {/* Classes Open for Admission Card */}
+          <section
+            id="classes"
+            className="scroll-mt-16 lg:col-span-7 card-gradient-static card-theme-teal bg-white overflow-hidden"
+          >
+            <div className="bg-gradient-to-r from-[#0B1F4A] to-[#0F766E] px-6 py-4 flex items-center justify-between gap-3 text-white">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#C9A227]/20 border border-[#C9A227]/50 text-[#E2BB4B] flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {t.admissionsPage.email}
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
-                  />
+                  <h2 className="font-display text-lg font-bold text-white leading-tight">
+                    {lang === 'as' ? 'নামভৰ্তিৰ বাবে মুকলি শ্ৰেণীসমূহ' : 'Classes Open for Admission'}
+                  </h2>
+                  <p className="text-[11px] text-slate-200">
+                    {lang === 'as'
+                      ? `শিক্ষাবৰ্ষ ${activeSession}`
+                      : `Academic Session ${activeSession}`}
+                  </p>
                 </div>
+              </div>
+              {openClasses.length > 0 && (
+                <span className="font-mono-tabular text-xs font-bold bg-white/15 border border-white/25 px-2.5 py-1 rounded-lg">
+                  {openClasses.length} {lang === 'as' ? 'টা শ্ৰেণী' : 'Open'}
+                </span>
+              )}
+            </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {t.admissionsPage.notes}
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0B1F4A]"
-                  />
+            <div className="p-6">
+              {loadingSettings ? (
+                <div className="py-8 text-center text-sm text-slate-500">
+                  {lang === 'as' ? 'লোড হৈ আছে...' : 'Loading...'}
                 </div>
+              ) : openClasses.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {openClasses.map((cls) => (
+                    <div
+                      key={cls.id}
+                      className="rounded-xl border border-[#C9D6F2] bg-[#F8FAFE] hover:border-[#C9A227] hover:bg-white transition-all p-4 flex flex-col justify-between gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-bold text-[#0B1F4A]">
+                            {lang === 'as' ? cls.nameAs || cls.nameEn : cls.nameEn}
+                          </h3>
+                          <p className="text-[11px] text-slate-500">{cls.stage}</p>
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          {lang === 'as' ? 'মুকলি' : 'Open'}
+                        </span>
+                      </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn-pro btn-pro-navy w-full py-3 px-6 disabled:opacity-60 text-sm"
-                >
-                  {submitting ? t.common.loading : t.admissionsPage.submit}
-                </button>
-              </form>
-            )}
-          </div>
+                      {cls.requiresStream && cls.streams && cls.streams.length > 0 && (
+                        <p className="text-[11px] text-slate-600">
+                          <span className="font-semibold text-[#0B1F4A]">
+                            {lang === 'as' ? 'শাখা: ' : 'Streams: '}
+                          </span>
+                          {cls.streams.join(' · ')}
+                        </p>
+                      )}
+
+                      {(cls.seats !== null || cls.feeAmount !== null || cls.lastDate) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 border-t border-slate-200/70 text-[11px] text-slate-600 font-mono-tabular">
+                          {cls.seats !== null && (
+                            <span>
+                              {lang === 'as' ? 'আসন' : 'Seats'}:{' '}
+                              <strong className="text-[#0B1F4A]">
+                                {cls.seatsAvailable !== null ? cls.seatsAvailable : cls.seats}
+                              </strong>
+                            </span>
+                          )}
+                          {cls.feeAmount !== null && cls.feeAmount > 0 && (
+                            <span>
+                              {lang === 'as' ? 'মাচুল' : 'Fee'}:{' '}
+                              <strong className="text-[#0B1F4A]">
+                                ₹{cls.feeAmount.toLocaleString('en-IN')}
+                              </strong>
+                            </span>
+                          )}
+                          {cls.lastDate && (
+                            <span>
+                              {lang === 'as' ? 'অন্তিম তাৰিখ' : 'Till'}: {cls.lastDate}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-10 px-4 rounded-xl bg-[#F4F7FB] border border-dashed border-slate-300 text-center space-y-1.5">
+                  <GraduationCap className="w-7 h-7 text-slate-400 mx-auto" />
+                  <p className="text-sm font-semibold text-[#0B1F4A]">{emptyUpdateText}</p>
+                </div>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>

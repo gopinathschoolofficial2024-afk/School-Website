@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   Download,
   ExternalLink,
   FileText,
@@ -19,6 +20,7 @@ import {
   MapPin,
   Megaphone,
   Menu,
+  Settings2,
   ShieldCheck,
   Sliders,
   Trash2,
@@ -62,10 +64,16 @@ import {
   NewsEventsManager,
 } from '../components/cms/MediaManagers';
 import { MenuManager } from '../components/cms/MenuManager';
+import {
+  AdmissionApplicationsManager,
+  AdmissionSettingsManager,
+} from '../components/cms/AdmissionManagers';
 
 type DashboardTab =
   | 'notices'
   | 'ticker'
+  | 'admissionApplications'
+  | 'admissionSettings'
   | 'menuManager'
   | 'quickLinks'
   | 'heroSlider'
@@ -157,6 +165,18 @@ export function StaffDashboardPage() {
         label: 'Latest Updates Ticker',
         icon: <Megaphone className="w-4 h-4" />,
         roles: ['super_admin', 'content_editor', 'notice_writer'],
+      },
+      {
+        id: 'admissionApplications',
+        label: 'Admission Applications',
+        icon: <ClipboardList className="w-4 h-4" />,
+        roles: ['super_admin', 'content_editor', 'notice_writer'],
+      },
+      {
+        id: 'admissionSettings',
+        label: 'Admission Settings',
+        icon: <Settings2 className="w-4 h-4" />,
+        roles: ['super_admin', 'content_editor'],
       },
       {
         id: 'menuManager',
@@ -558,6 +578,26 @@ export function StaffDashboardPage() {
                   onSaveSection={handleSaveSection}
                   onMoveToTrash={handleMoveToTrash}
                   requestConfirm={setConfirmModal}
+                />
+              )}
+
+              {activeTab === 'admissionApplications' && (
+                <AdmissionApplicationsManager
+                  canEdit={
+                    activeUser.role === 'super_admin' ||
+                    activeUser.role === 'content_editor'
+                  }
+                  onFeedback={showFeedback}
+                />
+              )}
+
+              {activeTab === 'admissionSettings' && (
+                <AdmissionSettingsManager
+                  canEdit={
+                    activeUser.role === 'super_admin' ||
+                    activeUser.role === 'content_editor'
+                  }
+                  onFeedback={showFeedback}
                 />
               )}
 

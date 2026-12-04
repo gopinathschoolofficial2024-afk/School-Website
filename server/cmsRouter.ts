@@ -1701,5 +1701,5 @@ export function createCmsRouter(deps: CmsDeps) {
     };
   }
 
-  return { router, mergePublicAchievements };
+  return { router, mergePublicAchievements, requireStaffRole };
 }

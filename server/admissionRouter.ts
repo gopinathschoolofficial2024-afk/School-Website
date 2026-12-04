@@ -102,6 +102,40 @@ interface OtpChallenge {
   attempts: number;
 }
 
+export interface AdmissionClassSetting {
+  id: string;
+  nameEn: string;
+  nameAs: string;
+  stage: string;
+  isOpen: boolean;
+  seats: number | null;
+  feeAmount: number | null;
+  requiresStream?: boolean;
+  streams?: string[];
+  lastDate?: string;
+}
+
+export interface AdmissionRequiredDocSetting {
+  id: string;
+  titleEn: string;
+  titleAs: string;
+  mandatory: boolean;
+}
+
+export interface AdmissionSettingsStore {
+  activeSession: string;
+  lastDate: string;
+  introEn: string;
+  introAs: string;
+  classes: AdmissionClassSetting[];
+  requiredDocuments: AdmissionRequiredDocSetting[];
+  updatedAt: string;
+}
+
+export type StaffRoleGuard = (
+  allowedRoles?: Array<'super_admin' | 'content_editor' | 'notice_writer'>
+) => express.RequestHandler;
+
 export interface AdmissionDeps {
   dataDir: string;
   signingSecret: string;
@@ -112,6 +146,7 @@ export interface AdmissionDeps {
   ) => Promise<{ connected: boolean; ok: boolean; status: number; data: T | null }>;
   isErpConnected: () => boolean;
   dispatchSmsOtp: (mobile: string, otp: string) => Promise<{ configured: boolean; sent: boolean }>;
+  requireStaffRole: StaffRoleGuard;
 }
 
 const MAX_DOC_BYTES = 5 * 1024 * 1024;
@@ -394,8 +429,129 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     };
   }
 
+  const SETTINGS_PATH = path.resolve(deps.dataDir, 'admissionSettings.json');
+
+  function buildDefaultAdmissionSettings(): AdmissionSettingsStore {
+    const site = deps.readSiteContent() as {
+      school?: { session?: string };
+      admissions?: {
+        statusNoteEn?: string;
+        statusNoteAs?: string;
+        requiredDocuments?: Array<{ id?: string; titleEn?: string; titleAs?: string; mandatory?: boolean }>;
+      };
+    };
+    const activeSession = sanitizeText(site?.school?.session, 30) || '2026-27';
+    const existingDocs = Array.isArray(site?.admissions?.requiredDocuments)
+      ? site.admissions.requiredDocuments
+          .filter((d) => d && typeof d.titleEn === 'string' && d.titleEn.trim())
+          .map((d, idx) => ({
+            id: sanitizeText(d.id, 40) || `doc-${idx + 1}`,
+            titleEn: sanitizeText(d.titleEn, 160),
+            titleAs: sanitizeText(d.titleAs, 160) || sanitizeText(d.titleEn, 160),
+            mandatory: d.mandatory !== false,
+          }))
+      : [];
+
+    const defaultClasses: AdmissionClassSetting[] = [
+      { id: 'ankur', nameEn: 'Ankur', nameAs: 'অংকুৰ', stage: 'Pre-Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'pp', nameEn: 'P.P', nameAs: 'প্ৰাক্-প্ৰাথমিক (P.P)', stage: 'Pre-Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-1', nameEn: 'One', nameAs: 'প্ৰথম শ্ৰেণী', stage: 'Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-2', nameEn: 'Two', nameAs: 'দ্বিতীয় শ্ৰেণী', stage: 'Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-3', nameEn: 'Three', nameAs: 'তৃতীয় শ্ৰেণী', stage: 'Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-4', nameEn: 'Four', nameAs: 'চতুৰ্থ শ্ৰেণী', stage: 'Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-5', nameEn: 'Five', nameAs: 'পঞ্চম শ্ৰেণী', stage: 'Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-6', nameEn: 'Six', nameAs: 'ষষ্ঠ শ্ৰেণী', stage: 'Upper Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-7', nameEn: 'Seven', nameAs: 'সপ্তম শ্ৰেণী', stage: 'Upper Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-8', nameEn: 'Eight', nameAs: 'অষ্টম শ্ৰেণী', stage: 'Upper Primary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-9', nameEn: 'Nine', nameAs: 'নৱম শ্ৰেণী', stage: 'Secondary', isOpen: true, seats: null, feeAmount: null },
+      { id: 'class-10', nameEn: 'Ten', nameAs: 'দশম শ্ৰেণী', stage: 'Secondary', isOpen: true, seats: null, feeAmount: null },
+      {
+        id: 'hs-1',
+        nameEn: 'H.S 1st Year',
+        nameAs: 'উচ্চতৰ মাধ্যমিক প্ৰথম বৰ্ষ',
+        stage: 'Senior Secondary',
+        isOpen: true,
+        seats: null,
+        feeAmount: null,
+        requiresStream: true,
+        streams: ['Arts', 'Science', 'Commerce'],
+      },
+      {
+        id: 'hs-2',
+        nameEn: 'H.S 2nd Year',
+        nameAs: 'উচ্চতৰ মাধ্যমিক দ্বিতীয় বৰ্ষ',
+        stage: 'Senior Secondary',
+        isOpen: true,
+        seats: null,
+        feeAmount: null,
+        requiresStream: true,
+        streams: ['Arts', 'Science', 'Commerce'],
+      },
+    ];
+
+    return {
+      activeSession,
+      lastDate: '',
+      introEn: sanitizeText(site?.admissions?.statusNoteEn, 300),
+      introAs: sanitizeText(site?.admissions?.statusNoteAs, 300),
+      classes: defaultClasses,
+      requiredDocuments: existingDocs,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  function readSettings(): AdmissionSettingsStore {
+    if (!fs.existsSync(SETTINGS_PATH)) {
+      const defaults = buildDefaultAdmissionSettings();
+      fs.writeFileSync(SETTINGS_PATH, JSON.stringify(defaults, null, 2), 'utf8');
+      return defaults;
+    }
+    try {
+      const raw = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8')) as Partial<AdmissionSettingsStore>;
+      const fallback = buildDefaultAdmissionSettings();
+      return {
+        activeSession: sanitizeText(raw.activeSession, 30) || fallback.activeSession,
+        lastDate: sanitizeText(raw.lastDate, 30),
+        introEn: typeof raw.introEn === 'string' ? raw.introEn : fallback.introEn,
+        introAs: typeof raw.introAs === 'string' ? raw.introAs : fallback.introAs,
+        classes: Array.isArray(raw.classes) && raw.classes.length > 0 ? raw.classes : fallback.classes,
+        requiredDocuments: Array.isArray(raw.requiredDocuments)
+          ? raw.requiredDocuments
+          : fallback.requiredDocuments,
+        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : fallback.updatedAt,
+      };
+    } catch {
+      return buildDefaultAdmissionSettings();
+    }
+  }
+
+  function saveSettings(next: AdmissionSettingsStore): void {
+    const tmp = `${SETTINGS_PATH}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8');
+    fs.renameSync(tmp, SETTINGS_PATH);
+  }
+
   function saveStore(store: AdmissionStore): void {
-    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+    const tmp = `${STORE_PATH}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(store, null, 2), 'utf8');
+    fs.renameSync(tmp, STORE_PATH);
+  }
+
+  function findLocalClassSetting(classNameOrId: string): AdmissionClassSetting | undefined {
+    const needle = classNameOrId.trim().toLowerCase();
+    const settings = readSettings();
+    return settings.classes.find(
+      (c) =>
+        c.id.toLowerCase() === needle ||
+        c.nameEn.trim().toLowerCase() === needle ||
+        c.nameAs.trim().toLowerCase() === needle
+    );
+  }
+
+  function escapeCsvCell(value: unknown): string {
+    const str = value === null || value === undefined ? '' : String(value);
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
   }
 
   function makeSignedDocUrl(docId: string): string {
@@ -786,39 +942,111 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     res.sendFile(resolved);
   });
 
-  // ---------------- ERP OPEN CLASSES & FEE STRUCTURE ----------------
-  router.get('/api/erp/admissions/open-classes', async (_req, res) => {
-    const erpRes = await deps.callErp<{
-      activeSession?: string;
-      classes?: Array<{
-        id: string;
-        nameEn: string;
-        nameAs?: string;
-        stage?: string;
-        requiresStream?: boolean;
-        streams?: string[];
-        seatsAvailable?: number | null;
-      }>;
-      message?: string;
-    }>('/admissions/open-classes');
-
-    if (!erpRes.connected || !erpRes.ok || !erpRes.data) {
-      res.json({
-        connected: erpRes.connected,
-        activeSession: '',
-        classes: [],
-        message: erpRes.connected
-          ? 'Unable to fetch open admission classes from School ERP.'
-          : 'School ERP is not connected yet.',
-      });
-      return;
+  // ---------------- PUBLIC ADMISSION SETTINGS ----------------
+  router.get('/api/admission/settings', (_req, res) => {
+    const settings = readSettings();
+    const store = readStore();
+    const approvedCountByClass = new Map<string, number>();
+    for (const app of store.applications) {
+      if (app.session === settings.activeSession && app.status !== 'Rejected') {
+        const key = app.className.toLowerCase();
+        approvedCountByClass.set(key, (approvedCountByClass.get(key) || 0) + 1);
+      }
     }
+    res.json({
+      activeSession: settings.activeSession,
+      lastDate: settings.lastDate,
+      introEn: settings.introEn,
+      introAs: settings.introAs,
+      erpConnected: deps.isErpConnected(),
+      classes: settings.classes
+        .filter((c) => c.isOpen)
+        .map((c) => {
+          const used = approvedCountByClass.get(c.nameEn.toLowerCase()) || 0;
+          const seatsAvailable =
+            typeof c.seats === 'number' && c.seats >= 0 ? Math.max(0, c.seats - used) : null;
+          return {
+            id: c.id,
+            nameEn: c.nameEn,
+            nameAs: c.nameAs,
+            stage: c.stage,
+            isOpen: c.isOpen,
+            seats: c.seats,
+            seatsAvailable,
+            feeAmount: c.feeAmount,
+            requiresStream: Boolean(c.requiresStream),
+            streams: Array.isArray(c.streams) ? c.streams : undefined,
+            lastDate: c.lastDate || settings.lastDate || '',
+          };
+        }),
+      requiredDocuments: settings.requiredDocuments,
+    });
+  });
+
+  // ---------------- OPEN CLASSES & FEE STRUCTURE (ERP OR LOCAL DB) ----------------
+  router.get('/api/erp/admissions/open-classes', async (_req, res) => {
+    if (deps.isErpConnected()) {
+      const erpRes = await deps.callErp<{
+        activeSession?: string;
+        classes?: Array<{
+          id: string;
+          nameEn: string;
+          nameAs?: string;
+          stage?: string;
+          requiresStream?: boolean;
+          streams?: string[];
+          seatsAvailable?: number | null;
+        }>;
+        message?: string;
+      }>('/admissions/open-classes');
+
+      if (erpRes.connected && erpRes.ok && erpRes.data && Array.isArray(erpRes.data.classes)) {
+        res.json({
+          connected: true,
+          source: 'erp',
+          activeSession: erpRes.data.activeSession || readSettings().activeSession,
+          classes: erpRes.data.classes,
+          message: erpRes.data.message,
+        });
+        return;
+      }
+    }
+
+    const settings = readSettings();
+    const store = readStore();
+    const usedByClass = new Map<string, number>();
+    for (const app of store.applications) {
+      if (app.session === settings.activeSession && app.status !== 'Rejected') {
+        const key = app.className.toLowerCase();
+        usedByClass.set(key, (usedByClass.get(key) || 0) + 1);
+      }
+    }
+
+    const openClasses = settings.classes
+      .filter((c) => c.isOpen)
+      .map((c) => {
+        const used = usedByClass.get(c.nameEn.toLowerCase()) || 0;
+        const seatsAvailable =
+          typeof c.seats === 'number' && c.seats >= 0 ? Math.max(0, c.seats - used) : null;
+        return {
+          id: c.id,
+          nameEn: c.nameEn,
+          nameAs: c.nameAs,
+          stage: c.stage,
+          requiresStream: Boolean(c.requiresStream),
+          streams: Array.isArray(c.streams) ? c.streams : undefined,
+          seatsAvailable,
+          feeAmount: c.feeAmount,
+          lastDate: c.lastDate || settings.lastDate || undefined,
+        };
+      });
 
     res.json({
       connected: true,
-      activeSession: erpRes.data.activeSession || '',
-      classes: Array.isArray(erpRes.data.classes) ? erpRes.data.classes : [],
-      message: erpRes.data.message,
+      source: 'local',
+      activeSession: settings.activeSession,
+      lastDate: settings.lastDate || undefined,
+      classes: openClasses,
     });
   });
 
@@ -832,54 +1060,72 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       return;
     }
 
-    const params = new URLSearchParams({ session, className });
-    if (stream) params.set('stream', stream);
+    if (deps.isErpConnected()) {
+      const params = new URLSearchParams({ session, className });
+      if (stream) params.set('stream', stream);
+      const erpRes = await deps.callErp<{
+        configured?: boolean;
+        currency?: string;
+        heads?: AdmissionFeeHead[];
+        totalAmount?: number | null;
+        message?: string;
+      }>(`/admissions/fee-structure?${params.toString()}`);
 
-    const erpRes = await deps.callErp<{
-      configured?: boolean;
-      currency?: string;
-      heads?: AdmissionFeeHead[];
-      totalAmount?: number | null;
-      message?: string;
-    }>(`/admissions/fee-structure?${params.toString()}`);
+      if (
+        erpRes.connected &&
+        erpRes.ok &&
+        erpRes.data &&
+        erpRes.data.totalAmount !== null &&
+        erpRes.data.totalAmount !== undefined
+      ) {
+        const heads = Array.isArray(erpRes.data.heads)
+          ? erpRes.data.heads.filter(
+              (h) => typeof h?.name === 'string' && typeof h?.amount === 'number' && h.amount >= 0
+            )
+          : [];
+        res.json({
+          connected: true,
+          source: 'erp',
+          configured: Number(erpRes.data.totalAmount) > 0,
+          currency: erpRes.data.currency || 'INR',
+          session,
+          className,
+          stream: stream || undefined,
+          heads,
+          totalAmount: Number(erpRes.data.totalAmount),
+          message: erpRes.data.message,
+        });
+        return;
+      }
+    }
 
-    if (
-      !erpRes.connected ||
-      !erpRes.ok ||
-      !erpRes.data ||
-      erpRes.data.totalAmount === null ||
-      erpRes.data.totalAmount === undefined
-    ) {
+    const localClass = findLocalClassSetting(className);
+    if (localClass && typeof localClass.feeAmount === 'number' && localClass.feeAmount > 0) {
       res.json({
-        connected: erpRes.connected,
-        configured: false,
+        connected: true,
+        source: 'local',
+        configured: true,
         currency: 'INR',
         session,
         className,
         stream: stream || undefined,
-        heads: [],
-        totalAmount: null,
-        message: 'Fee not set. Contact school office',
+        heads: [{ name: 'Admission Fee', amount: localClass.feeAmount }],
+        totalAmount: localClass.feeAmount,
       });
       return;
     }
 
-    const heads = Array.isArray(erpRes.data.heads)
-      ? erpRes.data.heads.filter(
-          (h) => typeof h?.name === 'string' && typeof h?.amount === 'number' && h.amount >= 0
-        )
-      : [];
-
     res.json({
       connected: true,
-      configured: true,
-      currency: erpRes.data.currency || 'INR',
+      source: 'local',
+      configured: false,
+      currency: 'INR',
       session,
       className,
       stream: stream || undefined,
-      heads,
-      totalAmount: Number(erpRes.data.totalAmount),
-      message: erpRes.data.message,
+      heads: [],
+      totalAmount: null,
+      message: 'No admission fee set for this class.',
     });
   });
 
@@ -1161,25 +1407,34 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     // Consume CAPTCHA only after validations succeed
     captchaMap.delete(captchaId);
 
-    // 8. Fetch authoritative fee structure from ERP
-    const feeParams = new URLSearchParams({ session, className });
-    if (stream) feeParams.set('stream', stream);
-    const feeRes = await deps.callErp<{
-      heads?: AdmissionFeeHead[];
-      totalAmount?: number | null;
-    }>(`/admissions/fee-structure?${feeParams.toString()}`);
+    // 8. Fetch authoritative fee structure from ERP or local Admission Settings
+    let feeHeads: AdmissionFeeHead[] = [];
+    let feeAmount: number | null = null;
+    if (deps.isErpConnected()) {
+      const feeParams = new URLSearchParams({ session, className });
+      if (stream) feeParams.set('stream', stream);
+      const feeRes = await deps.callErp<{
+        heads?: AdmissionFeeHead[];
+        totalAmount?: number | null;
+      }>(`/admissions/fee-structure?${feeParams.toString()}`);
 
-    const feeHeads =
-      feeRes.connected && feeRes.ok && Array.isArray(feeRes.data?.heads)
-        ? feeRes.data.heads
-        : [];
-    const feeAmount =
-      feeRes.connected &&
-      feeRes.ok &&
-      feeRes.data?.totalAmount !== null &&
-      feeRes.data?.totalAmount !== undefined
-        ? Number(feeRes.data.totalAmount)
-        : null;
+      if (
+        feeRes.connected &&
+        feeRes.ok &&
+        feeRes.data?.totalAmount !== null &&
+        feeRes.data?.totalAmount !== undefined
+      ) {
+        feeHeads = Array.isArray(feeRes.data.heads) ? feeRes.data.heads : [];
+        feeAmount = Number(feeRes.data.totalAmount);
+      }
+    }
+    if (feeAmount === null) {
+      const localCls = findLocalClassSetting(classId) || findLocalClassSetting(className);
+      if (localCls && typeof localCls.feeAmount === 'number' && localCls.feeAmount > 0) {
+        feeAmount = localCls.feeAmount;
+        feeHeads = [{ name: 'Admission Fee', amount: localCls.feeAmount }];
+      }
+    }
 
     store.appSequence += 1;
     const yearMatch = session.match(/\d{4}/);
@@ -1811,6 +2066,310 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       message: 'No valid official receipt or application found matching this number.',
     });
   });
+
+  // ---------------- STAFF ADMIN: ADMISSION SETTINGS ----------------
+  router.get(
+    '/api/admin/admissions/settings',
+    deps.requireStaffRole(['super_admin', 'content_editor', 'notice_writer']),
+    (_req, res) => {
+      res.json({ settings: readSettings(), erpConnected: deps.isErpConnected() });
+    }
+  );
+
+  router.put(
+    '/api/admin/admissions/settings',
+    deps.requireStaffRole(['super_admin', 'content_editor']),
+    (req, res) => {
+      const body = req.body || {};
+      const current = readSettings();
+      const activeSession = sanitizeText(body.activeSession, 30) || current.activeSession;
+      const lastDate = sanitizeText(body.lastDate, 30);
+      const introEn = sanitizeText(body.introEn, 400);
+      const introAs = sanitizeText(body.introAs, 400);
+
+      const rawClasses = Array.isArray(body.classes) ? body.classes : current.classes;
+      const classes: AdmissionClassSetting[] = rawClasses
+        .filter((c: unknown): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+        .slice(0, 30)
+        .map((c: Record<string, unknown>, idx: number) => {
+          const seatsVal =
+            c.seats === null || c.seats === '' || c.seats === undefined
+              ? null
+              : Number(c.seats);
+          const feeVal =
+            c.feeAmount === null || c.feeAmount === '' || c.feeAmount === undefined
+              ? null
+              : Number(c.feeAmount);
+          const streams = Array.isArray(c.streams)
+            ? c.streams
+                .map((s) => sanitizeText(s, 40))
+                .filter(Boolean)
+                .slice(0, 8)
+            : undefined;
+          return {
+            id: sanitizeText(c.id, 40) || `class-${idx + 1}`,
+            nameEn: sanitizeText(c.nameEn, 80) || `Class ${idx + 1}`,
+            nameAs: sanitizeText(c.nameAs, 100) || sanitizeText(c.nameEn, 80),
+            stage: sanitizeText(c.stage, 60) || 'General',
+            isOpen: Boolean(c.isOpen),
+            seats:
+              seatsVal !== null && Number.isFinite(seatsVal) && seatsVal >= 0
+                ? Math.floor(seatsVal)
+                : null,
+            feeAmount:
+              feeVal !== null && Number.isFinite(feeVal) && feeVal >= 0
+                ? Math.round(feeVal)
+                : null,
+            requiresStream: Boolean(c.requiresStream),
+            streams: streams && streams.length > 0 ? streams : undefined,
+            lastDate: sanitizeText(c.lastDate, 30) || undefined,
+          };
+        });
+
+      const rawDocs = Array.isArray(body.requiredDocuments)
+        ? body.requiredDocuments
+        : current.requiredDocuments;
+      const requiredDocuments: AdmissionRequiredDocSetting[] = rawDocs
+        .filter((d: unknown): d is Record<string, unknown> => Boolean(d && typeof d === 'object'))
+        .slice(0, 40)
+        .map((d: Record<string, unknown>, idx: number) => ({
+          id: sanitizeText(d.id, 40) || `req-doc-${idx + 1}`,
+          titleEn: sanitizeText(d.titleEn, 180),
+          titleAs: sanitizeText(d.titleAs, 180),
+          mandatory: d.mandatory !== false,
+        }))
+        .filter((d: AdmissionRequiredDocSetting) => Boolean(d.titleEn || d.titleAs));
+
+      const next: AdmissionSettingsStore = {
+        activeSession,
+        lastDate,
+        introEn,
+        introAs,
+        classes: classes.length > 0 ? classes : current.classes,
+        requiredDocuments,
+        updatedAt: new Date().toISOString(),
+      };
+      saveSettings(next);
+      res.json({ success: true, settings: next });
+    }
+  );
+
+  // ---------------- STAFF ADMIN: ADMISSION APPLICATIONS ----------------
+  const ALLOWED_STATUSES = new Set<AdmissionApplicationStatus>([
+    'Submitted',
+    'Under Review',
+    'Documents Required',
+    'Approved',
+    'Rejected',
+    'Waitlisted',
+  ]);
+
+  function filterAdminApplications(query: Request['query']) {
+    const store = readStore();
+    const search = sanitizeText(query.search, 120).toLowerCase();
+    const status = sanitizeText(query.status, 40);
+    const className = sanitizeText(query.className, 80);
+    const session = sanitizeText(query.session, 30);
+
+    return store.applications
+      .filter((app) => {
+        if (status && status !== 'All' && app.status !== status) return false;
+        if (className && className !== 'All' && app.className !== className) return false;
+        if (session && session !== 'All' && app.session !== session) return false;
+        if (search) {
+          const hay = [
+            app.applicationNo,
+            app.studentName,
+            app.guardianName,
+            app.fatherName,
+            app.guardianMobile,
+            app.className,
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
+      .slice()
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  }
+
+  router.get(
+    '/api/admin/admissions/applications',
+    deps.requireStaffRole(['super_admin', 'content_editor', 'notice_writer']),
+    (req, res) => {
+      const store = readStore();
+      const filtered = filterAdminApplications(req.query);
+      const sessions = Array.from(new Set(store.applications.map((a) => a.session))).sort().reverse();
+      const counts: Record<string, number> = {
+        total: store.applications.length,
+        Submitted: 0,
+        'Under Review': 0,
+        'Documents Required': 0,
+        Approved: 0,
+        Rejected: 0,
+        Waitlisted: 0,
+      };
+      for (const app of store.applications) {
+        counts[app.status] = (counts[app.status] || 0) + 1;
+      }
+      res.json({
+        applications: filtered.map(toPublicApplication),
+        counts,
+        sessions,
+        erpConnected: deps.isErpConnected(),
+      });
+    }
+  );
+
+  router.get(
+    '/api/admin/admissions/applications/export.csv',
+    deps.requireStaffRole(['super_admin', 'content_editor']),
+    (req, res) => {
+      const rows = filterAdminApplications(req.query);
+      const headers = [
+        'Application No',
+        'Session',
+        'Class',
+        'Stream',
+        'Student Name',
+        'DOB',
+        'Gender',
+        'Blood Group',
+        'Category/Religion',
+        'Nationality',
+        'Previous School',
+        'Previous Class',
+        'Father Name',
+        'Mother Name',
+        'Guardian Name',
+        'Relation',
+        'Guardian Mobile',
+        'Guardian Email',
+        'Present Address',
+        'Permanent Address',
+        'Documents Count',
+        'Fee Amount (INR)',
+        'Payment Status',
+        'Payment Mode',
+        'Status',
+        'Remarks',
+        'Synced To ERP',
+        'Submitted At',
+      ];
+      const csvLines = [
+        headers.map(escapeCsvCell).join(','),
+        ...rows.map((a) =>
+          [
+            a.applicationNo,
+            a.session,
+            a.className,
+            a.stream || '',
+            a.studentName,
+            a.dob,
+            a.gender,
+            a.bloodGroup || '',
+            a.religionOrCategory || '',
+            a.nationality,
+            a.previousSchool || '',
+            a.previousClass || '',
+            a.fatherName,
+            a.motherName,
+            a.guardianName,
+            a.guardianRelation,
+            a.guardianMobile,
+            a.guardianEmail || '',
+            a.presentAddress,
+            a.permanentAddress,
+            a.documents.length,
+            a.feeAmount ?? '',
+            a.paymentStatus,
+            a.paymentMode || '',
+            a.status,
+            a.remarks || '',
+            a.syncedToErp ? 'Yes' : 'No',
+            a.createdAt,
+          ]
+            .map(escapeCsvCell)
+            .join(',')
+        ),
+      ];
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="admission-applications-${new Date().toISOString().slice(0, 10)}.csv"`
+      );
+      res.send(`\uFEFF${csvLines.join('\r\n')}`);
+    }
+  );
+
+  router.get(
+    '/api/admin/admissions/applications/:applicationNo',
+    deps.requireStaffRole(['super_admin', 'content_editor', 'notice_writer']),
+    (req, res) => {
+      const appNo = sanitizeText(req.params.applicationNo, 50).toUpperCase();
+      const store = readStore();
+      const found = store.applications.find((a) => a.applicationNo.toUpperCase() === appNo);
+      if (!found) {
+        res.status(404).json({ error: 'Application not found.' });
+        return;
+      }
+      res.json({ application: toPublicApplication(found) });
+    }
+  );
+
+  router.patch(
+    '/api/admin/admissions/applications/:applicationNo/status',
+    deps.requireStaffRole(['super_admin', 'content_editor']),
+    async (req, res) => {
+      const appNo = sanitizeText(req.params.applicationNo, 50).toUpperCase();
+      const status = sanitizeText(req.body?.status, 40) as AdmissionApplicationStatus;
+      const remarks = sanitizeText(req.body?.remarks, 500);
+
+      if (!ALLOWED_STATUSES.has(status)) {
+        res.status(400).json({ error: 'Invalid application status.' });
+        return;
+      }
+
+      const store = readStore();
+      const idx = store.applications.findIndex((a) => a.applicationNo.toUpperCase() === appNo);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Application not found.' });
+        return;
+      }
+
+      const app = store.applications[idx];
+      app.status = status;
+      app.remarks = remarks || undefined;
+      app.updatedAt = new Date().toISOString();
+
+      if (deps.isErpConnected()) {
+        const sync = await deps.callErp(
+          `/admissions/applications/${encodeURIComponent(app.applicationNo)}/status`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({ status, remarks: app.remarks }),
+          }
+        );
+        if (sync.connected && sync.ok) {
+          app.syncedToErp = true;
+        }
+      }
+
+      saveStore(store);
+
+      void dispatchAdmissionNotification({
+        mobile: app.guardianMobile,
+        email: app.guardianEmail,
+        subject: `Admission Application ${app.applicationNo} — ${status}`,
+        smsMessage: `GBSS Paglahat: Application ${app.applicationNo} (${app.studentName}) status updated to ${status}.${remarks ? ` Note: ${remarks}` : ''}`,
+        emailMessage: `Dear ${app.guardianName}, admission application ${app.applicationNo} for ${app.studentName} (${app.className}) is now "${status}".${remarks ? ` Remarks: ${remarks}` : ''}`,
+      });
+
+      res.json({ success: true, application: toPublicApplication(app) });
+    }
+  );
 
   function getPortalStudentAdmissionReceipt(
     applicationNo: string,

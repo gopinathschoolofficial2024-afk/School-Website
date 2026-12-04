@@ -1,0 +1,148 @@
+{
+  "activeSession": "2026-27",
+  "lastDate": "",
+  "introEn": "",
+  "introAs": "",
+  "classes": [
+    {
+      "id": "ankur",
+      "nameEn": "Ankur",
+      "nameAs": "অংকুৰ",
+      "stage": "Pre-Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "pp",
+      "nameEn": "P.P",
+      "nameAs": "প্ৰাক্-প্ৰাথমিক (P.P)",
+      "stage": "Pre-Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-1",
+      "nameEn": "One",
+      "nameAs": "প্ৰথম শ্ৰেণী",
+      "stage": "Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-2",
+      "nameEn": "Two",
+      "nameAs": "দ্বিতীয় শ্ৰেণী",
+      "stage": "Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-3",
+      "nameEn": "Three",
+      "nameAs": "তৃতীয় শ্ৰেণী",
+      "stage": "Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-4",
+      "nameEn": "Four",
+      "nameAs": "চতুৰ্থ শ্ৰেণী",
+      "stage": "Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-5",
+      "nameEn": "Five",
+      "nameAs": "পঞ্চম শ্ৰেণী",
+      "stage": "Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-6",
+      "nameEn": "Six",
+      "nameAs": "ষষ্ঠ শ্ৰেণী",
+      "stage": "Upper Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-7",
+      "nameEn": "Seven",
+      "nameAs": "সপ্তম শ্ৰেণী",
+      "stage": "Upper Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-8",
+      "nameEn": "Eight",
+      "nameAs": "অষ্টম শ্ৰেণী",
+      "stage": "Upper Primary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-9",
+      "nameEn": "Nine",
+      "nameAs": "নৱম শ্ৰেণী",
+      "stage": "Secondary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "class-10",
+      "nameEn": "Ten",
+      "nameAs": "দশম শ্ৰেণী",
+      "stage": "Secondary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null
+    },
+    {
+      "id": "hs-1",
+      "nameEn": "H.S 1st Year",
+      "nameAs": "উচ্চতৰ মাধ্যমিক প্ৰথম বৰ্ষ",
+      "stage": "Senior Secondary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null,
+      "requiresStream": true,
+      "streams": [
+        "Arts",
+        "Science",
+        "Commerce"
+      ]
+    },
+    {
+      "id": "hs-2",
+      "nameEn": "H.S 2nd Year",
+      "nameAs": "উচ্চতৰ মাধ্যমিক দ্বিতীয় বৰ্ষ",
+      "stage": "Senior Secondary",
+      "isOpen": true,
+      "seats": null,
+      "feeAmount": null,
+      "requiresStream": true,
+      "streams": [
+        "Arts",
+        "Science",
+        "Commerce"
+      ]
+    }
+  ],
+  "requiredDocuments": [],
+  "updatedAt": "2026-12-04T15:15:19.806Z"
+}
