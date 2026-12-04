@@ -1,15 +1,20 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Download,
   ExternalLink,
   Image as ImageIcon,
   Layers,
+  Maximize2,
+  Minimize2,
   Plus,
+  RotateCcw,
   Save,
   Sliders,
   Trash2,
@@ -20,6 +25,7 @@ import type {
   DownloadDocItem,
   GalleryItem,
   HeroSlide,
+  HeroSlideFitMode,
   ImportantLinkItem,
   NewsEventItem,
   VideoCardItem,
@@ -27,6 +33,223 @@ import type {
 import { cmsService } from '../../services/cms';
 import { PublishMetaFields } from './InstitutionalManagers';
 import type { ConfirmRequest } from './StaffUsersAndLogsPanel';
+import {
+  computeHeroSlideFraming,
+  DEFAULT_FOCAL_X,
+  DEFAULT_FOCAL_Y,
+  DEFAULT_SLIDER_ASPECT,
+  detectFacesAndFocalPoint,
+} from '../../utils/heroCrop';
+
+function FocalPointSliderPreview({
+  src,
+  alt,
+  focalX,
+  focalY,
+  fitMode,
+  title,
+  caption,
+  previewLang = 'en',
+  faceInBottom30 = false,
+  showArrows = false,
+  compactCaption = false,
+  onChangeFocal,
+  onCommitFocal,
+  onNaturalDimensions,
+}: {
+  src: string;
+  alt: string;
+  focalX: number;
+  focalY: number;
+  fitMode: HeroSlideFitMode;
+  title?: string;
+  caption?: string;
+  previewLang?: 'en' | 'as';
+  faceInBottom30?: boolean;
+  showArrows?: boolean;
+  compactCaption?: boolean;
+  onChangeFocal: (x: number, y: number) => void;
+  onCommitFocal?: (x: number, y: number) => void;
+  onNaturalDimensions?: (w: number, h: number) => void;
+}) {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+  const lastCoordsRef = useRef<{ x: number; y: number }>({ x: focalX, y: focalY });
+
+  const updateFromClient = (clientX: number, clientY: number) => {
+    const el = boxRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = Math.round(Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)));
+    const y = Math.round(Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)));
+    lastCoordsRef.current = { x, y };
+    onChangeFocal(x, y);
+  };
+
+  return (
+    <div
+      ref={boxRef}
+      role={fitMode === 'cover' ? 'slider' : undefined}
+      tabIndex={fitMode === 'cover' ? 0 : undefined}
+      aria-label={
+        fitMode === 'cover'
+          ? `Drag or use arrow keys to adjust focus point (${Math.round(focalX)}%, ${Math.round(focalY)}%)`
+          : undefined
+      }
+      aria-valuetext={
+        fitMode === 'cover' ? `${Math.round(focalX)}% X, ${Math.round(focalY)}% Y` : undefined
+      }
+      onPointerDown={(e) => {
+        if (fitMode !== 'cover') return;
+        e.preventDefault();
+        draggingRef.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerMove={(e) => {
+        if (!draggingRef.current || fitMode !== 'cover') return;
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerUp={(e) => {
+        if (!draggingRef.current) return;
+        draggingRef.current = false;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+        onCommitFocal?.(lastCoordsRef.current.x, lastCoordsRef.current.y);
+      }}
+      onPointerCancel={() => {
+        draggingRef.current = false;
+      }}
+      onKeyDown={(e) => {
+        if (fitMode !== 'cover') return;
+        const step = e.shiftKey ? 10 : 3;
+        let nextX = focalX;
+        let nextY = focalY;
+        if (e.key === 'ArrowLeft') nextX = Math.max(0, focalX - step);
+        else if (e.key === 'ArrowRight') nextX = Math.min(100, focalX + step);
+        else if (e.key === 'ArrowUp') nextY = Math.max(0, focalY - step);
+        else if (e.key === 'ArrowDown') nextY = Math.min(100, focalY + step);
+        else return;
+        e.preventDefault();
+        onChangeFocal(nextX, nextY);
+        onCommitFocal?.(nextX, nextY);
+      }}
+      className={`relative aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#0B1F4A]/15 bg-[#0B1F4A] select-none touch-none ${
+        fitMode === 'cover'
+          ? 'cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]'
+          : ''
+      }`}
+    >
+      {fitMode === 'contain' ? (
+        <>
+          <img
+            src={src}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-[0.42] pointer-events-none"
+          />
+          <img
+            src={src}
+            alt={alt}
+            draggable={false}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                onNaturalDimensions?.(img.naturalWidth, img.naturalHeight);
+              }
+            }}
+            className="relative z-[1] w-full h-full object-contain pointer-events-none"
+          />
+        </>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          onLoad={(e) => {
+            const img = e.currentTarget;
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              onNaturalDimensions?.(img.naturalWidth, img.naturalHeight);
+            }
+          }}
+          style={{ objectPosition: `${focalX}% ${focalY}%` }}
+          className="w-full h-full object-cover pointer-events-none"
+        />
+      )}
+
+      {/* Draggable crosshair indicator (Fill / crop mode only) */}
+      {fitMode === 'cover' && (
+        <div
+          aria-hidden="true"
+          style={{ left: `${focalX}%`, top: `${focalY}%` }}
+          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+        >
+          <span className="flex items-center justify-center w-7 h-7 rounded-full border-2 border-white bg-[#C9A227]/75 shadow-[0_0_0_2px_rgba(11,31,74,0.65),0_2px_8px_rgba(0,0,0,0.45)]">
+            <Crosshair className="w-3.5 h-3.5 text-[#0B1F4A]" strokeWidth={2.5} />
+          </span>
+        </div>
+      )}
+
+      {showArrows && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 text-white flex items-center justify-center"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </span>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 text-white flex items-center justify-center"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </span>
+        </>
+      )}
+
+      {(title || caption) && (
+        <div
+          className={
+            faceInBottom30
+              ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pt-6 pb-2.5 text-left'
+              : `pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-center ${
+                  compactCaption ? 'px-4 pt-7 pb-2.5' : 'px-10 pt-12 pb-5'
+                }`
+          }
+        >
+          {title && (
+            <p
+              className={`${
+                compactCaption
+                  ? faceInBottom30
+                    ? 'text-xs'
+                    : 'text-sm'
+                  : faceInBottom30
+                    ? 'text-lg sm:text-xl'
+                    : 'text-2xl sm:text-3xl'
+              } font-bold leading-tight text-white truncate drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] ${
+                previewLang === 'as' ? 'font-assamese' : 'font-display'
+              }`}
+            >
+              {title}
+            </p>
+          )}
+          {caption && (
+            <p
+              className={`${
+                compactCaption ? 'text-[10.5px]' : 'text-xs mt-1'
+              } text-white/90 truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)]`}
+            >
+              {caption}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function HeroSliderManager({
   slides,
@@ -45,6 +268,9 @@ export function HeroSliderManager({
   const [editing, setEditing] = useState<HeroSlide | null>(null);
   const [previewLang, setPreviewLang] = useState<'en' | 'as'>('en');
   const [saving, setSaving] = useState(false);
+  const [detectingId, setDetectingId] = useState<string | null>(null);
+  const [localFocals, setLocalFocals] = useState<Record<string, { x: number; y: number }>>({});
+  const [localDims, setLocalDims] = useState<Record<string, { w: number; h: number }>>({});
 
   const handleMultiUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -53,7 +279,10 @@ export function HeroSliderManager({
       const added: HeroSlide[] = [];
       for (let i = 0; i < files.length; i += 1) {
         const f = files[i];
-        const url = await cmsService.uploadFile(f, { maxWidth: 1600, maxBytes: 300 * 1024 });
+        const [url, detection] = await Promise.all([
+          cmsService.uploadFile(f, { maxWidth: 1600, maxBytes: 300 * 1024 }),
+          detectFacesAndFocalPoint(f),
+        ]);
         added.push({
           id: `slide-${Date.now()}-${i}`,
           image: url,
@@ -66,6 +295,12 @@ export function HeroSliderManager({
           captionAs: '',
           order: slides.length + i,
           active: true,
+          focalX: detection.focalX,
+          focalY: detection.focalY,
+          fitMode: 'cover',
+          faceBounds: detection.faceBounds,
+          imageWidth: detection.imageWidth || undefined,
+          imageHeight: detection.imageHeight || undefined,
           status: 'published',
           scheduledAt: null,
         });
@@ -80,6 +315,55 @@ export function HeroSliderManager({
       onFeedback(err instanceof Error ? err.message : 'Slide upload failed.', true);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const patchSlideAndSave = async (
+    slideId: string,
+    patch: Partial<HeroSlide>,
+    actionLabel: string
+  ) => {
+    const target = slides.find((s) => s.id === slideId);
+    if (!target) return;
+    const next = slides.map((s) => (s.id === slideId ? { ...s, ...patch } : s));
+    await onSaveSection(
+      'heroSlides',
+      next,
+      actionLabel,
+      target.title || target.titleEn || target.id
+    );
+  };
+
+  const resetSlideToAuto = async (slide: HeroSlide, isEditForm = false) => {
+    const src = slide.imageUrl || slide.image;
+    if (!src) return;
+    setDetectingId(slide.id);
+    try {
+      const det = await detectFacesAndFocalPoint(src);
+      const patch: Partial<HeroSlide> = {
+        focalX: det.focalX,
+        focalY: det.focalY,
+        faceBounds: det.faceBounds,
+        imageWidth: det.imageWidth || slide.imageWidth,
+        imageHeight: det.imageHeight || slide.imageHeight,
+      };
+      if (isEditForm) {
+        setEditing((curr) => (curr && curr.id === slide.id ? { ...curr, ...patch } : curr));
+      } else {
+        setLocalFocals((prev) => {
+          const copy = { ...prev };
+          delete copy[slide.id];
+          return copy;
+        });
+        await patchSlideAndSave(slide.id, patch, 'AUTO_FOCUS_HERO_SLIDE');
+      }
+      onFeedback(
+        det.faceBounds && det.faceBounds.count > 0
+          ? `Auto-focus framed ${det.faceBounds.count} detected face(s).`
+          : 'No faces detected — reset to top-biased default (50%, 18%).'
+      );
+    } finally {
+      setDetectingId(null);
     }
   };
 
@@ -274,76 +558,129 @@ export function HeroSliderManager({
             }
           />
 
-          {/* Live Slide Preview */}
-          <div className="rounded-xl border border-slate-200 bg-[#F4F7FB] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                Live Slide Preview
-              </span>
-              <div className="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 text-[11px] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setPreviewLang('en')}
-                  className={`px-2.5 py-1 rounded-md ${
-                    previewLang === 'en' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewLang('as')}
-                  className={`px-2.5 py-1 rounded-md font-assamese ${
-                    previewLang === 'as' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
-                  }`}
-                >
-                  অসমীয়া
-                </button>
-              </div>
-            </div>
-
-            <div className="relative h-[260px] sm:h-[320px] rounded-2xl overflow-hidden border border-[#0B1F4A]/15 bg-[#0B1F4A]">
-              <img
-                src={editing.imageUrl || editing.image}
-                alt={previewTitle || previewCaption || 'Slide preview'}
-                className="w-full h-full object-cover"
-              />
-              {slides.length > 1 && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white flex items-center justify-center"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 text-white flex items-center justify-center"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </span>
-                </>
-              )}
-              {(previewTitle || previewCaption) && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-12 pt-14 pb-6 text-center">
-                  {previewTitle && (
-                    <h4
-                      className={`text-2xl sm:text-3xl lg:text-[42px] font-bold leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
-                        previewLang === 'as' ? 'font-assamese' : 'font-display'
-                      }`}
-                    >
-                      {previewTitle}
-                    </h4>
-                  )}
-                  {previewCaption && (
-                    <p className="mt-1.5 text-xs sm:text-sm text-white/95 truncate max-w-2xl mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)]">
-                      {previewCaption}
+          {/* Live Slide Preview with Draggable Crosshair & Fit Mode */}
+          {(() => {
+            const editFocalX =
+              typeof editing.focalX === 'number' ? editing.focalX : DEFAULT_FOCAL_X;
+            const editFocalY =
+              typeof editing.focalY === 'number' ? editing.focalY : DEFAULT_FOCAL_Y;
+            const editFitMode: HeroSlideFitMode =
+              editing.fitMode === 'contain' ? 'contain' : 'cover';
+            const dims = localDims[editing.id];
+            const framing = computeHeroSlideFraming({
+              naturalWidth: editing.imageWidth || dims?.w,
+              naturalHeight: editing.imageHeight || dims?.h,
+              containerAspect: DEFAULT_SLIDER_ASPECT,
+              focalX: editFocalX,
+              focalY: editFocalY,
+              fitMode: editFitMode,
+              faceBounds: editing.faceBounds || null,
+              autoShift: false,
+            });
+            return (
+              <div className="rounded-xl border border-slate-200 bg-[#F4F7FB] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Live Slider Preview &amp; Focus Point
+                    </span>
+                    <p className="text-[11px] text-slate-500">
+                      {editFitMode === 'cover'
+                        ? `Drag the crosshair to move the crop focus (${Math.round(editFocalX)}%, ${Math.round(editFocalY)}%).`
+                        : 'Fit mode shows the full photo over a blurred background.'}
                     </p>
-                  )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ ...editing, fitMode: 'cover' })}
+                        className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 ${
+                          editFitMode === 'cover'
+                            ? 'bg-[#0B1F4A] text-white'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        Fill (crop)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ ...editing, fitMode: 'contain' })}
+                        className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 ${
+                          editFitMode === 'contain'
+                            ? 'bg-[#0B1F4A] text-white'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        <Minimize2 className="w-3 h-3" />
+                        Fit (full photo)
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={detectingId === editing.id}
+                      onClick={() => resetSlideToAuto(editing, true)}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#0B1F4A] inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      {detectingId === editing.id ? 'Detecting...' : 'Reset to auto'}
+                    </button>
+                    <div className="inline-flex rounded-lg bg-white p-0.5 border border-slate-200 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewLang('en')}
+                        className={`px-2 py-1 rounded-md ${
+                          previewLang === 'en' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        EN
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewLang('as')}
+                        className={`px-2 py-1 rounded-md font-assamese ${
+                          previewLang === 'as' ? 'bg-[#0B1F4A] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        অসমীয়া
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
+
+                <FocalPointSliderPreview
+                  src={editing.imageUrl || editing.image}
+                  alt={previewTitle || previewCaption || 'Slide preview'}
+                  focalX={editFocalX}
+                  focalY={editFocalY}
+                  fitMode={editFitMode}
+                  title={previewTitle}
+                  caption={previewCaption}
+                  previewLang={previewLang}
+                  faceInBottom30={framing.faceInBottom30}
+                  showArrows={slides.length > 1}
+                  onChangeFocal={(x, y) =>
+                    setEditing((curr) => (curr ? { ...curr, focalX: x, focalY: y } : curr))
+                  }
+                  onNaturalDimensions={(w, h) =>
+                    setLocalDims((prev) =>
+                      prev[editing.id]?.w === w && prev[editing.id]?.h === h
+                        ? prev
+                        : { ...prev, [editing.id]: { w, h } }
+                    )
+                  }
+                />
+
+                {editFitMode === 'cover' && framing.rawFaceCut && (
+                  <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-300 px-3 py-2 text-xs font-medium text-amber-900">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>A face may be cut. Switch to Fit mode or move the focus point.</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="flex justify-end gap-2">
             <button
@@ -375,93 +712,203 @@ export function HeroSliderManager({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {slides.map((s, idx) => (
-            <div key={s.id} className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden shadow-xs">
-              <div className="aspect-[16/9] bg-[#0B1F4A] relative">
-                <img
-                  src={s.imageUrl || s.image}
-                  alt={s.title || s.titleEn || s.captionEn || 'Hero slide'}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleActive(s)}
-                  className={`absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition-colors ${
-                    s.active ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-800 text-white'
-                  }`}
-                >
-                  {s.active ? 'On' : 'Off'}
-                </button>
-                {(s.title || s.titleEn || s.captionEn || s.caption) && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pt-8 pb-3 text-center">
-                    {(s.title || s.titleEn) && (
-                      <p className="font-display text-sm font-bold text-white truncate">
-                        {s.title || s.titleEn}
-                      </p>
-                    )}
-                    {(s.captionEn || s.caption) && (
-                      <p className="text-[11px] text-white/90 truncate">
-                        {s.captionEn || s.caption}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="p-4 flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#0B1F4A] truncate">
-                  {s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`}
-                </p>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    disabled={idx === 0}
-                    onClick={() => moveOrder(idx, -1)}
-                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
-                    title="Move earlier"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === slides.length - 1}
-                    onClick={() => moveOrder(idx, 1)}
-                    className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
-                    title="Move later"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(s)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requestConfirm({
-                        title: 'Move Slide to Trash',
-                        message: 'Move this hero slide photo to 30-day Trash?',
-                        confirmLabel: 'Move to Trash',
-                        destructive: true,
-                        onConfirm: () =>
-                          onMoveToTrash(
-                            'heroSlides',
-                            s.id,
-                            s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`
-                          ),
-                      })
+          {slides.map((s, idx) => {
+            const live = localFocals[s.id];
+            const fx =
+              live?.x ?? (typeof s.focalX === 'number' ? s.focalX : DEFAULT_FOCAL_X);
+            const fy =
+              live?.y ?? (typeof s.focalY === 'number' ? s.focalY : DEFAULT_FOCAL_Y);
+            const fitMode: HeroSlideFitMode = s.fitMode === 'contain' ? 'contain' : 'cover';
+            const dims = localDims[s.id];
+            const framing = computeHeroSlideFraming({
+              naturalWidth: s.imageWidth || dims?.w,
+              naturalHeight: s.imageHeight || dims?.h,
+              containerAspect: DEFAULT_SLIDER_ASPECT,
+              focalX: fx,
+              focalY: fy,
+              fitMode,
+              faceBounds: s.faceBounds || null,
+              autoShift: false,
+            });
+            return (
+              <div
+                key={s.id}
+                className="rounded-2xl bg-white border border-[#0B1F4A]/10 overflow-hidden shadow-xs flex flex-col"
+              >
+                <div className="p-2.5 pb-0 relative">
+                  <FocalPointSliderPreview
+                    src={s.imageUrl || s.image}
+                    alt={s.title || s.titleEn || s.captionEn || 'Hero slide'}
+                    focalX={fx}
+                    focalY={fy}
+                    fitMode={fitMode}
+                    title={s.title || s.titleEn}
+                    caption={s.captionEn || s.caption}
+                    faceInBottom30={framing.faceInBottom30}
+                    compactCaption
+                    onChangeFocal={(x, y) =>
+                      setLocalFocals((prev) => ({ ...prev, [s.id]: { x, y } }))
                     }
-                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
-                    title="Move to Trash"
+                    onCommitFocal={(x, y) => {
+                      void patchSlideAndSave(
+                        s.id,
+                        { focalX: x, focalY: y },
+                        'UPDATE_HERO_SLIDE_FOCUS'
+                      ).then(() => {
+                        setLocalFocals((prev) => {
+                          const copy = { ...prev };
+                          delete copy[s.id];
+                          return copy;
+                        });
+                      });
+                    }}
+                    onNaturalDimensions={(w, h) =>
+                      setLocalDims((prev) =>
+                        prev[s.id]?.w === w && prev[s.id]?.h === h
+                          ? prev
+                          : { ...prev, [s.id]: { w, h } }
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleActive(s)}
+                    className={`absolute top-5 left-5 z-30 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition-colors shadow-xs ${
+                      s.active
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-slate-700 hover:bg-slate-800 text-white'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {s.active ? 'On' : 'Off'}
                   </button>
                 </div>
+
+                {/* Per-slide framing controls & warning */}
+                <div className="px-3.5 pt-2.5 pb-2 space-y-2 border-b border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          fitMode !== 'cover' &&
+                          patchSlideAndSave(s.id, { fitMode: 'cover' }, 'UPDATE_HERO_SLIDE_FIT')
+                        }
+                        className={`px-2 py-1 rounded-md inline-flex items-center gap-1 transition-colors ${
+                          fitMode === 'cover'
+                            ? 'bg-[#0B1F4A] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#0B1F4A]'
+                        }`}
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        Fill (crop)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          fitMode !== 'contain' &&
+                          patchSlideAndSave(s.id, { fitMode: 'contain' }, 'UPDATE_HERO_SLIDE_FIT')
+                        }
+                        className={`px-2 py-1 rounded-md inline-flex items-center gap-1 transition-colors ${
+                          fitMode === 'contain'
+                            ? 'bg-[#0B1F4A] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#0B1F4A]'
+                        }`}
+                      >
+                        <Minimize2 className="w-3 h-3" />
+                        Fit (full)
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {fitMode === 'cover' && (
+                        <span className="text-[10.5px] font-mono text-slate-500">
+                          {Math.round(fx)}%, {Math.round(fy)}%
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        disabled={detectingId === s.id}
+                        onClick={() => resetSlideToAuto(s, false)}
+                        className="px-2 py-1 rounded-lg border border-slate-200 hover:border-[#C9A227] text-[11px] font-semibold text-[#0B1F4A] inline-flex items-center gap-1 disabled:opacity-50"
+                        title="Re-detect faces and reset focus point"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        {detectingId === s.id ? 'Detecting...' : 'Reset to auto'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {fitMode === 'cover' && framing.rawFaceCut && (
+                    <div className="flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>A face may be cut. Switch to Fit mode or move the focus point.</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-3.5 py-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#0B1F4A] truncate">
+                      {s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`}
+                    </p>
+                    <p className="text-[10.5px] text-slate-500">
+                      {s.faceBounds && s.faceBounds.count > 0
+                        ? `${s.faceBounds.count} face${s.faceBounds.count > 1 ? 's' : ''} detected • Drag crosshair to adjust`
+                        : 'Top-biased crop • Drag crosshair to adjust'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveOrder(idx, -1)}
+                      className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                      title="Move earlier"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === slides.length - 1}
+                      onClick={() => moveOrder(idx, 1)}
+                      className="p-1.5 rounded-lg border border-slate-200 disabled:opacity-40"
+                      title="Move later"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(s)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestConfirm({
+                          title: 'Move Slide to Trash',
+                          message: 'Move this hero slide photo to 30-day Trash?',
+                          confirmLabel: 'Move to Trash',
+                          destructive: true,
+                          onConfirm: () =>
+                            onMoveToTrash(
+                              'heroSlides',
+                              s.id,
+                              s.title || s.titleEn || s.captionEn || `Slide #${idx + 1}`
+                            ),
+                        })
+                      }
+                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                      title="Move to Trash"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

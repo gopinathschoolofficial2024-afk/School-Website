@@ -1381,6 +1381,17 @@ async function startServer() {
         res.status(400).json({ error: 'Invalid hero slide image URL protocol.' });
         return;
       }
+      if (slide && typeof slide === 'object') {
+        if (typeof slide.focalX === 'number' && Number.isFinite(slide.focalX)) {
+          slide.focalX = Math.max(0, Math.min(100, Math.round(slide.focalX * 10) / 10));
+        }
+        if (typeof slide.focalY === 'number' && Number.isFinite(slide.focalY)) {
+          slide.focalY = Math.max(0, Math.min(100, Math.round(slide.focalY * 10) / 10));
+        }
+        if (slide.fitMode !== undefined) {
+          slide.fitMode = slide.fitMode === 'contain' ? 'contain' : 'cover';
+        }
+      }
     }
 
     const videoLists = [

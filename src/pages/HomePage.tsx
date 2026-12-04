@@ -49,6 +49,12 @@ import type {
   VideoCardItem,
 } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
+import {
+  computeHeroSlideFraming,
+  DEFAULT_FOCAL_X,
+  DEFAULT_FOCAL_Y,
+  DEFAULT_SLIDER_ASPECT,
+} from '../utils/heroCrop';
 
 type SectionAccent = 'navy' | 'gold' | 'teal' | 'indigo' | 'orange' | 'rose';
 
@@ -206,8 +212,27 @@ export function HomePage() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isTouchPaused, setIsTouchPaused] = useState(false);
+  const sliderBoxRef = useRef<HTMLDivElement | null>(null);
+  const [sliderAspect, setSliderAspect] = useState(DEFAULT_SLIDER_ASPECT);
+  const [slideDims, setSlideDims] = useState<Record<string, { w: number; h: number }>>({});
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const touchResumeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = sliderBoxRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSliderAspect(rect.width / rect.height);
+      }
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // News & Events carousel + modal
   const [eventOffset, setEventOffset] = useState(0);
@@ -257,10 +282,45 @@ export function HomePage() {
           lang === 'as'
             ? (slide.captionAs || slide.captionEn || slide.caption || '').trim()
             : (slide.captionEn || slide.caption || '').trim(),
+        focalX:
+          typeof slide.focalX === 'number' && Number.isFinite(slide.focalX)
+            ? slide.focalX
+            : DEFAULT_FOCAL_X,
+        focalY:
+          typeof slide.focalY === 'number' && Number.isFinite(slide.focalY)
+            ? slide.focalY
+            : DEFAULT_FOCAL_Y,
+        fitMode: slide.fitMode === 'contain' ? ('contain' as const) : ('cover' as const),
+        faceBounds: slide.faceBounds || null,
+        imageWidth: slide.imageWidth,
+        imageHeight: slide.imageHeight,
       }));
   }, [siteContent?.heroSlides, lang]);
 
   const safeSlideIdx = slides.length > 0 ? slideIdx % slides.length : 0;
+  const activeSlide = slides.length > 0 ? slides[safeSlideIdx] : null;
+  const activeSlideDims = activeSlide ? slideDims[activeSlide.id] : undefined;
+  const activeSlideFraming = useMemo(() => {
+    if (!activeSlide) {
+      return {
+        posX: DEFAULT_FOCAL_X,
+        posY: DEFAULT_FOCAL_Y,
+        rawFaceCut: false,
+        faceStillCut: false,
+        faceInBottom30: false,
+      };
+    }
+    return computeHeroSlideFraming({
+      naturalWidth: activeSlide.imageWidth || activeSlideDims?.w,
+      naturalHeight: activeSlide.imageHeight || activeSlideDims?.h,
+      containerAspect: sliderAspect,
+      focalX: activeSlide.focalX,
+      focalY: activeSlide.focalY,
+      fitMode: activeSlide.fitMode,
+      faceBounds: activeSlide.faceBounds,
+      autoShift: true,
+    });
+  }, [activeSlide, activeSlideDims, sliderAspect]);
 
   useEffect(() => {
     if (slideIdx >= slides.length && slides.length > 0) {
@@ -475,7 +535,7 @@ export function HomePage() {
       <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-4 pb-[14px]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[290px_minmax(0,1fr)_310px] gap-[12px] items-stretch">
           {/* Left Card: QUICK LINKS */}
-          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-[464px]">
+          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:min-h-[480px] lg:h-[520px]">
             <button
               type="button"
               onClick={() => setMobileSchoolOpen((o) => !o)}
@@ -507,7 +567,8 @@ export function HomePage() {
           {/* Centre: Rounded Full-Bleed Photo Slider ONLY */}
           <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2">
             <div
-              className="relative h-[280px] sm:h-[360px] lg:h-[464px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+              ref={sliderBoxRef}
+              className="relative aspect-[4/3] sm:aspect-auto sm:h-[380px] lg:min-h-[480px] lg:h-[520px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
@@ -554,29 +615,83 @@ export function HomePage() {
                 }
               }}
             >
-              {slides.length > 0 ? (
+              {activeSlide ? (
                 <>
                   <AnimatePresence initial={false} mode="sync">
                     <motion.div
-                      key={slides[safeSlideIdx].id}
+                      key={activeSlide.id}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.75, ease: 'easeInOut' }}
-                      className="absolute inset-0"
+                      className="absolute inset-0 overflow-hidden bg-[#0B1F4A]"
                     >
-                      <img
-                        src={slides[safeSlideIdx].src}
-                        alt={
-                          slides[safeSlideIdx].title ||
-                          slides[safeSlideIdx].caption ||
-                          schoolName
-                        }
-                        referrerPolicy="no-referrer"
-                        loading="eager"
-                        decoding="async"
-                        className="w-full h-full object-cover select-none"
-                      />
+                      {activeSlide.fitMode === 'contain' ? (
+                        <>
+                          <img
+                            src={activeSlide.src}
+                            alt=""
+                            aria-hidden="true"
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-[0.42] select-none pointer-events-none"
+                          />
+                          <img
+                            src={activeSlide.src}
+                            alt={activeSlide.title || activeSlide.caption || schoolName}
+                            referrerPolicy="no-referrer"
+                            loading="eager"
+                            decoding="async"
+                            onLoad={(e) => {
+                              const img = e.currentTarget;
+                              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                                setSlideDims((prev) =>
+                                  prev[activeSlide.id]?.w === img.naturalWidth &&
+                                  prev[activeSlide.id]?.h === img.naturalHeight
+                                    ? prev
+                                    : {
+                                        ...prev,
+                                        [activeSlide.id]: {
+                                          w: img.naturalWidth,
+                                          h: img.naturalHeight,
+                                        },
+                                      }
+                                );
+                              }
+                            }}
+                            className="relative z-[1] w-full h-full object-contain select-none"
+                          />
+                        </>
+                      ) : (
+                        <img
+                          src={activeSlide.src}
+                          alt={activeSlide.title || activeSlide.caption || schoolName}
+                          referrerPolicy="no-referrer"
+                          loading="eager"
+                          decoding="async"
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                              setSlideDims((prev) =>
+                                prev[activeSlide.id]?.w === img.naturalWidth &&
+                                prev[activeSlide.id]?.h === img.naturalHeight
+                                  ? prev
+                                  : {
+                                      ...prev,
+                                      [activeSlide.id]: {
+                                        w: img.naturalWidth,
+                                        h: img.naturalHeight,
+                                      },
+                                    }
+                              );
+                            }
+                          }}
+                          style={{
+                            objectPosition: `${activeSlideFraming.posX}% ${activeSlideFraming.posY}%`,
+                            transformOrigin: `${activeSlideFraming.posX}% ${activeSlideFraming.posY}%`,
+                          }}
+                          className="w-full h-full object-cover select-none hero-ken-burns"
+                        />
+                      )}
                     </motion.div>
                   </AnimatePresence>
 
@@ -597,21 +712,37 @@ export function HomePage() {
                       );
                     })}
 
-                  {/* Centred bottom caption overlay only when title or caption exists */}
-                  {(slides[safeSlideIdx].title || slides[safeSlideIdx].caption) && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-12 sm:px-14 pt-16 pb-6 sm:pb-7 text-center">
-                      {slides[safeSlideIdx].title && (
+                  {/* Caption overlay: shifts to compact bottom-left corner when a face is in the bottom 30% */}
+                  {(activeSlide.title || activeSlide.caption) && (
+                    <div
+                      className={
+                        activeSlideFraming.faceInBottom30
+                          ? 'pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-5 sm:px-14 pt-8 pb-3.5 sm:pb-4 text-left'
+                          : 'pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-12 sm:px-14 pt-16 pb-6 sm:pb-7 text-center'
+                      }
+                    >
+                      {activeSlide.title && (
                         <h2
-                          className={`text-2xl sm:text-3xl lg:text-[42px] font-bold leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
+                          className={`${
+                            activeSlideFraming.faceInBottom30
+                              ? 'text-lg sm:text-xl lg:text-2xl max-w-md'
+                              : 'text-2xl sm:text-3xl lg:text-[42px]'
+                          } font-bold leading-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] ${
                             lang === 'as' ? 'font-assamese' : 'font-display'
                           }`}
                         >
-                          {slides[safeSlideIdx].title}
+                          {activeSlide.title}
                         </h2>
                       )}
-                      {slides[safeSlideIdx].caption && (
-                        <p className="mt-1.5 text-xs sm:text-sm text-white/95 truncate max-w-2xl mx-auto drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)]">
-                          {slides[safeSlideIdx].caption}
+                      {activeSlide.caption && (
+                        <p
+                          className={`${
+                            activeSlideFraming.faceInBottom30
+                              ? 'mt-0.5 text-[11px] sm:text-xs max-w-md'
+                              : 'mt-1.5 text-xs sm:text-sm max-w-2xl mx-auto'
+                          } text-white/95 truncate drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)]`}
+                        >
+                          {activeSlide.caption}
                         </p>
                       )}
                     </div>
@@ -651,7 +782,7 @@ export function HomePage() {
           </div>
 
           {/* Right Column: Two Separate Stacked Portal Cards (Student Portal + School Portal) */}
-          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:h-[464px]">
+          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:min-h-[480px] lg:h-[520px]">
             {/* CARD 1 (Top): STUDENT PORTAL */}
             <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
               <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3.5 py-2.5 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">

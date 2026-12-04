@@ -618,6 +618,21 @@
   transform: translateX(4px);
 }
 
+/* Gentle max-3% Ken Burns zoom anchored at each slide's focal point */
+@keyframes hero-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+
+.hero-ken-burns {
+  animation: hero-ken-burns 5.4s ease-out forwards;
+  will-change: transform;
+}
+
 @keyframes header-logo-float {
   0%, 100% {
     transform: translateY(0);
@@ -1106,7 +1121,8 @@
   .service-portal-icon,
   .service-portal-card:hover .service-portal-icon,
   .service-portal-arrow,
-  .service-portal-card:hover .service-portal-arrow {
+  .service-portal-card:hover .service-portal-arrow,
+  .hero-ken-burns {
     transform: none !important;
     animation: none !important;
     transition: none !important;

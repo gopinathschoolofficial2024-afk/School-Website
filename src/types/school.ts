@@ -141,6 +141,16 @@ export interface FacultyMember {
   photoUrl?: string | null;
 }
 
+export type HeroSlideFitMode = 'cover' | 'contain';
+
+export interface HeroFaceBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  count: number;
+}
+
 export interface HeroSlide {
   id: string;
   image: string;
@@ -153,6 +163,12 @@ export interface HeroSlide {
   captionAs?: string;
   order: number;
   active: boolean;
+  focalX?: number;
+  focalY?: number;
+  fitMode?: HeroSlideFitMode;
+  faceBounds?: HeroFaceBounds | null;
+  imageWidth?: number;
+  imageHeight?: number;
   status?: CmsPublishStatus;
   scheduledAt?: string | null;
 }
