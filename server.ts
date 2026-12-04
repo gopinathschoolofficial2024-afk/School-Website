@@ -379,7 +379,13 @@ function isSafeMediaUrl(val: unknown): boolean {
   if (val === null || val === '') return true;
   if (typeof val !== 'string') return false;
   const trimmed = val.trim();
-  if (trimmed === SCHOOL_LOGO_PATH || trimmed.startsWith('/api/uploads/') || trimmed.startsWith('/assets/')) {
+  if (
+    trimmed === SCHOOL_LOGO_PATH ||
+    trimmed === '/udise-logo.png' ||
+    trimmed === '/asseb-logo.png' ||
+    trimmed.startsWith('/api/uploads/') ||
+    trimmed.startsWith('/assets/')
+  ) {
     return true;
   }
   return isSafeHttpUrl(trimmed);

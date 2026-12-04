@@ -311,6 +311,8 @@ export interface SiteContent {
     shortNameAs: string;
     locationEn: string;
     locationAs: string;
+    taglineEn?: string;
+    taglineAs?: string;
     session: string;
     affiliationNoteEn: string;
     affiliationNoteAs: string;
@@ -320,6 +322,8 @@ export interface SiteContent {
     badgeLabel?: string;
     designedBy?: string;
     logoUrl: string | null;
+    udiseLogoUrl?: string | null;
+    assebLogoUrl?: string | null;
   };
   hero: {
     headlineEn: string;

@@ -131,7 +131,8 @@ function RouterView() {
   }
 
   const isPortalAuthed = Boolean(portalToken && portalUser);
-  const isPortalRoute = route === '/portal' || route === '/portal/register';
+  const isPortalRoute =
+    route === '/portal' || route === '/portal/register' || route === '/student-login';
   const isStaffDashboardRoute = route === '/staff-portal' || route === '/admin-lite';
 
   if (isPortalRoute && isPortalAuthed) {
@@ -194,9 +195,12 @@ function RouterView() {
       case '/refund-policy':
         return <LegalPage mode="refund" />;
       case '/portal':
+      case '/student-login':
         return <PortalAuthPage initialMode="login" />;
       case '/portal/register':
         return <PortalAuthPage initialMode="register" />;
+      case '/teacher-login':
+        return <ComingSoonPage featureSlug="teacher-login" />;
       case '/staff-login':
       case '/staff-portal':
       case '/admin-lite':

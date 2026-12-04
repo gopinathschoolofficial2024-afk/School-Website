@@ -1,18 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp,
+  BadgeCheck,
   ChevronDown,
   Clock,
   Download,
   ExternalLink,
   Facebook,
-  Hash,
-  Headphones,
   Mail,
   MapPin,
   Menu,
   Phone,
-  ShieldCheck,
   Smartphone,
   X,
   Youtube,
@@ -197,36 +195,15 @@ export function Header() {
     siteContent?.school.schoolCode?.trim() ||
     t.toBeUpdated;
 
-  const helplineTitle =
+  const taglineText =
     lang === 'as'
-      ? siteContent?.contact.helplineTitleAs?.trim() ||
-        siteContent?.contact.helplineTitleEn?.trim() ||
-        'বিদ্যালয় হেল্পলাইন'
-      : siteContent?.contact.helplineTitleEn?.trim() || 'SCHOOL HELPLINE';
+      ? siteContent?.school.taglineAs?.trim() ||
+        'চৰকাৰ অনুমোদিত বেচৰকাৰী উচ্চতৰ মাধ্যমিক বিদ্যালয়'
+      : siteContent?.school.taglineEn?.trim() ||
+        'Govt. Recognized Private Senior Secondary School';
 
-  const helplineEmail = (
-    siteContent?.contact.helplineEmail ||
-    siteContent?.contact.email ||
-    ''
-  ).trim();
-
-  const helplinePhones = useMemo(() => {
-    const arr = siteContent?.contact.helplinePhones;
-    if (Array.isArray(arr) && arr.length > 0) {
-      return arr.map((p) => p.trim()).filter(Boolean);
-    }
-    const rawPhone = (siteContent?.contact.phone || '').trim();
-    if (!rawPhone) return [];
-    return rawPhone
-      .split(/[,|/]+/)
-      .map((p) => p.trim())
-      .filter(Boolean);
-  }, [siteContent?.contact.helplinePhones, siteContent?.contact.phone]);
-
-  const helplineNote =
-    lang === 'as'
-      ? (siteContent?.contact.helplineNoteAs || siteContent?.contact.helplineNoteEn || '').trim()
-      : (siteContent?.contact.helplineNoteEn || '').trim();
+  const udiseLogoUrl = siteContent?.school.udiseLogoUrl?.trim() || '/udise-logo.png';
+  const assebLogoUrl = siteContent?.school.assebLogoUrl?.trim() || '/asseb-logo.png';
 
   const handleNav = useCallback(
     (path: string, openInNewTab?: boolean) => {
@@ -301,7 +278,9 @@ export function Header() {
       }
 
       if (item.id === 'nav-admission' && route.startsWith('/admission/')) return true;
-      if (item.id === 'nav-student' && route.startsWith('/portal')) return true;
+      if (item.id === 'nav-student' && (route.startsWith('/portal') || route === '/student-login')) {
+        return true;
+      }
 
       return (item.children || []).some((ch) => {
         if (isExternalUrl(ch.path)) return false;
@@ -426,8 +405,8 @@ export function Header() {
           aria-hidden="true"
         />
 
-        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-2.5 sm:py-2.5 lg:py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
-          {/* Left: Glassy Logo Platform + School Name (EN + AS) + Location + Raised 3D Chips */}
+        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[12px] md:pt-[10px] md:pb-[8px] flex flex-col md:flex-row md:items-center justify-between gap-[12px] md:gap-4">
+          {/* Left: Glassy Logo Platform + School Name (EN + AS) + Full Address + Tagline Badge */}
           <div className="flex items-center gap-[14px] sm:gap-[18px] lg:gap-[24px] min-w-0">
             <div className="relative shrink-0">
               <div
@@ -440,10 +419,10 @@ export function Header() {
                   e.preventDefault();
                   handleNav('/');
                 }}
-                className="relative block header-logo-float header-3d-shell rounded-[22px]"
+                className="relative block header-logo-float header-3d-shell rounded-[20px]"
                 aria-label={schoolNameEn}
               >
-                <span className="header-3d-inner header-logo-sweep relative flex items-center justify-center rounded-[20.5px] p-1.5 sm:p-2 overflow-hidden">
+                <span className="header-3d-inner header-logo-sweep relative flex items-center justify-center rounded-[18.5px] p-[5px] overflow-hidden">
                   <SchoolCrest
                     logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
                     schoolName={SCHOOL_LOGO_ALT}
@@ -454,176 +433,105 @@ export function Header() {
             </div>
 
             <div className="min-w-0 flex-1 pl-0.5">
-              <a
-                href="/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('/');
-                }}
-                className="block group"
-              >
-                <p className="header-enter-1 font-display text-[20.32px] font-bold leading-[30.384px] lg:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
-                  {schoolNameEn}
-                </p>
-                <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[16.86999px] font-semibold mt-[5px] py-0.5 leading-[26.805px] bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
-                  {schoolNameAs}
-                </p>
-                <div className="header-enter-3 mt-1 flex items-center gap-2">
-                  <span className="header-gold-rule-grow h-[2px] w-10 sm:w-12 rounded-full bg-gradient-to-r from-[#C9A227] via-[#E2BE4B] to-[#C9A227] inline-block shrink-0" />
-                  <MapPin
-                    className="w-3.5 h-3.5 text-[#B08A17] header-pin-pulse shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[12.5px] text-center sm:text-left leading-tight font-medium text-slate-700 lg:whitespace-nowrap">
-                    {locationText}
-                  </span>
-                </div>
-              </a>
-
-              {/* Two Separate Raised 3D Affiliation & UDISE Chips (desktop/tablet inline) */}
-              <div className="mt-1.5 hidden sm:flex flex-wrap items-stretch gap-2.5">
-                <div className="header-3d-shell rounded-[12px] shrink-0">
-                  <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#EEF2FF] to-[#FEF9E7] border border-[#0B1F4A]/15 text-[#0B1F4A] flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0B1F4A]" />
+              <div className="flex flex-col w-full sm:w-fit max-w-full">
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav('/');
+                  }}
+                  className="block group"
+                >
+                  <p className="header-enter-1 font-display text-[20.32px] font-bold leading-[1.25] mb-0 lg:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
+                    {schoolNameEn}
+                  </p>
+                  <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[16.86999px] font-semibold mt-[8px] pt-[2px] leading-[1.6] overflow-visible lg:whitespace-nowrap bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
+                    {schoolNameAs}
+                  </p>
+                  <div className="header-enter-3 mt-[4px] flex items-center gap-2">
+                    <span className="header-gold-rule-grow h-[2px] w-10 sm:w-12 rounded-full bg-gradient-to-r from-[#C9A227] via-[#E2BE4B] to-[#C9A227] inline-block shrink-0" />
+                    <MapPin
+                      className="w-3.5 h-3.5 text-[#B08A17] header-pin-pulse shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[12.5px] text-left leading-[1.2] font-medium text-slate-700 lg:whitespace-nowrap">
+                      {locationText}
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
-                        {t.homeLayout.affiliationLabel}
-                      </p>
-                      <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
-                        {affiliationText}
-                      </p>
-                    </div>
                   </div>
-                </div>
+                </a>
 
-                <div className="header-3d-shell rounded-[12px] shrink-0">
-                  <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#FEF9E7] to-[#EEF2FF] border border-[#C9A227]/35 text-[#9A7A16] flex items-center justify-center shrink-0">
-                      <Hash className="w-3.5 h-3.5 text-[#9A7A16]" />
+                {taglineText && (
+                  <div className="mt-[5px] w-full">
+                    <span className="header-tagline-pill w-full flex items-center gap-2 px-[14px] py-[4px] text-[12.5px] sm:text-[13px] font-semibold tracking-[0.3px] leading-[1.2] text-[#0B1F4A]">
+                      <BadgeCheck
+                        className="w-4 h-4 text-[#B48712] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={`flex-1 text-center lg:whitespace-nowrap ${
+                          lang === 'as' ? "font-['Noto_Sans_Assamese',sans-serif]" : ''
+                        }`}
+                      >
+                        {taglineText}
+                      </span>
+                      <span className="hidden sm:block w-4 shrink-0" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0">
-                      <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
-                        {t.homeLayout.schoolCodeLabel}
-                      </p>
-                      <p className="font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
-                        {codeText}
-                      </p>
-                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Mobile-only Raised 3D Affiliation & UDISE Chips */}
-          <div className="sm:hidden flex items-stretch gap-2.5 overflow-x-auto pb-0.5">
-            <div className="header-3d-shell rounded-[12px] shrink-0">
-              <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#EEF2FF] to-[#FEF9E7] border border-[#0B1F4A]/15 text-[#0B1F4A] flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0B1F4A]" />
-                </span>
-                <div>
-                  <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
-                    {t.homeLayout.affiliationLabel}
-                  </p>
-                  <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
-                    {affiliationText}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="header-3d-shell rounded-[12px] shrink-0">
-              <div className="header-3d-inner rounded-[10.5px] py-[12px] px-[16px] flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#FEF9E7] to-[#EEF2FF] border border-[#C9A227]/35 text-[#9A7A16] flex items-center justify-center shrink-0">
-                  <Hash className="w-3.5 h-3.5 text-[#9A7A16]" />
-                </span>
-                <div>
-                  <p className="text-[10px] text-center font-bold uppercase tracking-wider text-slate-500 leading-none whitespace-nowrap">
+          {/* Right: Two Stacked Official Affiliation Rows (UDISE+ & ASSEB) */}
+          <div className="w-full md:w-fit shrink-0 m-0 p-0 flex flex-col items-stretch justify-center gap-[4px]">
+            {/* Row 1: SCHOOL / UDISE CODE + UDISE+ Logo */}
+            <div className="header-affil-row flex items-center w-full">
+              <div className="header-affil-chip-shell flex-1 min-w-0">
+                <div className="header-affil-chip-inner pl-[20px] pr-[24px] py-[8px] flex flex-col items-center justify-center gap-[2px] text-center">
+                  <p className="m-0 text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-[1.2] whitespace-nowrap">
                     {t.homeLayout.schoolCodeLabel}
                   </p>
-                  <p className="font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] text-center font-semibold text-[#0B1F4A] leading-tight mt-0.5 whitespace-nowrap">
+                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12.5px] md:text-[13px] lg:text-[14px] font-bold text-[#0B1F4A] leading-[1.2] whitespace-nowrap">
                     {codeText}
                   </p>
                 </div>
               </div>
+              <div className="header-affil-badge-float relative z-10 -ml-[10px] shrink-0">
+                <div className="header-affil-badge-shell w-[48px] h-[48px] md:w-[54px] md:h-[54px] lg:w-[58px] lg:h-[58px]">
+                  <div className="header-affil-badge-inner p-[4px] flex items-center justify-center">
+                    <img
+                      src={udiseLogoUrl}
+                      alt="UDISE+ logo"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain select-none"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {/* Right: Transparent Blended School Helpline Panel (matches header gradient & diamonds) */}
-          <div className="w-full sm:w-fit lg:w-auto shrink-0 flex lg:justify-end">
-            <div className="header-helpline-panel w-full sm:w-fit sm:min-w-[368px] sm:max-w-[400px] lg:w-auto lg:min-w-[376px] lg:max-w-[400px]">
-              <div className="relative z-10 p-[16px] flex flex-col gap-[10px]">
-                {/* Row 1: Gold gradient headphone tile with soft pulsing glow + Navy-to-gold title */}
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="header-helpline-icon-glow w-6 h-6 rounded-lg bg-gradient-to-br from-[#F6DC84] via-[#C9A227] to-[#9E7912] text-[#071535] flex items-center justify-center shrink-0">
-                    <Headphones className="relative z-10 w-3.5 h-3.5" />
-                  </span>
-                  <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[15.5px] font-bold uppercase tracking-[0.12em] bg-gradient-to-r from-[#0B1F4A] via-[#1E3A8A] to-[#8F6B0B] bg-clip-text text-transparent leading-none truncate">
-                    {helplineTitle}
+            {/* Row 2: BOARD AFFILIATION + ASSEB Logo */}
+            <div className="header-affil-row flex items-center w-full">
+              <div className="header-affil-chip-shell flex-1 min-w-0">
+                <div className="header-affil-chip-inner pl-[20px] pr-[24px] py-[8px] flex flex-col items-center justify-center gap-[2px] text-center">
+                  <p className="m-0 text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-[1.2] whitespace-nowrap">
+                    {t.homeLayout.affiliationLabel}
+                  </p>
+                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] md:text-[13px] lg:text-[14px] font-bold text-[#0B1F4A] leading-[1.2] whitespace-nowrap">
+                    {affiliationText}
                   </p>
                 </div>
-
-                {/* Row 2: Soft white glass mail tile + navy clickable mailto link */}
-                {helplineEmail ? (
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-md bg-white/70 text-[#0B1F4A] shadow-[0_2px_6px_-2px_rgba(11,31,74,0.12)] flex items-center justify-center shrink-0">
-                      <Mail className="w-3.5 h-3.5" />
-                    </span>
-                    <a
-                      href={`mailto:${helplineEmail}`}
-                      className="font-['Plus_Jakarta_Sans',sans-serif] text-[12px] font-semibold text-[#0B1F4A] hover:text-[#8F6B0B] hover:underline decoration-[#C9A227] decoration-2 underline-offset-2 transition-colors truncate"
-                    >
-                      {helplineEmail}
-                    </a>
+              </div>
+              <div className="header-affil-badge-float-offset relative z-10 -ml-[10px] shrink-0">
+                <div className="header-affil-badge-shell header-affil-badge-shell-offset w-[48px] h-[48px] md:w-[54px] md:h-[54px] lg:w-[58px] lg:h-[58px]">
+                  <div className="header-affil-badge-inner header-affil-badge-inner-offset p-[4px] flex items-center justify-center">
+                    <img
+                      src={assebLogoUrl}
+                      alt="Assam State School Education Board logo"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain select-none"
+                    />
                   </div>
-                ) : null}
-
-                {/* Row 3: Phone numbers — soft white frosted pills (70% white), gold hover, 3 large tap-to-call pills on mobile */}
-                {helplinePhones.length > 0 ? (
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="hidden sm:flex w-6 h-6 rounded-md bg-white/70 text-[#0B1F4A] shadow-[0_2px_6px_-2px_rgba(11,31,74,0.12)] items-center justify-center shrink-0">
-                      <Phone className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 flex-1 min-w-0">
-                      {helplinePhones.map((rawNum, idx) => {
-                        const cleanTel = rawNum.replace(/[^\d+]/g, '');
-                        return (
-                          <a
-                            key={`${rawNum}-${idx}`}
-                            href={`tel:${cleanTel}`}
-                            className="header-navy-phone-pill inline-flex items-center justify-center px-1.5 py-2.5 sm:px-3 sm:py-1 min-h-[44px] sm:min-h-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums whitespace-nowrap text-[12px] sm:text-[11.5px] font-semibold"
-                          >
-                            {rawNum}
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-600 italic">{t.toBeUpdated}</p>
-                )}
-
-                {/* Row 4: Single-line soft amber badge + Navy gradient "Email School Office" button */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-[10px] sm:gap-2">
-                  {helplineNote && (
-                    <span className="header-helpline-time-badge inline-flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap shrink-0">
-                      <Clock className="w-3 h-3 shrink-0" />
-                      <span>{helplineNote}</span>
-                    </span>
-                  )}
-
-                  {helplineEmail && (
-                    <a
-                      href={`mailto:${helplineEmail}`}
-                      className="header-helpline-email-btn w-full sm:w-auto px-3 sm:px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-[12.5px] sm:text-[11px] whitespace-nowrap shrink-0"
-                    >
-                      <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span>{lang === 'as' ? 'ই-মেইল পঠিয়াওক' : 'Email School Office'}</span>
-                    </a>
-                  )}
                 </div>
               </div>
             </div>
@@ -1115,20 +1023,50 @@ export function Footer() {
               </div>
             )}
 
-            {footerPhones.length > 0 && (
-              <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-300">
-                <Phone className="w-3.5 h-3.5 text-[#E6D399] shrink-0" />
-                {footerPhones.map((num, idx) => (
-                  <React.Fragment key={`fp-${num}-${idx}`}>
-                    {idx > 0 && <span className="text-slate-500">|</span>}
+            {(footerPhones.length > 0 || email) && (
+              <div className="pt-3 border-t border-white/10 space-y-2 text-[11px] text-slate-300">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
+                  {lang === 'as'
+                    ? siteContent?.contact.helplineTitleAs || 'বিদ্যালয় হেল্পলাইন'
+                    : siteContent?.contact.helplineTitleEn || 'SCHOOL HELPLINE'}
+                </p>
+                {email && (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-[#E6D399] shrink-0" />
                     <a
-                      href={`tel:${num.replace(/[^\d+]/g, '')}`}
-                      className="tabular-nums hover:text-[#E6D399] hover:underline"
+                      href={`mailto:${email}`}
+                      className="hover:text-[#E6D399] hover:underline truncate"
                     >
-                      {num}
+                      {email}
                     </a>
-                  </React.Fragment>
-                ))}
+                  </div>
+                )}
+                {footerPhones.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Phone className="w-3.5 h-3.5 text-[#E6D399] shrink-0" />
+                    {footerPhones.map((num, idx) => (
+                      <React.Fragment key={`fp-${num}-${idx}`}>
+                        {idx > 0 && <span className="text-slate-500">|</span>}
+                        <a
+                          href={`tel:${num.replace(/[^\d+]/g, '')}`}
+                          className="tabular-nums hover:text-[#E6D399] hover:underline"
+                        >
+                          {num}
+                        </a>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+                {(siteContent?.contact.helplineNoteEn || siteContent?.contact.helplineNoteAs) && (
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-[#F6D77A]">
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>
+                      {lang === 'as'
+                        ? siteContent.contact.helplineNoteAs || siteContent.contact.helplineNoteEn
+                        : siteContent.contact.helplineNoteEn || siteContent.contact.helplineNoteAs}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>

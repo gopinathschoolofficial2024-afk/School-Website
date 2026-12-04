@@ -59,6 +59,9 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
   }, [initialMode, requestedMode]);
 
   // Login State
+  const [loginRole, setLoginRole] = useState<PortalRole>(() =>
+    requestedRole === 'guardian' ? 'guardian' : 'student'
+  );
   const [loginId, setLoginId] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPw, setShowLoginPw] = useState(false);
@@ -74,6 +77,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
   useEffect(() => {
     if (requestedRole === 'student' || requestedRole === 'guardian') {
       setRole(requestedRole);
+      setLoginRole(requestedRole);
     }
   }, [requestedRole]);
   const [admissionNo, setAdmissionNo] = useState('');
@@ -386,17 +390,57 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
           </div>
           {mode === 'login' && (
             <div className="space-y-6">
+              {/* Student | Guardian Toggle */}
+              <div
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EEF2F8]"
+                role="tablist"
+                aria-label="Portal account type"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginRole === 'student'}
+                  onClick={() => {
+                    setLoginRole('student');
+                    setRole('student');
+                  }}
+                  className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
+                    loginRole === 'student'
+                      ? 'bg-[#0B1F4A] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#0B1F4A]'
+                  }`}
+                >
+                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'as' ? 'ছাত্ৰ' : 'Student'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={loginRole === 'guardian'}
+                  onClick={() => {
+                    setLoginRole('guardian');
+                    setRole('guardian');
+                  }}
+                  className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 ${
+                    loginRole === 'guardian'
+                      ? 'bg-[#0B1F4A] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#0B1F4A]'
+                  }`}
+                >
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>{lang === 'as' ? 'অভিভাৱক' : 'Guardian'}</span>
+                </button>
+              </div>
+
               <div>
                 <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-                  {requestedRole === 'student'
+                  {loginRole === 'student'
                     ? lang === 'as'
                       ? 'ছাত্ৰ পৰ্টেল লগইন'
                       : 'Student Portal Login'
-                    : requestedRole === 'guardian'
-                      ? lang === 'as'
-                        ? 'অভিভাৱক পৰ্টেল লগইন'
-                        : 'Guardian Portal Login'
-                      : t.hero.ctaLogin}
+                    : lang === 'as'
+                      ? 'অভিভাৱক পৰ্টেল লগইন'
+                      : 'Guardian Portal Login'}
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">{t.portal.loginSubtitle}</p>
               </div>
@@ -472,21 +516,48 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                 </button>
               </form>
 
-              <div className="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-                <span className="text-slate-600">{t.portal.newUserPrompt}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep(1);
-                    setRegError(null);
-                    setMode('register');
-                    navigate('/portal/register');
-                  }}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#0B1F4A] hover:text-[#9A7A16]"
-                >
-                  {t.portal.registerLink}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+              <div className="pt-5 border-t border-slate-100 space-y-3 text-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-slate-600">
+                    {lang === 'as' ? 'ইয়াত নতুন নেকি?' : 'New here?'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRole(loginRole);
+                      setStep(1);
+                      setRegError(null);
+                      setMode('register');
+                      navigate('/portal/register');
+                    }}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#0B1F4A] hover:text-[#9A7A16]"
+                  >
+                    <span>
+                      {lang === 'as'
+                        ? 'পৰ্টেল আইডি সৃষ্টি কৰক (পঞ্জীয়ন)'
+                        : 'Create Portal ID (Register)'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                  <span className="text-slate-600">
+                    {lang === 'as'
+                      ? 'নামভৰ্তিৰ বাবে আবেদন কৰিছে নেকি?'
+                      : 'Applied for admission?'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admission/track')}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#9A7A16] hover:text-[#0B1F4A]"
+                  >
+                    <span>
+                      {lang === 'as' ? 'আবেদনৰ অৱস্থা চাওক' : 'Track Application'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           )}

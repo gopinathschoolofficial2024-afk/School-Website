@@ -952,6 +952,16 @@ export function ContactPage() {
                     ));
                   })()}
                 </div>
+                {(contact?.helplineNoteEn || contact?.helplineNoteAs) && (
+                  <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                    <Clock className="w-3.5 h-3.5 text-[#B08A17] shrink-0" />
+                    <span>
+                      {lang === 'as'
+                        ? contact.helplineNoteAs || contact.helplineNoteEn
+                        : contact.helplineNoteEn || contact.helplineNoteAs}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 

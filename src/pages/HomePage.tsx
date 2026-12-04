@@ -167,8 +167,6 @@ function parseDayMonth(dateStr: string): { day: string; month: string } {
 }
 
 const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
-  { id: 'sp-staff', labelEn: 'Staff Login (Admin / Principal)', labelAs: 'কৰ্মচাৰী লগইন (প্ৰশাসক / অধ্যক্ষ)', path: '/staff-login', icon: 'Shield', openInNewTab: false, isNew: false },
-  { id: 'sp-teacher', labelEn: 'Teacher Login', labelAs: 'শিক্ষক লগইন', path: '/coming-soon/teacher-login', icon: 'UserCheck', openInNewTab: false, isNew: false },
   { id: 'sp-adm-enq', labelEn: 'Admission Enquiry', labelAs: 'নামভৰ্তি অনুসন্ধান', path: '/admissions', icon: 'GraduationCap', openInNewTab: false, isNew: false },
   { id: 'sp-adm-proc', labelEn: 'Admission Process', labelAs: 'নামভৰ্তি প্ৰক্ৰিয়া', path: '/admissions', icon: 'ClipboardList', openInNewTab: false, isNew: false },
   { id: 'sp-cal', labelEn: 'Academic Calendar', labelAs: 'শৈক্ষিক পঞ্জিকা', path: '/academics', icon: 'Calendar', openInNewTab: false, isNew: false },
@@ -186,20 +184,7 @@ const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
 
 const DEFAULT_STUDENT_PORTAL_LINKS: QuickLinkConfigItem[] = [
   { id: 'st-new-admission', labelEn: 'New Admission', labelAs: 'নতুন নামভৰ্তি', path: '/admission/apply', icon: 'GraduationCap', openInNewTab: false, isNew: true },
-  { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/portal?role=student', icon: 'Lock', openInNewTab: false, isNew: false },
-  { id: 'st-guardian', labelEn: 'Guardian Login', labelAs: 'অভিভাৱক লগইন', path: '/portal?role=guardian', icon: 'UserCheck', openInNewTab: false, isNew: false },
-  { id: 'st-register', labelEn: 'New Registration (Create Portal ID)', labelAs: 'নতুন পঞ্জীয়ন (পৰ্টেল আইডি সৃষ্টি)', path: '/portal/register', icon: 'UserPlus', openInNewTab: false, isNew: false },
-  { id: 'st-forgot', labelEn: 'Forgot Password', labelAs: 'পাছৱৰ্ড পাহৰিছে নেকি?', path: '/portal?mode=forgot', icon: 'KeyRound', openInNewTab: false, isNew: false },
-  { id: 'st-fees', labelEn: 'Fee Receipt & Dues', labelAs: 'মাচুল ৰচিদ আৰু বাকী তথ্য', path: '/portal?tab=fees', icon: 'CreditCard', openInNewTab: false, isNew: false },
-  { id: 'st-results', labelEn: 'Results / Marks', labelAs: 'পৰীক্ষাৰ ফলাফল / নম্বৰ', path: '/portal?tab=academics', icon: 'Award', openInNewTab: false, isNew: false },
-  { id: 'st-attendance', labelEn: 'Attendance', labelAs: 'উপস্থিতি', path: '/portal?tab=attendance', icon: 'CheckSquare', openInNewTab: false, isNew: false },
-  { id: 'st-admit', labelEn: 'Exam Routine & Admit Card', labelAs: 'পৰীক্ষাৰ সূচী আৰু প্ৰৱেশ পত্ৰ', path: '/portal?tab=timetable', icon: 'Clock', openInNewTab: false, isNew: false },
-  { id: 'st-timetable', labelEn: 'Class Timetable', labelAs: 'শ্ৰেণীৰ সময়সূচী', path: '/portal?tab=timetable', icon: 'Calendar', openInNewTab: false, isNew: false },
-  { id: 'st-homework', labelEn: 'Homework & Study Material', labelAs: 'গৃহকৰ্ম আৰু অধ্যয়ন সামগ্ৰী', path: '/portal?tab=homework', icon: 'BookOpen', openInNewTab: false, isNew: false },
-  { id: 'st-cert', labelEn: 'Certificate Request (TC, Bonafide)', labelAs: 'প্ৰমাণপত্ৰ আবেদন (TC, Bonafide)', path: '/portal?tab=certificates', icon: 'FileText', openInNewTab: false, isNew: false },
-  { id: 'st-teachers', labelEn: 'Contact Teachers', labelAs: 'শিক্ষকৰ সৈতে যোগাযোগ', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
-  { id: 'st-feedback', labelEn: 'Feedback & Complaints', labelAs: 'মতামত আৰু অভিযোগ', path: '/contact', icon: 'MessageSquare', openInNewTab: false, isNew: false },
-  { id: 'st-help', labelEn: 'Help / How to use the portal', labelAs: 'সহায় / পৰ্টেল ব্যৱহাৰ বিধি', path: '/coming-soon/portal-help', icon: 'HelpCircle', openInNewTab: false, isNew: false },
+  { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/student-login', icon: 'Lock', openInNewTab: false, isNew: false },
 ];
 
 export function HomePage() {
@@ -214,9 +199,8 @@ export function HomePage() {
   const [achievements, setAchievements] = useState<AchievementRecord[]>([]);
   const [achOffset, setAchOffset] = useState(0);
 
-  // Mobile accordions for School Portal & Student Portal
+  // Mobile accordion for School Information card
   const [mobileSchoolOpen, setMobileSchoolOpen] = useState(false);
-  const [mobileStudentOpen, setMobileStudentOpen] = useState(false);
 
   // Hero Slider
   const [slideIdx, setSlideIdx] = useState(0);
@@ -348,7 +332,16 @@ export function HomePage() {
         ? siteContent.quickLinksLeft
         : DEFAULT_SCHOOL_PORTAL_LINKS;
     return source
-      .filter((item) => item.visible !== false && item.status !== 'draft')
+      .filter(
+        (item) =>
+          item.visible !== false &&
+          item.status !== 'draft' &&
+          item.id !== 'sp-staff' &&
+          item.id !== 'sp-teacher' &&
+          item.path !== '/staff-login' &&
+          item.path !== '/teacher-login' &&
+          item.path !== '/coming-soon/teacher-login'
+      )
       .map((item, idx) => ({
         ...item,
         label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
@@ -356,19 +349,20 @@ export function HomePage() {
       }));
   }, [siteContent?.quickLinksLeft, lang]);
 
-  const rightPortalLinks = useMemo(() => {
+  const studentPortalTileConfig = useMemo(() => {
     const source =
       siteContent?.quickLinksRight && siteContent.quickLinksRight.length > 0
         ? siteContent.quickLinksRight
         : DEFAULT_STUDENT_PORTAL_LINKS;
-    return source
-      .filter((item) => item.visible !== false && item.status !== 'draft')
-      .map((item, idx) => ({
-        ...item,
-        label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
-        iconNode: resolveQuickLinkIcon(item.icon, idx),
-      }));
-  }, [siteContent?.quickLinksRight, lang]);
+    const admItem =
+      source.find((i) => i.id === 'st-new-admission' || i.path === '/admission/apply') ||
+      DEFAULT_STUDENT_PORTAL_LINKS[0];
+    const loginItem =
+      source.find(
+        (i) => i.id === 'st-login' || i.path === '/student-login' || i.path.startsWith('/portal')
+      ) || DEFAULT_STUDENT_PORTAL_LINKS[1];
+    return { admItem, loginItem };
+  }, [siteContent?.quickLinksRight]);
 
   const handlePortalLinkClick = (path: string) => {
     if (path.startsWith('#')) {
@@ -410,8 +404,8 @@ export function HomePage() {
       variant === 'student' &&
       (item.id === 'st-new-admission' || item.path === '/admission/apply');
     const rowClasses = isHighlightAdmission
-      ? 'group relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-bold text-[#0B1F4A] bg-gradient-to-r from-[#FEF9E7] via-[#FCEFB8] to-[#FEF9E7] hover:from-[#FCEFB8] hover:to-[#F9E392] border-b border-[#C9A227]/45 transition-all duration-200'
-      : 'group relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-gradient-to-r hover:from-[#F4F7FF] hover:to-[#FEF9E7]/80 border-b border-slate-100/90 last:border-b-0 transition-all duration-200';
+      ? 'group relative w-full min-h-[44px] flex items-center justify-between gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-[#0B1F4A] bg-gradient-to-r from-[#FEF9E7] via-[#FCEFB8] to-[#FEF9E7] hover:from-[#FCEFB8] hover:to-[#F9E392] border-b border-[#C9A227]/45 transition-all duration-200'
+      : 'group relative w-full min-h-[44px] flex items-center justify-between gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-gradient-to-r hover:from-[#F4F7FF] hover:to-[#FEF9E7]/80 border-b border-slate-100/90 last:border-b-0 transition-all duration-200';
 
     const inner = (
       <>
@@ -477,11 +471,11 @@ export function HomePage() {
 
   return (
     <div className="bg-[#F4F7FB]">
-      {/* 3. HERO ROW (Full-Width Edge-to-Edge: 290px | Flexible Slider | 290px) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-4 pb-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[290px_minmax(0,1fr)_290px] gap-[14px] items-stretch">
-          {/* Left Card: SCHOOL PORTAL */}
-          <div className="order-2 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-[420px] xl:h-[440px]">
+      {/* 3. HERO ROW (Full-Width Edge-to-Edge: Quick Links | Flexible Slider | Portals) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-4 pb-[14px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[290px_minmax(0,1fr)_310px] gap-[12px] items-stretch">
+          {/* Left Card: QUICK LINKS */}
+          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-[464px]">
             <button
               type="button"
               onClick={() => setMobileSchoolOpen((o) => !o)}
@@ -491,7 +485,7 @@ export function HomePage() {
               <span className="inline-flex items-center gap-2.5 min-w-0">
                 <Building2 className="w-4 h-4 text-[#E2BE4B] shrink-0" />
                 <h2 className="text-xs font-bold uppercase tracking-wider truncate">
-                  {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
+                  {lang === 'as' ? 'দ্ৰুত লিংকসমূহ' : 'QUICK LINKS'}
                 </h2>
               </span>
               <ChevronDown
@@ -504,7 +498,7 @@ export function HomePage() {
             <div
               className={`${
                 mobileSchoolOpen ? 'block max-h-[340px]' : 'hidden sm:block'
-              } sm:h-[300px] lg:h-auto lg:flex-1 overflow-y-auto custom-gold-scroll`}
+              } sm:h-[260px] lg:h-auto lg:flex-1 overflow-y-auto custom-gold-scroll`}
             >
               {leftPortalLinks.map((item) => renderPortalRow(item, 'school'))}
             </div>
@@ -513,7 +507,7 @@ export function HomePage() {
           {/* Centre: Rounded Full-Bleed Photo Slider ONLY */}
           <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2">
             <div
-              className="relative h-[280px] sm:h-[360px] lg:h-[420px] xl:h-[440px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+              className="relative h-[280px] sm:h-[360px] lg:h-[464px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
@@ -656,40 +650,133 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Right Card: STUDENT PORTAL */}
-          <div className="order-3 card-gradient-border card-theme-gold bg-white overflow-hidden flex flex-col lg:h-[420px] xl:h-[440px]">
-            <button
-              type="button"
-              onClick={() => setMobileStudentOpen((o) => !o)}
-              aria-expanded={mobileStudentOpen}
-              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-4 py-3 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
-            >
-              <span className="inline-flex items-center gap-2.5 min-w-0">
+          {/* Right Column: Two Separate Stacked Portal Cards (Student Portal + School Portal) */}
+          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:h-[464px]">
+            {/* CARD 1 (Top): STUDENT PORTAL */}
+            <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3.5 py-2.5 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
                 <GraduationCap className="w-4 h-4 text-[#E2BE4B] shrink-0" />
-                <h2 className="text-xs font-bold uppercase tracking-wider truncate">
+                <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
                   {lang === 'as' ? 'ছাত্ৰ পৰ্টেল' : 'STUDENT PORTAL'}
                 </h2>
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#E2BE4B] sm:hidden transition-transform duration-200 ${
-                  mobileStudentOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
+              </div>
 
-            <div
-              className={`${
-                mobileStudentOpen ? 'block max-h-[340px]' : 'hidden sm:block'
-              } sm:h-[300px] lg:h-auto lg:flex-1 overflow-y-auto custom-gold-scroll`}
-            >
-              {rightPortalLinks.map((item) => renderPortalRow(item, 'student'))}
+              <div className="flex flex-col gap-[8px] p-[10px] flex-1 min-h-0 bg-[#F5F8FD]">
+                {/* Option 1: New Admission (Primary highlight with gold border & gold icon tile) */}
+                <a
+                  href="/admission/apply"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/admission/apply');
+                  }}
+                  className="service-portal-card service-portal-card-primary group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                >
+                  <span className="service-portal-icon service-portal-icon-gold flex items-center justify-center text-[#0B1F4A] shrink-0">
+                    <GraduationCap className="w-6 h-6" strokeWidth={2} />
+                  </span>
+
+                  <div className="flex-1 min-w-0 flex items-center gap-2">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                      {lang === 'as' ? 'নতুন নামভৰ্তি' : 'New Admission'}
+                    </p>
+                    {studentPortalTileConfig.admItem.isNew !== false && (
+                      <span className="px-1.5 py-[2px] text-[9px] font-bold uppercase tracking-wider bg-red-600 text-white rounded shrink-0 badge-new-pulse leading-tight">
+                        NEW
+                      </span>
+                    )}
+                  </div>
+                </a>
+
+                {/* Option 2: Student Login */}
+                <a
+                  href="/student-login"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/student-login');
+                  }}
+                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                >
+                  <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
+                    <Lock className="w-5 h-5" strokeWidth={2} />
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                      {lang === 'as' ? 'ছাত্ৰ লগইন' : 'Student Login'}
+                    </p>
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                      {lang === 'as'
+                        ? 'প্ৰ’ফাইল, মাচুল, ফলাফল আদি'
+                        : 'Profile, fees, results and more'}
+                    </p>
+                  </div>
+                </a>
+              </div>
+            </div>
+
+            {/* CARD 2 (Bottom): SCHOOL PORTAL */}
+            <div className="card-gradient-border card-theme-teal bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3.5 py-2.5 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
+                <Building2 className="w-4 h-4 text-[#5EEAD4] shrink-0" />
+                <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
+                  {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
+                </h2>
+              </div>
+
+              <div className="flex flex-col gap-[8px] p-[10px] flex-1 min-h-0 bg-[#F5F8FD]">
+                {/* Option 1: Staff Login */}
+                <a
+                  href="/staff-login"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/staff-login');
+                  }}
+                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                >
+                  <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
+                    <Shield className="w-5 h-5" strokeWidth={2} />
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                      {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
+                    </p>
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                      {lang === 'as' ? 'প্ৰশাসক / অধ্যক্ষ' : 'Admin / Principal'}
+                    </p>
+                  </div>
+                </a>
+
+                {/* Option 2: Teacher Login */}
+                <a
+                  href="/teacher-login"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/teacher-login');
+                  }}
+                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                >
+                  <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
+                    <UserCheck className="w-5 h-5" strokeWidth={2} />
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                      {lang === 'as' ? 'শিক্ষক লগইন' : 'Teacher Login'}
+                    </p>
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                      {lang === 'as' ? 'শিক্ষক পৰ্টেল আৰু শ্ৰেণী' : 'Faculty & class portal'}
+                    </p>
+                  </div>
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 4. LATEST UPDATES TICKER (Full Width, Teal Accent) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-6">
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-[20px]">
         <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex items-stretch">
           <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
             <Bell className="w-3.5 h-3.5 text-[#E2BE4B]" />
