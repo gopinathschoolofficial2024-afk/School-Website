@@ -1,0 +1,382 @@
+export type ApiMode = 'mock' | 'rest';
+
+export type AdmissionStatusFlag = 'Open' | 'Closed';
+
+export type ApplicationReviewStatus =
+  | 'Submitted'
+  | 'Under Review'
+  | 'Approved'
+  | 'Rejected'
+  | 'On Hold';
+
+export interface BilingualText {
+  en: string;
+  as: string;
+}
+
+export interface AdmissionClassOption {
+  id: string;
+  nameEn: string;
+  nameAs: string;
+  stageEn: string;
+  stageAs: string;
+  totalSeats: number | null;
+  availableSeats: number | null;
+  status: AdmissionStatusFlag;
+  requiresStream: boolean;
+  streams?: string[];
+  minAgeYears?: number;
+  maxAgeYears?: number;
+}
+
+export interface RequiredDocConfig {
+  id: string;
+  labelEn: string;
+  labelAs: string;
+  required: boolean;
+  acceptTypes: ('image' | 'pdf')[];
+  hintEn?: string;
+  hintAs?: string;
+}
+
+export interface AdmissionHelplineConfig {
+  email: string;
+  phones: string[];
+  timingsEn: string;
+  timingsAs: string;
+}
+
+export interface AdmissionConfig {
+  schoolNameEn: string;
+  schoolNameAs: string;
+  schoolPlaceSuffix: string;
+  addressEn: string;
+  addressAs: string;
+  udiseCode: string;
+  affiliationText: string;
+  logoUrl: string;
+  session: string;
+  status: AdmissionStatusFlag;
+  closedMessageEn: string;
+  closedMessageAs: string;
+  lastDate: string;
+  instructions: BilingualText[];
+  classes: AdmissionClassOption[];
+  requiredDocuments: RequiredDocConfig[];
+  helpline: AdmissionHelplineConfig;
+  fileLimits: {
+    photoMaxBytes: number;
+    imageMaxBytes: number;
+    pdfMaxBytes: number;
+  };
+}
+
+export interface UploadedFilePayload {
+  id: string;
+  docId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+}
+
+export interface AdmissionDraftData {
+  step: number;
+  // Step 1: Class
+  classId: string;
+  stream: string;
+  // Step 2: Student
+  studentName: string;
+  gender: '' | 'Male' | 'Female' | 'Other';
+  dob: string;
+  bloodGroup: string;
+  religion: string;
+  category: '' | 'General' | 'OBC' | 'MOBC' | 'SC' | 'ST(P)' | 'ST(H)' | 'EWS';
+  nationality: string;
+  photo: UploadedFilePayload | null;
+  // Step 3: Parents
+  fatherName: string;
+  fatherOccupation: string;
+  fatherMobile: string;
+  motherName: string;
+  motherOccupation: string;
+  guardianName: string;
+  email: string;
+  alternateMobile: string;
+  // Step 4: Address
+  currentAddress: string;
+  sameAsCurrent: boolean;
+  permanentAddress: string;
+  pinCode: string;
+  district: string;
+  state: string;
+  // Step 5: Previous School & Documents
+  previousSchoolName: string;
+  previousClass: string;
+  tcNumber: string;
+  documents: Record<string, UploadedFilePayload>;
+  // Step 6: Review
+  declarationAccepted: boolean;
+}
+
+export interface SubmitApplicationInput {
+  session: string;
+  classId: string;
+  className: string;
+  stream?: string;
+  studentName: string;
+  gender: 'Male' | 'Female' | 'Other';
+  dob: string;
+  bloodGroup?: string;
+  religion?: string;
+  category?: string;
+  nationality: string;
+  photo: UploadedFilePayload;
+  fatherName: string;
+  fatherOccupation?: string;
+  fatherMobile: string;
+  motherName: string;
+  motherOccupation?: string;
+  guardianName?: string;
+  email?: string;
+  alternateMobile?: string;
+  currentAddress: string;
+  permanentAddress: string;
+  pinCode: string;
+  district: string;
+  state: string;
+  previousSchoolName?: string;
+  previousClass?: string;
+  tcNumber?: string;
+  documents: UploadedFilePayload[];
+  declarationAccepted: boolean;
+  captchaToken: string;
+}
+
+export interface SubmittedApplication {
+  applicationNo: string;
+  submittedAt: string;
+  status: ApplicationReviewStatus;
+  statusUpdatedAt: string;
+  rejectReason?: string;
+  holdNote?: string;
+  approvedClass?: string;
+  approvedSection?: string;
+  approvedAdmissionNo?: string;
+  duplicateWarning?: boolean;
+  data: Omit<SubmitApplicationInput, 'captchaToken'>;
+}
+
+export interface SubmitApplicationResult {
+  applicationNo: string;
+  submittedAt: string;
+  status: ApplicationReviewStatus;
+  duplicateWarning: boolean;
+  acknowledgement: SubmittedApplication;
+}
+
+export interface DuplicateHintResult {
+  possibleDuplicate: boolean;
+  matchingApplicationNos: string[];
+}
+
+export interface TrackApplicationInput {
+  applicationNo: string;
+  mobile: string;
+}
+
+export interface TrackApplicationTimelineStep {
+  key: 'Submitted' | 'Under Review' | 'Decision';
+  labelEn: string;
+  labelAs: string;
+  completed: boolean;
+  active: boolean;
+  date?: string;
+  outcome?: 'Approved' | 'Rejected' | 'On Hold';
+}
+
+export interface TrackApplicationResult {
+  found: boolean;
+  applicationNo?: string;
+  studentName?: string;
+  appliedClass?: string;
+  stream?: string;
+  session?: string;
+  submittedAt?: string;
+  status?: ApplicationReviewStatus;
+  statusUpdatedAt?: string;
+  rejectReason?: string;
+  holdNote?: string;
+  approvedClass?: string;
+  approvedSection?: string;
+  approvedAdmissionNo?: string;
+  nextStepEn?: string;
+  nextStepAs?: string;
+  timeline?: TrackApplicationTimelineStep[];
+  message?: string;
+}
+
+// ---------------- STUDENT PORTAL TYPES ----------------
+export interface StudentLoginInput {
+  admissionNo: string;
+  password: string;
+}
+
+export interface StudentSession {
+  token: string;
+  admissionNo: string;
+  studentName: string;
+  className: string;
+  section: string;
+  rollNo: string;
+  session: string;
+  photoUrl: string;
+  loginAt: number;
+  lastActivityAt: number;
+}
+
+export interface StudentLoginResult {
+  success: boolean;
+  session: StudentSession;
+}
+
+export interface StudentProfileData {
+  admissionNo: string;
+  studentName: string;
+  className: string;
+  section: string;
+  rollNo: string;
+  session: string;
+  dob: string;
+  gender: string;
+  bloodGroup: string;
+  category: string;
+  fatherName: string;
+  motherName: string;
+  guardianMobile: string;
+  email: string;
+  address: string;
+  photoUrl: string;
+}
+
+export interface StudentFeeDueItem {
+  id: string;
+  title: string;
+  period: string;
+  dueDate: string;
+  amount: number;
+  paidAmount: number;
+  status: 'Due' | 'Partial' | 'Paid' | 'Verification Pending';
+  upiReference?: string;
+  submittedAt?: string;
+}
+
+export interface StudentFeesData {
+  published: boolean;
+  currency: string;
+  totalDue: number;
+  totalPaid: number;
+  schoolUpiId?: string;
+  paymentNoteEn: string;
+  paymentNoteAs: string;
+  items: StudentFeeDueItem[];
+}
+
+export interface SubmitFeeRefInput {
+  feeItemId: string;
+  mode: 'School Office' | 'UPI Reference';
+  referenceNo: string;
+  remarks?: string;
+}
+
+export interface AdmitCardSubjectRow {
+  code: string;
+  subject: string;
+  examDate: string;
+  timeSlot: string;
+}
+
+export interface AdmitCardData {
+  published: boolean;
+  examTitle?: string;
+  session?: string;
+  rollNo?: string;
+  registrationNo?: string;
+  examCentre?: string;
+  instructions?: string[];
+  subjects?: AdmitCardSubjectRow[];
+}
+
+export interface ResultSubjectRow {
+  subject: string;
+  maxMarks: number;
+  passMarks: number;
+  obtainedMarks: number;
+  grade: string;
+}
+
+export interface StudentResultData {
+  published: boolean;
+  examTitle?: string;
+  session?: string;
+  publishedDate?: string;
+  totalMax?: number;
+  totalObtained?: number;
+  percentage?: number;
+  overallGrade?: string;
+  resultStatus?: 'Passed' | 'Promoted' | 'Compartmental' | 'Withheld';
+  remarks?: string;
+  subjects?: ResultSubjectRow[];
+}
+
+export interface MarksheetData extends StudentResultData {
+  marksheetNo?: string;
+  attendanceDays?: number;
+  totalWorkingDays?: number;
+  principalRemark?: string;
+}
+
+export interface StudentNoticeItem {
+  id: string;
+  titleEn: string;
+  titleAs: string;
+  bodyEn: string;
+  bodyAs: string;
+  date: string;
+  category: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResult {
+  success: boolean;
+  message: string;
+}
+
+export interface AdmissionApiAdapter {
+  getAdmissionConfig(): Promise<AdmissionConfig>;
+  checkDuplicateHint(
+    studentName: string,
+    dob: string,
+    fatherMobile: string
+  ): Promise<DuplicateHintResult>;
+  submitApplication(input: SubmitApplicationInput): Promise<SubmitApplicationResult>;
+  getSubmittedAcknowledgement(applicationNo: string): Promise<SubmittedApplication | null>;
+  trackApplication(input: TrackApplicationInput): Promise<TrackApplicationResult>;
+}
+
+export interface StudentApiAdapter {
+  studentLogin(input: StudentLoginInput): Promise<StudentLoginResult>;
+  studentLogout(): Promise<{ success: boolean }>;
+  getStudentProfile(): Promise<StudentProfileData>;
+  getStudentFees(): Promise<StudentFeesData>;
+  submitFeePaymentReference(input: SubmitFeeRefInput): Promise<StudentFeesData>;
+  getAdmitCard(): Promise<AdmitCardData>;
+  getResult(): Promise<StudentResultData>;
+  getMarksheet(): Promise<MarksheetData>;
+  getStudentNotices(): Promise<StudentNoticeItem[]>;
+  changePassword(input: ChangePasswordInput): Promise<ChangePasswordResult>;
+}

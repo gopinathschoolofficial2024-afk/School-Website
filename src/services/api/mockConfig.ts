@@ -1,0 +1,370 @@
+import { SCHOOL_LOGO } from '../../config/branding';
+import type {
+  AdmissionConfig,
+  AdmitCardData,
+  MarksheetData,
+  StudentFeesData,
+  StudentNoticeItem,
+  StudentProfileData,
+  StudentResultData,
+  SubmittedApplication,
+} from './types';
+
+/**
+ * Single centralized mock configuration for Phase 2 (VITE_API_MODE=mock).
+ * No school details, classes, seats, amounts, or sample records are hardcoded inside UI components.
+ * When VITE_API_MODE=rest is connected to the Hostinger PHP backend, these values will come from the server.
+ */
+export const MOCK_ADMISSION_CONFIG: AdmissionConfig = {
+  schoolNameEn: 'Gopinath Bordoloi Senior Secondary School',
+  schoolNameAs: 'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল',
+  schoolPlaceSuffix: ', PAGLAHAT',
+  addressEn: 'Bahakati, Paglahat, Dhubri (Assam) 783332',
+  addressAs: 'বাহাকাটি, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২',
+  udiseCode: '18020112202',
+  affiliationText: 'ASSEB (SEBA & AHSEC)',
+  logoUrl: SCHOOL_LOGO,
+  session: '2026-27',
+  status: 'Open',
+  closedMessageEn:
+    'Online admissions are currently closed for this session. Please check back later or contact the school office during working hours.',
+  closedMessageAs:
+    'বৰ্তমান এই শিক্ষাবৰ্ষৰ বাবে অনলাইন নামভৰ্তি বন্ধ আছে। অনুগ্ৰহ কৰি পাছত পুনৰ চাওক অথবা বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক।',
+  lastDate: '2026-05-31',
+  instructions: [
+    {
+      en: 'Ensure all student particulars match the official Birth Certificate or previous school Transfer Certificate (TC).',
+      as: 'ছাত্ৰ-ছাত্ৰীৰ সকলো তথ্য জন্মৰ প্ৰমাণপত্ৰ বা পূৰ্বৰ বিদ্যালয়ৰ বদলি প্ৰমাণপত্ৰ (TC) ৰ সৈতে মিল থকাটো নিশ্চিত কৰক।',
+    },
+    {
+      en: 'Keep a recent passport-size photograph (max 100 KB) and scanned documents (images max 300 KB, PDF max 500 KB) ready before starting.',
+      as: 'আবেদন আৰম্ভ কৰাৰ পূৰ্বে পাছপ’ৰ্ট আকাৰৰ ফটো (সৰ্বাধিক ১০০ KB) আৰু নথিপত্ৰ (ছবি ৩০০ KB, PDF ৫০০ KB) সাজু ৰাখক।',
+    },
+    {
+      en: 'Your progress is saved automatically in this browser. Submitting generates an Application No. — save it safely for tracking.',
+      as: 'আপোনাৰ আবেদন স্বয়ংক্ৰিয়ভাৱে এই ব্ৰাউজাৰত সংৰক্ষিত হ’ব। দাখিল কৰাৰ পাছত লাভ কৰা আবেদন নম্বৰটো সুৰক্ষিতভাৱে ৰাখক।',
+    },
+    {
+      en: 'Submission of the online form does not guarantee admission. Original documents must be produced at the school office during verification.',
+      as: 'অনলাইন আবেদন দাখিল কৰিলেই নামভৰ্তি নিশ্চিত নহয়। সত্যাপনৰ সময়ত মূল নথিপত্ৰসমূহ বিদ্যালয়ৰ কাৰ্যালয়ত দেখুৱাব লাগিব।',
+    },
+  ],
+  classes: [
+    {
+      id: 'ankur',
+      nameEn: 'Ankur',
+      nameAs: 'অংকুৰ',
+      stageEn: 'Pre-Primary',
+      stageAs: 'প্ৰাক্-প্ৰাথমিক',
+      totalSeats: 40,
+      availableSeats: 28,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 3,
+      maxAgeYears: 5,
+    },
+    {
+      id: 'pp',
+      nameEn: 'P.P (Ka-Shreni)',
+      nameAs: 'প্ৰাক্-প্ৰাথমিক (ক-শ্ৰেণী)',
+      stageEn: 'Pre-Primary',
+      stageAs: 'প্ৰাক্-প্ৰাথমিক',
+      totalSeats: 40,
+      availableSeats: 24,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 4,
+      maxAgeYears: 6,
+    },
+    {
+      id: 'class-1',
+      nameEn: 'Class I',
+      nameAs: 'প্ৰথম শ্ৰেণী',
+      stageEn: 'Primary',
+      stageAs: 'প্ৰাথমিক',
+      totalSeats: 45,
+      availableSeats: 19,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 5,
+      maxAgeYears: 8,
+    },
+    {
+      id: 'class-2',
+      nameEn: 'Class II',
+      nameAs: 'দ্বিতীয় শ্ৰেণী',
+      stageEn: 'Primary',
+      stageAs: 'প্ৰাথমিক',
+      totalSeats: 45,
+      availableSeats: 14,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 6,
+      maxAgeYears: 9,
+    },
+    {
+      id: 'class-3',
+      nameEn: 'Class III',
+      nameAs: 'তৃতীয় শ্ৰেণী',
+      stageEn: 'Primary',
+      stageAs: 'প্ৰাথমিক',
+      totalSeats: 45,
+      availableSeats: 11,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 7,
+      maxAgeYears: 10,
+    },
+    {
+      id: 'class-4',
+      nameEn: 'Class IV',
+      nameAs: 'চতুৰ্থ শ্ৰেণী',
+      stageEn: 'Primary',
+      stageAs: 'প্ৰাথমিক',
+      totalSeats: 45,
+      availableSeats: 9,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 8,
+      maxAgeYears: 11,
+    },
+    {
+      id: 'class-5',
+      nameEn: 'Class V',
+      nameAs: 'পঞ্চম শ্ৰেণী',
+      stageEn: 'Upper Primary',
+      stageAs: 'উচ্চ প্ৰাথমিক',
+      totalSeats: 50,
+      availableSeats: 20,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 9,
+      maxAgeYears: 12,
+    },
+    {
+      id: 'class-6',
+      nameEn: 'Class VI',
+      nameAs: 'ষষ্ঠ শ্ৰেণী',
+      stageEn: 'Upper Primary',
+      stageAs: 'উচ্চ প্ৰাথমিক',
+      totalSeats: 50,
+      availableSeats: 18,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 10,
+      maxAgeYears: 13,
+    },
+    {
+      id: 'class-7',
+      nameEn: 'Class VII',
+      nameAs: 'সপ্তম শ্ৰেণী',
+      stageEn: 'Upper Primary',
+      stageAs: 'উচ্চ প্ৰাথমিক',
+      totalSeats: 50,
+      availableSeats: 12,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 11,
+      maxAgeYears: 14,
+    },
+    {
+      id: 'class-8',
+      nameEn: 'Class VIII',
+      nameAs: 'অষ্টম শ্ৰেণী',
+      stageEn: 'Upper Primary',
+      stageAs: 'উচ্চ প্ৰাথমিক',
+      totalSeats: 50,
+      availableSeats: 10,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 12,
+      maxAgeYears: 15,
+    },
+    {
+      id: 'class-9',
+      nameEn: 'Class IX',
+      nameAs: 'নৱম শ্ৰেণী',
+      stageEn: 'Secondary',
+      stageAs: 'মাধ্যমিক',
+      totalSeats: 60,
+      availableSeats: 25,
+      status: 'Open',
+      requiresStream: false,
+      minAgeYears: 13,
+      maxAgeYears: 16,
+    },
+    {
+      id: 'class-10',
+      nameEn: 'Class X',
+      nameAs: 'দশম শ্ৰেণী',
+      stageEn: 'Secondary',
+      stageAs: 'মাধ্যমিক',
+      totalSeats: 60,
+      availableSeats: 0,
+      status: 'Closed',
+      requiresStream: false,
+      minAgeYears: 14,
+      maxAgeYears: 17,
+    },
+    {
+      id: 'hs-1',
+      nameEn: 'H.S. 1st Year',
+      nameAs: 'উচ্চতৰ মাধ্যমিক ১ম বৰ্ষ',
+      stageEn: 'Senior Secondary',
+      stageAs: 'উচ্চতৰ মাধ্যমিক',
+      totalSeats: 120,
+      availableSeats: 64,
+      status: 'Open',
+      requiresStream: true,
+      streams: ['Arts', 'Science', 'Commerce'],
+      minAgeYears: 15,
+      maxAgeYears: 19,
+    },
+    {
+      id: 'hs-2',
+      nameEn: 'H.S. 2nd Year',
+      nameAs: 'উচ্চতৰ মাধ্যমিক ২য় বৰ্ষ',
+      stageEn: 'Senior Secondary',
+      stageAs: 'উচ্চতৰ মাধ্যমিক',
+      totalSeats: 120,
+      availableSeats: 0,
+      status: 'Closed',
+      requiresStream: true,
+      streams: ['Arts', 'Science', 'Commerce'],
+      minAgeYears: 16,
+      maxAgeYears: 20,
+    },
+  ],
+  requiredDocuments: [
+    {
+      id: 'birth_cert',
+      labelEn: 'Birth Certificate',
+      labelAs: 'জন্মৰ প্ৰমাণপত্ৰ',
+      required: true,
+      acceptTypes: ['image', 'pdf'],
+      hintEn: 'Clear scan/photo issued by competent authority',
+      hintAs: 'সক্ষম কৰ্তৃপক্ষই প্ৰদান কৰা স্পষ্ট কপি',
+    },
+    {
+      id: 'prev_tc',
+      labelEn: 'Previous School Transfer Certificate (TC)',
+      labelAs: 'পূৰ্বৰ বিদ্যালয়ৰ বদলি প্ৰমাণপত্ৰ (TC)',
+      required: false,
+      acceptTypes: ['image', 'pdf'],
+      hintEn: 'Required for transfer admissions (Class II and above)',
+      hintAs: 'দ্বিতীয় শ্ৰেণী আৰু তাৰ ওপৰৰ নামভৰ্তিৰ বাবে প্ৰযোজ্য',
+    },
+    {
+      id: 'prev_marksheet',
+      labelEn: 'Previous Class Marksheet / Report Card',
+      labelAs: 'পূৰ্বৰ শ্ৰেণীৰ নম্বৰপত্ৰ',
+      required: false,
+      acceptTypes: ['image', 'pdf'],
+      hintEn: 'Mandatory for H.S. 1st Year (HSLC Marksheet)',
+      hintAs: 'উচ্চতৰ মাধ্যমিক ১ম বৰ্ষৰ বাবে বাধ্যতামূলক',
+    },
+    {
+      id: 'student_id',
+      labelEn: 'Student / Guardian ID Proof (Aadhaar / Voter ID)',
+      labelAs: 'পৰিচয়পত্ৰ (আধাৰ / ভোটাৰ আইডি)',
+      required: true,
+      acceptTypes: ['image', 'pdf'],
+      hintEn: 'Any valid government identity document',
+      hintAs: 'বৈধ চৰকাৰী পৰিচয়পত্ৰ',
+    },
+    {
+      id: 'caste_cert',
+      labelEn: 'Caste / Category Certificate (if applicable)',
+      labelAs: 'জাতিগত প্ৰমাণপত্ৰ (প্ৰযোজ্য হ’লে)',
+      required: false,
+      acceptTypes: ['image', 'pdf'],
+    },
+  ],
+  helpline: {
+    email: 'gopinathschoolofficial2024@gmail.com',
+    phones: ['+91 60000 00000'],
+    timingsEn: 'Monday – Saturday, 9:00 AM to 3:00 PM (School hours only)',
+    timingsAs: 'সোমবাৰ – শনিবাৰ, পুৱা ৯:০০ বজাৰ পৰা আবেলি ৩:০০ বজালৈ',
+  },
+  fileLimits: {
+    photoMaxBytes: 100 * 1024, // 100 KB
+    imageMaxBytes: 300 * 1024, // 300 KB
+    pdfMaxBytes: 500 * 1024, // 500 KB
+  },
+};
+
+export interface MockStudentAccount {
+  admissionNo: string;
+  defaultPassword: string;
+  profile: StudentProfileData;
+  fees: StudentFeesData;
+  admitCard: AdmitCardData;
+  result: StudentResultData;
+  marksheet: MarksheetData;
+  notices: StudentNoticeItem[];
+}
+
+/**
+ * Sample mock student account used ONLY when VITE_API_MODE=mock so the dashboard UI can be tested.
+ */
+export const MOCK_SAMPLE_STUDENT: MockStudentAccount = {
+  admissionNo: 'DEMO-2026-001',
+  defaultPassword: 'Student@2026',
+  profile: {
+    admissionNo: 'DEMO-2026-001',
+    studentName: 'Sample Student (Demo)',
+    className: 'Class IX',
+    section: 'A',
+    rollNo: '12',
+    session: '2026-27',
+    dob: '2012-04-15',
+    gender: 'Male',
+    bloodGroup: 'O+',
+    category: 'General',
+    fatherName: 'Guardian Name (Demo)',
+    motherName: 'Mother Name (Demo)',
+    guardianMobile: '9876543210',
+    email: 'demo.student@example.invalid',
+    address: 'Paglahat, Dhubri, Assam - 783332',
+    photoUrl: SCHOOL_LOGO,
+  },
+  fees: {
+    published: true,
+    currency: 'INR',
+    totalDue: 0,
+    totalPaid: 0,
+    paymentNoteEn:
+      'Pay at the school office counter or submit your UPI reference number below after school fee amounts are published.',
+    paymentNoteAs:
+      'বিদ্যালয়ৰ কাৰ্যালয়ত মাচুল জমা দিয়ক অথবা বিদ্যালয়ে মাচুল প্ৰকাশ কৰাৰ পাছত তলত UPI ৰেফাৰেন্স নম্বৰ দাখিল কৰক।',
+    items: [],
+  },
+  admitCard: {
+    published: false,
+  },
+  result: {
+    published: false,
+  },
+  marksheet: {
+    published: false,
+  },
+  notices: [
+    {
+      id: 'notice-demo-1',
+      titleEn: 'Welcome to the Student Portal Shell (Mock Mode)',
+      titleAs: 'ছাত্ৰ পৰ্টেললৈ স্বাগতম (মক ম’ড)',
+      bodyEn:
+        'Live fee dues, admit cards, exam results, and printable marksheets will appear automatically once the school publishes them.',
+      bodyAs:
+        'বিদ্যালয়ে প্ৰকাশ কৰাৰ পাছত মাচুল, প্ৰৱেশ-পত্ৰ, ফলাফল আৰু নম্বৰপত্ৰ ইয়াত স্বয়ংক্ৰিয়ভাৱে উপলব্ধ হ’ব।',
+      date: '2026-04-01',
+      category: 'General',
+    },
+  ],
+};
+
+/**
+ * Sample pre-seeded applications in mock mode? Kept empty by default;
+ * developers/testers create real applications via /admission/apply.
+ */
+export const MOCK_INITIAL_APPLICATIONS: SubmittedApplication[] = [];

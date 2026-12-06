@@ -1069,6 +1069,38 @@ export function Footer() {
                 )}
               </div>
             )}
+            {(siteContent?.school.udiseCode ||
+              siteContent?.school.boardAffiliation ||
+              siteContent?.school.affiliationNoteEn) && (
+              <div className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                {siteContent?.school.udiseCode && (
+                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
+                      {lang === 'as' ? 'UDISE ক’ড' : 'UDISE Code'}
+                    </p>
+                    <p className="font-mono-tabular font-semibold text-white mt-0.5">
+                      {siteContent.school.udiseCode}
+                    </p>
+                  </div>
+                )}
+                {(siteContent?.school.boardAffiliation ||
+                  siteContent?.school.affiliationNoteEn) && (
+                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
+                      {lang === 'as' ? 'ব’ৰ্ড সংযুক্তি' : 'Board Affiliation'}
+                    </p>
+                    <p className="font-semibold text-white mt-0.5">
+                      {lang === 'as'
+                        ? siteContent.school.affiliationNoteAs ||
+                          siteContent.school.boardAffiliation ||
+                          siteContent.school.affiliationNoteEn
+                        : siteContent.school.boardAffiliation ||
+                          siteContent.school.affiliationNoteEn}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Card 2: Policies & Important Links in 2 columns + Connect with us */}
@@ -1129,6 +1161,66 @@ export function Footer() {
                 className="text-slate-200 hover:text-[#E6D399] transition-colors"
               >
                 {t.nav.notices}
+              </a>
+              <a
+                href="/academic-calendar"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/academic-calendar');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'শৈক্ষিক পঞ্জিকা' : 'Academic Calendar'}
+              </a>
+              <a
+                href="/holiday-list"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/holiday-list');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'বন্ধৰ তালিকা' : 'Holiday List'}
+              </a>
+              <a
+                href="/exam-routine"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/exam-routine');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'পৰীক্ষাৰ সূচী' : 'Exam Routine'}
+              </a>
+              <a
+                href="/rules"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/rules');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'নিয়মাৱলী' : 'Rules & Conduct'}
+              </a>
+              <a
+                href="/transport"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/transport');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'পৰিবহণ সেৱা' : 'Transport'}
+              </a>
+              <a
+                href="/activities"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/activities');
+                }}
+                className="text-slate-200 hover:text-[#E6D399] transition-colors"
+              >
+                {lang === 'as' ? 'কাৰ্যসূচী আৰু অনুষ্ঠান' : 'Activities'}
               </a>
               <a
                 href="/staff-login"

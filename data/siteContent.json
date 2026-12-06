@@ -29,23 +29,23 @@
   },
   "heroSlides": [],
   "quickLinksLeft": [
-    { "id": "sp-adm-enq", "labelEn": "Admission Enquiry", "labelAs": "নামভৰ্তি অনুসন্ধান", "path": "/admissions", "icon": "GraduationCap", "openInNewTab": false, "isNew": false, "order": 0, "visible": true, "status": "published" },
-    { "id": "sp-adm-proc", "labelEn": "Admission Process", "labelAs": "নামভৰ্তি প্ৰক্ৰিয়া", "path": "/admissions", "icon": "ClipboardList", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" },
-    { "id": "sp-cal", "labelEn": "Academic Calendar", "labelAs": "শৈক্ষিক পঞ্জিকা", "path": "/academics", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 2, "visible": true, "status": "published" },
-    { "id": "sp-exam", "labelEn": "Exam Routine", "labelAs": "পৰীক্ষাৰ সূচী", "path": "/notices?category=Exam", "icon": "Clock", "openInNewTab": false, "isNew": false, "order": 3, "visible": true, "status": "published" },
-    { "id": "sp-holiday", "labelEn": "Holiday List", "labelAs": "বন্ধৰ তালিকা", "path": "/notices?category=Holiday", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 4, "visible": true, "status": "published" },
+    { "id": "sp-adm-enq", "labelEn": "Admission Enquiry", "labelAs": "নামভৰ্তি অনুসন্ধান", "path": "/admission", "icon": "GraduationCap", "openInNewTab": false, "isNew": false, "order": 0, "visible": true, "status": "published" },
+    { "id": "sp-adm-proc", "labelEn": "Admission Process", "labelAs": "নামভৰ্তি প্ৰক্ৰিয়া", "path": "/admission", "icon": "ClipboardList", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" },
+    { "id": "sp-cal", "labelEn": "Academic Calendar", "labelAs": "শৈক্ষিক পঞ্জিকা", "path": "/academic-calendar", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 2, "visible": true, "status": "published" },
+    { "id": "sp-exam", "labelEn": "Exam Routine", "labelAs": "পৰীক্ষাৰ সূচী", "path": "/exam-routine", "icon": "Clock", "openInNewTab": false, "isNew": false, "order": 3, "visible": true, "status": "published" },
+    { "id": "sp-holiday", "labelEn": "Holiday List", "labelAs": "বন্ধৰ তালিকা", "path": "/holiday-list", "icon": "Calendar", "openInNewTab": false, "isNew": false, "order": 4, "visible": true, "status": "published" },
     { "id": "sp-notices", "labelEn": "Notices & Circulars", "labelAs": "জাননী আৰু বিজ্ঞপ্তি", "path": "/notices", "icon": "Bell", "openInNewTab": false, "isNew": false, "order": 5, "visible": true, "status": "published" },
     { "id": "sp-downloads", "labelEn": "Downloads (Prospectus, Syllabus, Forms)", "labelAs": "ডাউনলোড (বিৱৰণ পত্ৰ, পাঠ্যক্ৰম, প্ৰপত্ৰ)", "path": "/downloads", "icon": "Download", "openInNewTab": false, "isNew": false, "order": 6, "visible": true, "status": "published" },
-    { "id": "sp-rules", "labelEn": "Rules & Regulations", "labelAs": "নিয়ম আৰু নীতি-নিৰ্দেশনা", "path": "/coming-soon/rules-and-regulations", "icon": "FileCheck2", "openInNewTab": false, "isNew": false, "order": 7, "visible": true, "status": "published" },
+    { "id": "sp-rules", "labelEn": "Rules & Regulations", "labelAs": "নিয়ম আৰু নীতি-নিৰ্দেশনা", "path": "/rules", "icon": "FileCheck2", "openInNewTab": false, "isNew": false, "order": 7, "visible": true, "status": "published" },
     { "id": "sp-faculty", "labelEn": "Faculty & Staff", "labelAs": "শিক্ষক আৰু কৰ্মচাৰী", "path": "/faculty", "icon": "Users", "openInNewTab": false, "isNew": false, "order": 8, "visible": true, "status": "published" },
-    { "id": "sp-transport", "labelEn": "Transport", "labelAs": "পৰিবহণ সেৱা", "path": "/coming-soon/transport", "icon": "Bus", "openInNewTab": false, "isNew": false, "order": 9, "visible": true, "status": "published" },
-    { "id": "sp-events", "labelEn": "Activities & Events", "labelAs": "কাৰ্যসূচী আৰু অনুষ্ঠান", "path": "/gallery", "icon": "Sparkles", "openInNewTab": false, "isNew": false, "order": 10, "visible": true, "status": "published" },
+    { "id": "sp-transport", "labelEn": "Transport", "labelAs": "পৰিবহণ সেৱা", "path": "/transport", "icon": "Bus", "openInNewTab": false, "isNew": false, "order": 9, "visible": true, "status": "published" },
+    { "id": "sp-events", "labelEn": "Activities & Events", "labelAs": "কাৰ্যসূচী আৰু অনুষ্ঠান", "path": "/activities", "icon": "Sparkles", "openInNewTab": false, "isNew": false, "order": 10, "visible": true, "status": "published" },
     { "id": "sp-links", "labelEn": "Important Links", "labelAs": "গুৰুত্বপূৰ্ণ লিংকসমূহ", "path": "/#important-links", "icon": "Link2", "openInNewTab": false, "isNew": false, "order": 11, "visible": true, "status": "published" },
     { "id": "sp-contact", "labelEn": "Contact School Office", "labelAs": "বিদ্যালয় কাৰ্যালয়ৰ সৈতে যোগাযোগ", "path": "/contact", "icon": "Phone", "openInNewTab": false, "isNew": false, "order": 12, "visible": true, "status": "published" }
   ],
   "quickLinksRight": [
     { "id": "st-new-admission", "labelEn": "New Admission", "labelAs": "নতুন নামভৰ্তি", "path": "/admission/apply", "icon": "GraduationCap", "openInNewTab": false, "isNew": true, "order": 0, "visible": true, "status": "published" },
-    { "id": "st-login", "labelEn": "Student Login", "labelAs": "ছাত্ৰ লগইন", "path": "/student-login", "icon": "Lock", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" }
+    { "id": "st-login", "labelEn": "Student Login", "labelAs": "ছাত্ৰ লগইন", "path": "/student/login", "icon": "Lock", "openInNewTab": false, "isNew": false, "order": 1, "visible": true, "status": "published" }
   ],
   "customPages": [],
   "glimpses": [],

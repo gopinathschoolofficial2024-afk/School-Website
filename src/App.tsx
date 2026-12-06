@@ -6,26 +6,42 @@ import { SchoolCrest } from './components/SchoolCrest';
 import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from './config/branding';
 import { HomePage } from './pages/HomePage';
 import {
-  AboutPage,
   AcademicsPage,
-  AdministrationPage,
   AdmissionsPage,
   ComingSoonPage,
-  ContactPage,
   CustomCmsPageView,
-  DownloadsPage,
-  FacultyPage,
-  GalleryPage,
   LegalPage,
-  NoticesPage,
 } from './pages/PublicPages';
+import {
+  PublicGalleryAlbumDetailPage,
+  PublicGalleryAlbumsPage,
+  PublicNoticeDetailPage,
+  PublicNoticesListPage,
+} from './pages/PublicNoticesAndGalleryPages';
+import {
+  PublicAboutPage,
+  PublicAcademicCalendarPage,
+  PublicActivitiesPage,
+  PublicAdministrationPage,
+  PublicContactPage,
+  PublicDownloadsPage,
+  PublicExamRoutinePage,
+  PublicFacultyPage,
+  PublicHolidayListPage,
+  PublicRulesPage,
+  PublicTransportPage,
+} from './pages/PublicContentPages';
 import { PortalAuthPage } from './pages/PortalAuthPage';
 import { PortalDashboardPage } from './pages/PortalDashboardPage';
 import { StaffAuthPage } from './pages/StaffAuthPage';
 import { StaffDashboardPage } from './pages/StaffDashboardPage';
-import { AdmissionApplyPage } from './pages/AdmissionApplyPage';
-import { AdmissionTrackPage } from './pages/AdmissionTrackPage';
 import { VerifyReceiptPage } from './pages/VerifyReceiptPage';
+import { OnlineAdmissionInfoPage } from './pages/OnlineAdmissionInfoPage';
+import { OnlineAdmissionApplyPage } from './pages/OnlineAdmissionApplyPage';
+import { OnlineAdmissionSuccessPage } from './pages/OnlineAdmissionSuccessPage';
+import { OnlineAdmissionTrackPage } from './pages/OnlineAdmissionTrackPage';
+import { StudentLoginPage } from './pages/StudentLoginPage';
+import { StudentDashboardPage } from './pages/StudentDashboardPage';
 
 function SplashLoadingScreen() {
   return (
@@ -159,36 +175,69 @@ function RouterView() {
       return <ComingSoonPage featureSlug={featureSlug} />;
     }
 
+    if (route.startsWith('/notices/')) {
+      const noticeId = decodeURIComponent(route.slice('/notices/'.length));
+      if (noticeId) {
+        return <PublicNoticeDetailPage id={noticeId} />;
+      }
+    }
+
+    if (route.startsWith('/gallery/')) {
+      const albumId = decodeURIComponent(route.slice('/gallery/'.length));
+      if (albumId) {
+        return <PublicGalleryAlbumDetailPage id={albumId} />;
+      }
+    }
+
     switch (route) {
       case '/':
         return <HomePage />;
       case '/about':
-        return <AboutPage />;
+        return <PublicAboutPage />;
       case '/administration':
-        return <AdministrationPage />;
+        return <PublicAdministrationPage />;
       case '/academics':
         return <AcademicsPage />;
+      case '/academic-calendar':
+        return <PublicAcademicCalendarPage />;
+      case '/holiday-list':
+        return <PublicHolidayListPage />;
+      case '/exam-routine':
+        return <PublicExamRoutinePage />;
       case '/admission':
+        return <OnlineAdmissionInfoPage />;
       case '/admissions':
         return <AdmissionsPage />;
       case '/admission/apply':
-        return <AdmissionApplyPage />;
+        return <OnlineAdmissionApplyPage />;
+      case '/admission/success':
+        return <OnlineAdmissionSuccessPage />;
       case '/admission/track':
-        return <AdmissionTrackPage />;
+        return <OnlineAdmissionTrackPage />;
       case '/admission/verify-receipt':
         return <VerifyReceiptPage />;
+      case '/student/login':
+        return <StudentLoginPage />;
+      case '/student/dashboard':
+        return <StudentDashboardPage />;
       case '/notices':
-        return <NoticesPage />;
+        return <PublicNoticesListPage />;
       case '/downloads':
-        return <DownloadsPage />;
+        return <PublicDownloadsPage />;
+      case '/rules':
+        return <PublicRulesPage />;
+      case '/transport':
+        return <PublicTransportPage />;
+      case '/activities':
+        return <PublicActivitiesPage />;
       case '/coming-soon':
         return <ComingSoonPage />;
       case '/gallery':
-        return <GalleryPage />;
+        return <PublicGalleryAlbumsPage />;
       case '/faculty':
-        return <FacultyPage />;
+        return <PublicFacultyPage />;
       case '/contact':
-        return <ContactPage />;
+        return <PublicContactPage />;
       case '/privacy':
         return <LegalPage mode="privacy" />;
       case '/terms':

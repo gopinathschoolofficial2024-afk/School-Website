@@ -55,6 +55,16 @@ import {
   DEFAULT_FOCAL_Y,
   DEFAULT_SLIDER_ASPECT,
 } from '../utils/heroCrop';
+import {
+  getNotices,
+  getSchoolInfo,
+  getSliderImages,
+  isNoticeRecent,
+  isSafeHref,
+  type PublicNoticeRecord,
+  type SchoolInfoRecord,
+  type SliderImageRecord,
+} from '../services/api';
 
 type SectionAccent = 'navy' | 'gold' | 'teal' | 'indigo' | 'orange' | 'rose';
 
@@ -173,31 +183,35 @@ function parseDayMonth(dateStr: string): { day: string; month: string } {
 }
 
 const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
-  { id: 'sp-adm-enq', labelEn: 'Admission Enquiry', labelAs: 'নামভৰ্তি অনুসন্ধান', path: '/admissions', icon: 'GraduationCap', openInNewTab: false, isNew: false },
-  { id: 'sp-adm-proc', labelEn: 'Admission Process', labelAs: 'নামভৰ্তি প্ৰক্ৰিয়া', path: '/admissions', icon: 'ClipboardList', openInNewTab: false, isNew: false },
-  { id: 'sp-cal', labelEn: 'Academic Calendar', labelAs: 'শৈক্ষিক পঞ্জিকা', path: '/academics', icon: 'Calendar', openInNewTab: false, isNew: false },
-  { id: 'sp-exam', labelEn: 'Exam Routine', labelAs: 'পৰীক্ষাৰ সূচী', path: '/notices?category=Exam', icon: 'Clock', openInNewTab: false, isNew: false },
-  { id: 'sp-holiday', labelEn: 'Holiday List', labelAs: 'বন্ধৰ তালিকা', path: '/notices?category=Holiday', icon: 'Calendar', openInNewTab: false, isNew: false },
+  { id: 'sp-adm-enq', labelEn: 'Admission Enquiry', labelAs: 'নামভৰ্তি অনুসন্ধান', path: '/admission', icon: 'GraduationCap', openInNewTab: false, isNew: false },
+  { id: 'sp-adm-proc', labelEn: 'Admission Process', labelAs: 'নামভৰ্তি প্ৰক্ৰিয়া', path: '/admission', icon: 'ClipboardList', openInNewTab: false, isNew: false },
+  { id: 'sp-cal', labelEn: 'Academic Calendar', labelAs: 'শৈক্ষিক পঞ্জিকা', path: '/academic-calendar', icon: 'Calendar', openInNewTab: false, isNew: false },
+  { id: 'sp-exam', labelEn: 'Exam Routine', labelAs: 'পৰীক্ষাৰ সূচী', path: '/exam-routine', icon: 'Clock', openInNewTab: false, isNew: false },
+  { id: 'sp-holiday', labelEn: 'Holiday List', labelAs: 'বন্ধৰ তালিকা', path: '/holiday-list', icon: 'Calendar', openInNewTab: false, isNew: false },
   { id: 'sp-notices', labelEn: 'Notices & Circulars', labelAs: 'জাননী আৰু বিজ্ঞপ্তি', path: '/notices', icon: 'Bell', openInNewTab: false, isNew: false },
   { id: 'sp-downloads', labelEn: 'Downloads (Prospectus, Syllabus, Forms)', labelAs: 'ডাউনলোড (বিৱৰণ পত্ৰ, পাঠ্যক্ৰম, প্ৰপত্ৰ)', path: '/downloads', icon: 'Download', openInNewTab: false, isNew: false },
-  { id: 'sp-rules', labelEn: 'Rules & Regulations', labelAs: 'নিয়ম আৰু নীতি-নিৰ্দেশনা', path: '/coming-soon/rules-and-regulations', icon: 'FileCheck2', openInNewTab: false, isNew: false },
+  { id: 'sp-rules', labelEn: 'Rules & Regulations', labelAs: 'নিয়ম আৰু নীতি-নিৰ্দেশনা', path: '/rules', icon: 'FileCheck2', openInNewTab: false, isNew: false },
   { id: 'sp-faculty', labelEn: 'Faculty & Staff', labelAs: 'শিক্ষক আৰু কৰ্মচাৰী', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
-  { id: 'sp-transport', labelEn: 'Transport', labelAs: 'পৰিবহণ সেৱা', path: '/coming-soon/transport', icon: 'Bus', openInNewTab: false, isNew: false },
-  { id: 'sp-events', labelEn: 'Activities & Events', labelAs: 'কাৰ্যসূচী আৰু অনুষ্ঠান', path: '/gallery', icon: 'Sparkles', openInNewTab: false, isNew: false },
+  { id: 'sp-transport', labelEn: 'Transport', labelAs: 'পৰিবহণ সেৱা', path: '/transport', icon: 'Bus', openInNewTab: false, isNew: false },
+  { id: 'sp-events', labelEn: 'Activities & Events', labelAs: 'কাৰ্যসূচী আৰু অনুষ্ঠান', path: '/activities', icon: 'Sparkles', openInNewTab: false, isNew: false },
   { id: 'sp-links', labelEn: 'Important Links', labelAs: 'গুৰুত্বপূৰ্ণ লিংকসমূহ', path: '/#important-links', icon: 'Link2', openInNewTab: false, isNew: false },
   { id: 'sp-contact', labelEn: 'Contact School Office', labelAs: 'বিদ্যালয় কাৰ্যালয়ৰ সৈতে যোগাযোগ', path: '/contact', icon: 'Phone', openInNewTab: false, isNew: false },
 ];
 
 const DEFAULT_STUDENT_PORTAL_LINKS: QuickLinkConfigItem[] = [
   { id: 'st-new-admission', labelEn: 'New Admission', labelAs: 'নতুন নামভৰ্তি', path: '/admission/apply', icon: 'GraduationCap', openInNewTab: false, isNew: true },
-  { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/student-login', icon: 'Lock', openInNewTab: false, isNew: false },
+  { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/student/login', icon: 'Lock', openInNewTab: false, isNew: false },
 ];
 
 export function HomePage() {
   const { lang, t, navigate, siteContent } = useApp();
 
-  // Notices from ERP + siteContent
+  // Notices from ERP + siteContent + contentApi
   const [erpNotices, setErpNotices] = useState<NoticeItem[]>([]);
+  const [apiSlides, setApiSlides] = useState<SliderImageRecord[]>([]);
+  const [apiNotices, setApiNotices] = useState<PublicNoticeRecord[]>([]);
+  const [apiSchoolInfo, setApiSchoolInfo] = useState<SchoolInfoRecord | null>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   // Achievements strictly from ERP
   const [achievementsConnected, setAchievementsConnected] = useState(false);
   const [achievementSessions, setAchievementSessions] = useState<string[]>(['2026-27']);
@@ -246,6 +260,44 @@ export function HomePage() {
       .getNotices()
       .then((res) => setErpNotices(res.notices || []))
       .catch(() => setErpNotices([]));
+
+    let active = true;
+    getSliderImages()
+      .then((items) => {
+        if (active) setApiSlides(items);
+      })
+      .catch(() => {
+        if (active) setApiSlides([]);
+      });
+    getNotices({ page: 1, pageSize: 6 })
+      .then((res) => {
+        if (active) setApiNotices(res.items || []);
+      })
+      .catch(() => {
+        if (active) setApiNotices([]);
+      });
+    getSchoolInfo()
+      .then((info) => {
+        if (active) setApiSchoolInfo(info);
+      })
+      .catch(() => {
+        if (active) setApiSchoolInfo(null);
+      });
+
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setPrefersReducedMotion(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => {
+        active = false;
+        mq.removeEventListener?.('change', onChange);
+      };
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -267,7 +319,7 @@ export function HomePage() {
 
   const slides = useMemo(() => {
     const rawSlides = siteContent?.heroSlides || [];
-    return rawSlides
+    const cmsSlides = rawSlides
       .map((s, idx) => ({ slide: s, idx }))
       .filter(({ slide }) => slide.active !== false && Boolean(slide.image || slide.imageUrl))
       .sort((a, b) => (a.slide.order ?? a.idx) - (b.slide.order ?? b.idx))
@@ -295,7 +347,26 @@ export function HomePage() {
         imageWidth: slide.imageWidth,
         imageHeight: slide.imageHeight,
       }));
-  }, [siteContent?.heroSlides, lang]);
+
+    if (cmsSlides.length > 0) return cmsSlides;
+
+    return apiSlides
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .filter((s) => Boolean(s.imageUrl))
+      .map((s) => ({
+        id: s.id,
+        src: s.imageUrl,
+        title: (s.title || '').trim(),
+        caption: (s.caption || '').trim(),
+        focalX: DEFAULT_FOCAL_X,
+        focalY: DEFAULT_FOCAL_Y,
+        fitMode: 'cover' as const,
+        faceBounds: null,
+        imageWidth: undefined,
+        imageHeight: undefined,
+      }));
+  }, [siteContent?.heroSlides, apiSlides, lang]);
 
   const safeSlideIdx = slides.length > 0 ? slideIdx % slides.length : 0;
   const activeSlide = slides.length > 0 ? slides[safeSlideIdx] : null;
@@ -329,12 +400,12 @@ export function HomePage() {
   }, [slideIdx, slides.length]);
 
   useEffect(() => {
-    if (slides.length <= 1 || isHoverPaused || isTouchPaused) return;
+    if (slides.length <= 1 || isHoverPaused || isTouchPaused || prefersReducedMotion) return;
     const id = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => window.clearInterval(id);
-  }, [slides.length, isHoverPaused, isTouchPaused]);
+  }, [slides.length, isHoverPaused, isTouchPaused, prefersReducedMotion]);
 
   // Preload next image so cross-fade stays instantaneous; keep remaining images lazy
   useEffect(() => {
@@ -365,8 +436,28 @@ export function HomePage() {
   };
 
   const allNotices = useMemo(() => {
-    return [...erpNotices, ...(siteContent?.notices || [])];
-  }, [erpNotices, siteContent?.notices]);
+    const primary = [...erpNotices, ...(siteContent?.notices || [])].map((n) => ({
+      id: n.id,
+      titleEn: n.titleEn,
+      titleAs: n.titleAs,
+      date: n.date,
+      category: n.category,
+      pinned: Boolean(n.pinned),
+      isNew: Boolean(n.isNew || isNoticeRecent(n.date, 7)),
+      detailPath: '/notices',
+    }));
+    if (primary.length > 0) return primary;
+    return apiNotices.map((n) => ({
+      id: n.id,
+      titleEn: n.title,
+      titleAs: n.title,
+      date: n.date,
+      category: n.type,
+      pinned: n.pinned,
+      isNew: isNoticeRecent(n.date, 7),
+      detailPath: `/notices/${encodeURIComponent(n.id)}`,
+    }));
+  }, [erpNotices, siteContent?.notices, apiNotices]);
 
   const tickerItems = useMemo(() => {
     const anns = (siteContent?.announcements || []).map((a) => ({
@@ -380,7 +471,7 @@ export function HomePage() {
       id: n.id,
       text: lang === 'as' ? n.titleAs || n.titleEn : n.titleEn,
       date: n.date,
-      linkUrl: '/notices',
+      linkUrl: n.detailPath || `/notices/${encodeURIComponent(n.id)}`,
       openInNewTab: false,
     }));
     return [...anns, ...nts];
@@ -436,7 +527,25 @@ export function HomePage() {
   const glimpses = siteContent?.glimpses || [];
   const newsEvents = siteContent?.newsEvents || [];
   const videoGallery = siteContent?.videoGallery || [];
-  const importantLinks = siteContent?.importantLinks || [];
+  const importantLinks = useMemo(() => {
+    const cmsLinks = siteContent?.importantLinks || [];
+    if (cmsLinks.length > 0) {
+      return cmsLinks.map((link) => ({
+        id: link.id,
+        title: link.title,
+        url: link.url,
+        logoUrl: link.logoUrl,
+        isExternal: link.url.startsWith('http://') || link.url.startsWith('https://'),
+      }));
+    }
+    return (apiSchoolInfo?.importantLinks || []).map((link) => ({
+      id: link.id,
+      title: lang === 'as' ? link.labelAs || link.labelEn : link.labelEn,
+      url: link.url,
+      logoUrl: undefined,
+      isExternal: link.isExternal,
+    }));
+  }, [siteContent?.importantLinks, apiSchoolInfo?.importantLinks, lang]);
 
   const principalMsg =
     lang === 'as'
@@ -820,10 +929,10 @@ export function HomePage() {
 
                 {/* Option 2: Student Login */}
                 <a
-                  href="/student-login"
+                  href="/student/login"
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate('/student-login');
+                    navigate('/student/login');
                   }}
                   className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
                 >
@@ -1124,13 +1233,13 @@ export function HomePage() {
 
                 {allNotices.length > 0 ? (
                   <div className="divide-y divide-slate-100 max-h-[430px] overflow-y-auto custom-gold-scroll pr-1">
-                    {allNotices.slice(0, 8).map((n) => {
+                    {allNotices.slice(0, 5).map((n) => {
                       const { day, month } = parseDayMonth(n.date);
                       return (
                         <button
                           key={n.id}
                           type="button"
-                          onClick={() => navigate('/notices')}
+                          onClick={() => navigate(n.detailPath || '/notices')}
                           className="group w-full py-3 flex items-start gap-3 text-left hover:bg-[#FFF7ED]/70 rounded-xl px-2 transition-colors"
                         >
                           <div className="w-11 rounded-xl bg-gradient-to-br from-[#0B1F4A] to-[#1B428A] text-white text-center py-1.5 shrink-0 shadow-xs">
@@ -1139,7 +1248,7 @@ export function HomePage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-1.5">
-                              <p className="text-xs font-semibold text-[#0B1F4A] group-hover:text-[#C2410C] line-clamp-2 leading-snug flex-1 transition-colors">
+                              <p className="text-sm font-semibold text-[#0B1F4A] group-hover:text-[#C2410C] line-clamp-2 leading-snug flex-1 transition-colors">
                                 {lang === 'as' ? n.titleAs || n.titleEn : n.titleEn}
                               </p>
                               {n.isNew && (
@@ -1148,9 +1257,9 @@ export function HomePage() {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 mt-0.5">
                               {n.category}
-                              {n.pinned ? ' · Pinned' : ''}
+                              {n.pinned ? (lang === 'as' ? ' · পিন কৰা' : ' · Pinned') : ''}
                             </p>
                           </div>
                         </button>
@@ -1387,31 +1496,48 @@ export function HomePage() {
 
             {importantLinks.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                {importantLinks.map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group card-gradient-border card-theme-teal bg-white p-4 flex flex-col items-center justify-center text-center gap-2"
-                  >
-                    {link.logoUrl ? (
-                      <img
-                        src={link.logoUrl}
-                        alt={link.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="h-10 w-auto object-contain grayscale group-hover:grayscale-0 transition-all"
-                      />
+                {importantLinks
+                  .filter((link) => isSafeHref(link.url))
+                  .map((link) =>
+                    link.isExternal ? (
+                      <a
+                        key={link.id}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group card-gradient-border card-theme-teal bg-white p-4 flex flex-col items-center justify-center text-center gap-2"
+                      >
+                        {link.logoUrl ? (
+                          <img
+                            src={link.logoUrl}
+                            alt={link.title}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            className="h-10 w-auto object-contain grayscale group-hover:grayscale-0 transition-all"
+                          />
+                        ) : (
+                          <Link2 className="w-6 h-6 text-[#0F766E] group-hover:text-[#0B1F4A] transition-colors" />
+                        )}
+                        <span className="text-xs font-semibold text-slate-600 group-hover:text-[#0B1F4A] inline-flex items-center gap-1">
+                          {link.title}
+                          <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                        </span>
+                      </a>
                     ) : (
-                      <Link2 className="w-6 h-6 text-[#0F766E] group-hover:text-[#0B1F4A] transition-colors" />
-                    )}
-                    <span className="text-xs font-semibold text-slate-600 group-hover:text-[#0B1F4A] inline-flex items-center gap-1">
-                      {link.title}
-                      <ExternalLink className="w-3 h-3 opacity-60" />
-                    </span>
-                  </a>
-                ))}
+                      <button
+                        key={link.id}
+                        type="button"
+                        onClick={() => navigate(link.url)}
+                        className="group card-gradient-border card-theme-teal bg-white p-4 flex flex-col items-center justify-center text-center gap-2"
+                      >
+                        <Link2 className="w-6 h-6 text-[#0F766E] group-hover:text-[#0B1F4A] transition-colors" />
+                        <span className="text-xs font-semibold text-slate-600 group-hover:text-[#0B1F4A] inline-flex items-center gap-1">
+                          {link.title}
+                          <ArrowRight className="w-3 h-3 opacity-60 shrink-0" />
+                        </span>
+                      </button>
+                    )
+                  )}
               </div>
             ) : (
               <EmptyState

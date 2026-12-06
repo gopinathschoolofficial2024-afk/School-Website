@@ -1,0 +1,469 @@
+import {
+  ApiValidationError,
+  assertMockMode,
+  mockDelay,
+  readLocalJson,
+  sanitizeMobile,
+  sanitizeText,
+  writeLocalJson,
+} from './client';
+import {
+  SAMPLE_ALBUMS,
+  SAMPLE_CALENDAR_EVENTS,
+  SAMPLE_DOWNLOADS,
+  SAMPLE_EXAM_ROUTINES,
+  SAMPLE_FACULTY,
+  SAMPLE_HOLIDAYS,
+  SAMPLE_NOTICES,
+  SAMPLE_SCHOOL_INFO,
+  SAMPLE_SLIDER_IMAGES,
+} from './mockContentSample';
+
+export type PublicNoticeType =
+  | 'Notice'
+  | 'Update'
+  | 'Event'
+  | 'Result'
+  | 'Admission'
+  | 'Holiday';
+
+export const PUBLIC_NOTICE_TYPES: PublicNoticeType[] = [
+  'Notice',
+  'Update',
+  'Event',
+  'Result',
+  'Admission',
+  'Holiday',
+];
+
+export interface SliderImageRecord {
+  id: string;
+  imageUrl: string;
+  title: string;
+  caption: string;
+  alt: string;
+  order: number;
+}
+
+export interface PublicNoticeRecord {
+  id: string;
+  title: string;
+  type: PublicNoticeType;
+  date: string; // YYYY-MM-DD
+  pinned: boolean;
+  summary: string;
+  body: string;
+  attachmentLabel?: string;
+  attachmentUrl?: string;
+  imageUrl?: string;
+}
+
+export interface GetNoticesParams {
+  type?: PublicNoticeType | 'All';
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface GetNoticesResult {
+  items: PublicNoticeRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface GalleryPhotoRecord {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+export interface GalleryAlbumSummary {
+  id: string;
+  title: string;
+  date: string;
+  description: string;
+  coverUrl: string;
+  photoCount: number;
+}
+
+export interface GalleryAlbumDetail extends GalleryAlbumSummary {
+  photos: GalleryPhotoRecord[];
+}
+
+/**
+ * STRICT PRIVACY: Faculty records expose ONLY photo, name, designation, and qualification.
+ * No phone number, email, address, or personal data.
+ */
+export interface FacultyCardRecord {
+  id: string;
+  photoUrl: string;
+  name: string;
+  designation: string;
+  qualification: string;
+}
+
+export type DownloadCategory = 'Prospectus' | 'Syllabus' | 'Forms';
+
+export interface DownloadFileRecord {
+  id: string;
+  title: string;
+  category: DownloadCategory;
+  sizeLabel: string;
+  updatedAt: string;
+  downloadUrl: string;
+  description?: string;
+}
+
+export interface CalendarEventRecord {
+  id: string;
+  date: string;
+  title: string;
+  category: string;
+  description?: string;
+}
+
+export interface HolidayRecord {
+  id: string;
+  date: string;
+  day: string;
+  occasion: string;
+  type: string;
+}
+
+export interface ExamRoutineRow {
+  date: string;
+  day: string;
+  time: string;
+  subject: string;
+}
+
+export interface ExamRoutineRecord {
+  className: string;
+  examTitle: string;
+  published: boolean;
+  rows: ExamRoutineRow[];
+}
+
+export interface ImportantLinkRecord {
+  id: string;
+  labelEn: string;
+  labelAs: string;
+  url: string;
+  isExternal: boolean;
+}
+
+export interface SchoolInfoRecord {
+  isSample?: boolean;
+  schoolNameEn: string;
+  schoolNameAs: string;
+  taglineEn: string;
+  taglineAs: string;
+  addressEn: string;
+  addressAs: string;
+  udiseCode: string;
+  boardAffiliation: string;
+  establishedYear: string;
+  session: string;
+  logoUrl: string;
+  phones: string[];
+  email: string;
+  officeHoursEn: string;
+  officeHoursAs: string;
+  mapLink: string;
+  about: {
+    overview: string;
+    history: string;
+    vision: string;
+    mission: string;
+  };
+  principal: {
+    name: string;
+    qualification: string;
+    photoUrl: string;
+    message: string;
+  };
+  managingCommittee: Array<{
+    id: string;
+    name: string;
+    role: string;
+    note?: string;
+  }>;
+  rules: Array<{
+    id: string;
+    title: string;
+    detail: string;
+  }>;
+  transport: {
+    summary: string;
+    routes: Array<{
+      id: string;
+      routeName: string;
+      stops: string;
+      pickupTime: string;
+      dropTime: string;
+    }>;
+  };
+  activities: Array<{
+    id: string;
+    title: string;
+    category: string;
+    description: string;
+  }>;
+  importantLinks: ImportantLinkRecord[];
+}
+
+export interface ContactEnquiryInput {
+  name: string;
+  mobile: string;
+  email?: string;
+  subject: string;
+  message: string;
+  captchaToken: string;
+}
+
+export interface ContactEnquiryResult {
+  success: boolean;
+  referenceId: string;
+  submittedAt: string;
+  message: string;
+}
+
+const STORAGE_KEYS = {
+  slider: 'gbss_phase3_mock_slider_v1',
+  notices: 'gbss_phase3_mock_notices_v1',
+  albums: 'gbss_phase3_mock_albums_v1',
+  faculty: 'gbss_phase3_mock_faculty_v1',
+  downloads: 'gbss_phase3_mock_downloads_v1',
+  calendar: 'gbss_phase3_mock_calendar_v1',
+  holidays: 'gbss_phase3_mock_holidays_v1',
+  examRoutines: 'gbss_phase3_mock_exam_routines_v1',
+  schoolInfo: 'gbss_phase3_mock_school_info_v1',
+  enquiries: 'gbss_phase3_mock_enquiries_v1',
+} as const;
+
+export function isNoticeRecent(dateIso: string, withinDays = 7): boolean {
+  if (!dateIso) return false;
+  const parsed = new Date(dateIso);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const diffMs = Date.now() - parsed.getTime();
+  return diffMs >= -86_400_000 && diffMs <= withinDays * 86_400_000;
+}
+
+export function isSafeHref(url: string | undefined): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  return (
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://')
+  );
+}
+
+export async function getSliderImages(): Promise<SliderImageRecord[]> {
+  assertMockMode('getSliderImages');
+  await mockDelay(60);
+  const stored = readLocalJson<SliderImageRecord[]>(
+    STORAGE_KEYS.slider,
+    SAMPLE_SLIDER_IMAGES
+  );
+  return [...stored].sort((a, b) => a.order - b.order);
+}
+
+export async function getNotices(
+  params: GetNoticesParams = {}
+): Promise<GetNoticesResult> {
+  assertMockMode('getNotices');
+  await mockDelay(70);
+  const all = readLocalJson<PublicNoticeRecord[]>(STORAGE_KEYS.notices, SAMPLE_NOTICES);
+  const type = params.type && params.type !== 'All' ? params.type : null;
+  const q = sanitizeText(params.q || '', 120).toLowerCase();
+  const pageSize = Math.max(1, Math.min(50, params.pageSize ?? 10));
+
+  const filtered = all
+    .filter((item) => {
+      if (type && item.type !== type) return false;
+      if (q) {
+        const hay = `${item.title} ${item.summary} ${item.body} ${item.type}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.date.localeCompare(a.date);
+    });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.max(1, Math.min(totalPages, params.page ?? 1));
+  const start = (page - 1) * pageSize;
+
+  return {
+    items: filtered.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize,
+    totalPages,
+  };
+}
+
+export async function getNotice(id: string): Promise<PublicNoticeRecord | null> {
+  assertMockMode('getNotice');
+  await mockDelay(60);
+  const cleanId = sanitizeText(id, 80);
+  if (!cleanId) return null;
+  const all = readLocalJson<PublicNoticeRecord[]>(STORAGE_KEYS.notices, SAMPLE_NOTICES);
+  return all.find((n) => n.id === cleanId) || null;
+}
+
+export async function getAlbums(): Promise<GalleryAlbumSummary[]> {
+  assertMockMode('getAlbums');
+  await mockDelay(70);
+  const albums = readLocalJson<GalleryAlbumDetail[]>(STORAGE_KEYS.albums, SAMPLE_ALBUMS);
+  return albums.map((a) => ({
+    id: a.id,
+    title: a.title,
+    date: a.date,
+    description: a.description,
+    coverUrl: a.coverUrl,
+    photoCount: a.photos.length,
+  }));
+}
+
+export async function getAlbum(id: string): Promise<GalleryAlbumDetail | null> {
+  assertMockMode('getAlbum');
+  await mockDelay(60);
+  const cleanId = sanitizeText(id, 80);
+  if (!cleanId) return null;
+  const albums = readLocalJson<GalleryAlbumDetail[]>(STORAGE_KEYS.albums, SAMPLE_ALBUMS);
+  return albums.find((a) => a.id === cleanId) || null;
+}
+
+export async function getFacultyList(): Promise<FacultyCardRecord[]> {
+  assertMockMode('getFacultyList');
+  await mockDelay(70);
+  const raw = readLocalJson<FacultyCardRecord[]>(STORAGE_KEYS.faculty, SAMPLE_FACULTY);
+  // Strip any stray personal keys even if present in storage
+  return raw.map((f) => ({
+    id: f.id,
+    photoUrl: f.photoUrl,
+    name: sanitizeText(f.name, 120),
+    designation: sanitizeText(f.designation, 120),
+    qualification: sanitizeText(f.qualification, 120),
+  }));
+}
+
+export async function getDownloads(
+  category?: DownloadCategory | 'All'
+): Promise<DownloadFileRecord[]> {
+  assertMockMode('getDownloads');
+  await mockDelay(60);
+  const items = readLocalJson<DownloadFileRecord[]>(
+    STORAGE_KEYS.downloads,
+    SAMPLE_DOWNLOADS
+  );
+  if (!category || category === 'All') return items;
+  return items.filter((d) => d.category === category);
+}
+
+export async function getCalendarEvents(): Promise<CalendarEventRecord[]> {
+  assertMockMode('getCalendarEvents');
+  await mockDelay(60);
+  const events = readLocalJson<CalendarEventRecord[]>(
+    STORAGE_KEYS.calendar,
+    SAMPLE_CALENDAR_EVENTS
+  );
+  return [...events].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export async function getHolidays(): Promise<HolidayRecord[]> {
+  assertMockMode('getHolidays');
+  await mockDelay(60);
+  const items = readLocalJson<HolidayRecord[]>(STORAGE_KEYS.holidays, SAMPLE_HOLIDAYS);
+  return [...items].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export async function getPublishedExamRoutine(className?: string): Promise<{
+  availableClasses: string[];
+  routine: ExamRoutineRecord | null;
+}> {
+  assertMockMode('getPublishedExamRoutine');
+  await mockDelay(70);
+  const all = readLocalJson<ExamRoutineRecord[]>(
+    STORAGE_KEYS.examRoutines,
+    SAMPLE_EXAM_ROUTINES
+  ).filter((r) => r.published);
+
+  const availableClasses = all.map((r) => r.className);
+  if (all.length === 0) {
+    return { availableClasses: [], routine: null };
+  }
+  const cleanClass = sanitizeText(className || '', 60);
+  const matched = cleanClass
+    ? all.find((r) => r.className.toLowerCase() === cleanClass.toLowerCase()) || null
+    : all[0];
+
+  return { availableClasses, routine: matched };
+}
+
+export async function getSchoolInfo(): Promise<SchoolInfoRecord> {
+  assertMockMode('getSchoolInfo');
+  await mockDelay(50);
+  return readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
+}
+
+export async function submitEnquiry(
+  input: ContactEnquiryInput
+): Promise<ContactEnquiryResult> {
+  assertMockMode('submitEnquiry');
+  await mockDelay(220);
+
+  const name = sanitizeText(input.name, 120);
+  const mobile = sanitizeMobile(input.mobile);
+  const email = sanitizeText(input.email || '', 120);
+  const subject = sanitizeText(input.subject, 160);
+  const message = sanitizeText(input.message, 1000);
+  const captchaToken = sanitizeText(input.captchaToken, 120);
+
+  if (name.length < 2) {
+    throw new ApiValidationError('Please enter your full name.');
+  }
+  if (mobile.length !== 10 || !/^[6-9]\d{9}$/.test(mobile)) {
+    throw new ApiValidationError('Please enter a valid 10-digit mobile number.');
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ApiValidationError('Please enter a valid email address.');
+  }
+  if (subject.length < 3) {
+    throw new ApiValidationError('Please enter a subject.');
+  }
+  if (message.length < 10) {
+    throw new ApiValidationError('Please enter a message (at least 10 characters).');
+  }
+  if (!captchaToken) {
+    throw new ApiValidationError('Please complete the human verification checkbox.');
+  }
+
+  const submittedAt = new Date().toISOString();
+  const existing = readLocalJson<Array<Record<string, string>>>(
+    STORAGE_KEYS.enquiries,
+    []
+  );
+  const referenceId = `ENQ-${new Date().getFullYear()}-${String(
+    existing.length + 1
+  ).padStart(4, '0')}`;
+
+  writeLocalJson(STORAGE_KEYS.enquiries, [
+    { referenceId, name, mobile, email, subject, message, submittedAt },
+    ...existing,
+  ]);
+
+  return {
+    success: true,
+    referenceId,
+    submittedAt,
+    message: 'Your enquiry has been recorded. The school office will respond shortly.',
+  };
+}

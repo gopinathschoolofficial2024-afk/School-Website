@@ -1,0 +1,101 @@
+# Phase 2 Frontend API Contract (`src/services/api/`)
+
+This document specifies every function exposed by `src/services/api/` as the contract for the future REST backend (e.g., PHP API hosted on Hostinger).
+
+## Environment Configuration
+
+| Variable | Values | Default | Description |
+| --- | --- | --- | --- |
+| `VITE_API_MODE` | `mock` \| `rest` | `mock` | Controls whether `src/services/api` uses the client-side `MockAdapter` (memory + `localStorage`/`sessionStorage`) or throws `ApiNotConnectedError` until the REST adapter is wired. |
+| `VITE_API_BASE_URL` | URL string | `""` | Base URL for the future Hostinger PHP API (e.g. `https://api.example.org/v1`). |
+
+## Standard Error Classes (`src/services/api/client.ts`)
+
+| Class | `code` | Typical HTTP Status | Meaning |
+| --- | --- | --- | --- |
+| `ApiNotConnectedError` | `API_NOT_CONNECTED` | `501` | Thrown when `VITE_API_MODE=rest` is enabled before the PHP backend adapter is implemented. |
+| `ApiValidationError` | `VALIDATION_ERROR` | `400` / `422` | Invalid or missing form input. |
+| `ApiAuthError` | `UNAUTHORIZED` | `401` | Invalid login credentials or expired/missing student session. |
+| `ApiRateLimitError` | `RATE_LIMITED` | `429` | Too many lookup/login attempts within the rate-limit window. |
+
+---
+
+## 1. Admission API (`src/services/api/admissionApi.ts`)
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getAdmissionConfig()` | Public | `GET /api/admission/config` | None | `AdmissionConfig` | Returns school metadata, active session, admission status (`Open` \| `Closed`), closed messages, last date, instructions, class-wise seats & status, required documents list, helpline, and file size limits (`photoMaxBytes: 102400`, `imageMaxBytes: 307200`, `pdfMaxBytes: 512000`). |
+| `checkDuplicateHint(studentName, dob, fatherMobile)` | Public | `POST /api/admission/check-duplicate` | `studentName: string`, `dob: string` (`YYYY-MM-DD`), `fatherMobile: string` (10 digits) | `DuplicateHintResult` (`{ possibleDuplicate: boolean; matchingApplicationNos: string[] }`) | Non-blocking warning shown on Review step if an existing application matches name + DOB + father mobile. |
+| `submitApplication(input)` | Public | `POST /api/admission/applications` | `input: SubmitApplicationInput` (includes `captchaToken` verified server-side via Cloudflare Turnstile) | `SubmitApplicationResult` (`{ applicationNo, submittedAt, status, duplicateWarning, acknowledgement }`) | Validates open status, sanitizes all plain text, generates sequential `OA-YYYY-0001`, stores documents privately, returns full acknowledgement payload. |
+| `getSubmittedAcknowledgement(applicationNo)` | Public (scoped/signed token recommended in REST) | `GET /api/admission/applications/{applicationNo}/acknowledgement` | `applicationNo: string` | `SubmittedApplication \| null` | Loads acknowledgement for `/admission/success` A4 print view. In production REST mode, require a short-lived signed receipt token returned by `submitApplication`. |
+| `trackApplication(input)` | Public (rate-limited) | `POST /api/admission/track` | `input: TrackApplicationInput` (`{ applicationNo: string; mobile: string }`) | `TrackApplicationResult` | **Privacy rule:** returns ONLY `studentName`, `appliedClass`, `stream`, `session`, `status`, `timeline`, and decision fields (`rejectReason`, `holdNote`, `approvedClass`, `approvedSection`, `approvedAdmissionNo`). Never exposes address, phone, DOB, parents, or documents. Wrong combination returns `{ found: false, message: "No application found" }`. |
+
+---
+
+## 2. Student Portal API (`src/services/api/studentApi.ts`)
+
+All authenticated student endpoints require a valid session cookie (recommended `HttpOnly; Secure; SameSite=Lax`) or Bearer token, plus server-side idle timeout enforcement matching the client's 30-minute limit (`STUDENT_IDLE_TIMEOUT_MS = 1800000`).
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `studentLogin(input)` | Public (rate-limited) | `POST /api/student/login` | `input: StudentLoginInput` (`{ admissionNo: string; password: string }`) | `StudentLoginResult` (`{ success: true; session: StudentSession }`) | Verifies credentials (hash via `password_verify()` in PHP). Mock mode accepts only the sample student in `mockConfig.ts`. |
+| `studentLogout()` | Authenticated | `POST /api/student/logout` | None | `{ success: boolean }` | Invalidates server session/token and clears client memory/`sessionStorage`. |
+| `getStudentProfile()` | Authenticated | `GET /api/student/profile` | None | `StudentProfileData` | Returns student particulars, class, section, roll, guardian contact, address, and photo URL. |
+| `getStudentFees()` | Authenticated | `GET /api/student/fees` | None | `StudentFeesData` | Returns `published` flag, currency, totals, payment note, and `items: StudentFeeDueItem[]`. |
+| `submitFeePaymentReference(input)` | Authenticated | `POST /api/student/fees/reference` | `input: SubmitFeeRefInput` (`{ feeItemId, mode, referenceNo, remarks? }`) | `StudentFeesData` | Records a UPI UTR or school-office payment reference as `Verification Pending` and returns refreshed fees data. |
+| `getAdmitCard()` | Authenticated | `GET /api/student/admit-card` | None | `AdmitCardData` | Dashboard hides the Admit Card tile unless `published === true`. |
+| `getResult()` | Authenticated | `GET /api/student/result` | None | `StudentResultData` | Dashboard hides the Result tile unless `published === true`. |
+| `getMarksheet()` | Authenticated | `GET /api/student/marksheet` | None | `MarksheetData` | Dashboard hides the Marksheet tile unless `published === true`. Supports A4 portrait print view. |
+| `getStudentNotices()` | Authenticated | `GET /api/student/notices` | None | `StudentNoticeItem[]` | Returns student-visible bilingual school notices. |
+| `changePassword(input)` | Authenticated | `POST /api/student/change-password` | `input: ChangePasswordInput` (`{ currentPassword: string; newPassword: string }`) | `ChangePasswordResult` (`{ success: boolean; message: string }`) | Enforces minimum 8-character password and verifies `currentPassword`. |
+
+---
+
+## 3. Public Content API (`src/services/api/contentApi.ts`)
+
+All mock sample records for these endpoints live in one clearly marked file: `src/services/api/mockContentSample.ts` (seeded into `localStorage` under `VITE_API_MODE=mock`). When `VITE_API_MODE=rest`, each function throws `ApiNotConnectedError` until the PHP REST adapter is connected.
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getSliderImages()` | Public | `GET /api/public/slider` | None | `SliderImageRecord[]` | Ordered hero slider banners (`id`, `imageUrl`, `title`, `caption`, `alt`, `order`). |
+| `getNotices(params?)` | Public | `GET /api/public/notices?type=&q=&page=&pageSize=` | `{ type?: PublicNoticeType \| 'All'; q?: string; page?: number; pageSize?: number }` | `GetNoticesResult` (`{ items, total, page, pageSize, totalPages }`) | Filters by type (`Notice`, `Update`, `Event`, `Result`, `Admission`, `Holiday`) and plain-text search `q`; sorts **pinned first**, then newest `date`; defaults to `pageSize = 10`. |
+| `getNotice(id)` | Public | `GET /api/public/notices/{id}` | `id: string` | `PublicNoticeRecord \| null` | Full notice detail including sanitized plain-text `body`, optional `attachmentLabel`/`attachmentUrl`, and optional `imageUrl`. |
+| `getAlbums()` | Public | `GET /api/public/gallery/albums` | None | `GalleryAlbumSummary[]` | Photo gallery album summaries sorted newest first (`id`, `title`, `date`, `description`, `coverUrl`, `photoCount`). |
+| `getAlbum(id)` | Public | `GET /api/public/gallery/albums/{id}` | `id: string` | `GalleryAlbumDetail \| null` | Album detail with `photos: GalleryPhotoRecord[]` (`id`, `url`, `caption`) for lightbox viewing. |
+| `getFacultyList()` | Public | `GET /api/public/faculty` | None | `FacultyCardRecord[]` | **Strict privacy rule:** returns ONLY `id`, `photoUrl`, `name`, `designation`, and `qualification`. Strips phone, email, address, and any personal data. |
+| `getDownloads()` | Public | `GET /api/public/downloads` | None | `DownloadFileRecord[]` | Prospectus, Syllabus, and Forms (`id`, `title`, `category`, `sizeLabel`, `updatedAt`, `downloadUrl`, `description?`). |
+| `getCalendarEvents()` | Public | `GET /api/public/academic-calendar` | None | `CalendarEventRecord[]` | Chronological academic calendar events (`id`, `date`, `title`, `category`, `description?`). |
+| `getHolidays()` | Public | `GET /api/public/holidays` | None | `HolidayRecord[]` | Chronological holiday list (`id`, `date`, `day`, `occasion`, `type`). |
+| `getPublishedExamRoutine(className)` | Public | `GET /api/public/exam-routine?class={className}` | `className: string` | `ExamRoutineRecord \| null` | Returns published class-wise exam routine (`{ className, examTitle, published, rows }`), or `null` if unpublished/not found. |
+| `getSchoolInfo()` | Public | `GET /api/public/school-info` | None | `SchoolInfoRecord` | School metadata, UDISE code, board affiliation, contact details, `about` (overview/history/vision/mission), `principal`, `managingCommittee`, `rules`, `transport`, `activities`, and `importantLinks`. |
+| `submitEnquiry(input)` | Public (rate-limited) | `POST /api/public/enquiries` | `ContactEnquiryInput` (`{ name, mobile, email?, subject, message, captchaToken }`) | `ContactEnquiryResult` (`{ success, referenceId, submittedAt, message }`) | Validates required fields, sanitizes plain text, verifies `captchaToken` (Cloudflare Turnstile on PHP backend), generates `ENQ-YYYY-XXXX`. |
+
+---
+
+## 4. Client Session & Utility Helpers (`src/services/api/`)
+
+| Function | File | Auth | Purpose |
+| --- | --- | --- | --- |
+| `getApiMode()` | `client.ts` | N/A | Returns `'mock'` (default) or `'rest'` from `VITE_API_MODE`. |
+| `getRestBaseUrl()` | `client.ts` | N/A | Returns trimmed `VITE_API_BASE_URL`. |
+| `sanitizeText(value, maxLength)` | `client.ts` | N/A | Strips HTML tags, angle brackets, and control characters from plain text. |
+| `sanitizeMobile(value)` | `client.ts` | N/A | Normalizes to 10 digits. |
+| `sanitizePin(value)` | `client.ts` | N/A | Normalizes to 6 digits. |
+| `isNoticeRecent(dateStr, days?)` | `contentApi.ts` | N/A | Returns `true` if `dateStr` is within the last `days` (default `7`) for showing the `NEW` badge. |
+| `isSafeHref(url)` | `contentApi.ts` | N/A | Allows only relative paths (`/`), `http:`, `https:`, `mailto:`, `tel:`, and safe `data:image/` URLs. |
+| `getCurrentStudentSession()` | `studentApi.ts` | Local | Returns active `StudentSession` or `null` if absent or idle > 30 min. |
+| `touchStudentSession()` | `studentApi.ts` | Local | Updates `lastActivityAt` timestamp in memory and `sessionStorage`. |
+| `isStudentSessionIdleExpired(session)` | `studentApi.ts` | Local | Checks whether `Date.now() - session.lastActivityAt > 30 min`. |
+| `getMockDemoLoginHint()` | `studentApi.ts` | Local | Returns sample `admissionNo` only in `mock` mode (`null` in `rest` mode). |
+
+---
+
+## 5. Security & Privacy Notes for Future PHP Backend
+
+1. Verify `captchaToken` against Cloudflare Turnstile server-side before creating an application record or enquiry.
+2. Enforce file MIME magic-byte checks and size limits server-side (`photo <= 100 KB`, `image <= 300 KB`, `pdf <= 500 KB`) and store uploads outside `public_html`.
+3. Rate-limit `POST /api/admission/track`, `POST /api/admission/applications`, `POST /api/student/login`, and `POST /api/public/enquiries` by IP and identifier.
+4. Use parameterized PDO queries everywhere; store student passwords with `password_hash(..., PASSWORD_DEFAULT)`.
+5. Escape/sanitize all fields and return JSON with `X-Content-Type-Options: nosniff`.
+6. Public faculty endpoint `GET /api/public/faculty` must **never** select or return phone numbers, emails, addresses, or salary/personal columns.
+
