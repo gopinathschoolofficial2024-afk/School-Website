@@ -2,6 +2,7 @@ import { SCHOOL_LOGO } from '../../config/branding';
 import type {
   AdmissionConfig,
   AdmitCardData,
+  CertificateRequestRecord,
   MarksheetData,
   StudentFeesData,
   StudentNoticeItem,
@@ -368,3 +369,57 @@ export const MOCK_SAMPLE_STUDENT: MockStudentAccount = {
  * developers/testers create real applications via /admission/apply.
  */
 export const MOCK_INITIAL_APPLICATIONS: SubmittedApplication[] = [];
+
+/**
+ * SAMPLE / MOCK DATA ONLY (VITE_API_MODE=mock).
+ * Pre-seeded certificate requests for MOCK_SAMPLE_STUDENT so status badges,
+ * reject reason, issued certificate number, and conditional PDF download can be tested.
+ * None start as 'Pending' so testers can apply for all 4 types immediately.
+ */
+export const SAMPLE_CERTIFICATE_REQUESTS: CertificateRequestRecord[] = [
+  {
+    id: 'sample-cert-bon-1',
+    requestNo: 'CERT-2026-0001',
+    admissionNo: 'DEMO-2026-001',
+    type: 'Bonafide',
+    purpose: 'Scholarship application verification (Sample)',
+    copies: 1,
+    requestedAt: '2026-03-10T05:30:00.000Z',
+    updatedAt: '2026-03-14T08:00:00.000Z',
+    status: 'Issued',
+    certificateNo: 'BON-2026-014',
+    downloadAllowed: true,
+    officeMessage: 'Collect from school office',
+    isSample: true,
+  },
+  {
+    id: 'sample-cert-char-2',
+    requestNo: 'CERT-2026-0002',
+    admissionNo: 'DEMO-2026-001',
+    type: 'Character',
+    purpose: 'District youth sports competition registration (Sample)',
+    copies: 1,
+    requestedAt: '2026-03-22T06:15:00.000Z',
+    updatedAt: '2026-03-25T09:10:00.000Z',
+    status: 'Approved',
+    downloadAllowed: false,
+    officeMessage: 'Collect from school office',
+    isSample: true,
+  },
+  {
+    id: 'sample-cert-id-3',
+    requestNo: 'CERT-2026-0003',
+    admissionNo: 'DEMO-2026-001',
+    type: 'ID Card duplicate',
+    purpose: 'Misplaced previous school ID card (Sample)',
+    copies: 1,
+    requestedAt: '2026-02-18T04:45:00.000Z',
+    updatedAt: '2026-02-20T07:20:00.000Z',
+    status: 'Rejected',
+    rejectReason: 'Please submit one recent passport-size photograph at the school office before re-applying.',
+    downloadAllowed: false,
+    officeMessage: 'Collect from school office',
+    isSample: true,
+  },
+];
+

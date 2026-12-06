@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CreditCard,
   Download,
+  FileBadge2,
   FileSpreadsheet,
   IdCard,
   KeyRound,
@@ -270,7 +271,7 @@ export function StudentDashboardPage() {
   const showMarksheetTile = Boolean(marksheet?.published);
 
   const tiles: Array<{
-    id: DashboardSection | 'logout';
+    id: DashboardSection | 'certificates' | 'logout';
     labelEn: string;
     labelAs: string;
     descEn: string;
@@ -328,6 +329,16 @@ export function StudentDashboardPage() {
       icon: FileSpreadsheet,
       visible: showMarksheetTile,
       tone: 'from-[#0B1F4A] to-[#0F766E]',
+    },
+    {
+      id: 'certificates',
+      labelEn: 'Certificates',
+      labelAs: 'প্ৰমাণপত্ৰ',
+      descEn: 'Apply for TC, Bonafide, Character & ID Card',
+      descAs: 'TC, Bonafide, Character আৰু ID Card আবেদন',
+      icon: FileBadge2,
+      visible: true,
+      tone: 'from-[#0F766E] to-[#0B1F4A]',
     },
     {
       id: 'notices',
@@ -430,6 +441,8 @@ export function StudentDashboardPage() {
                       onClick={() => {
                         if (tile.id === 'logout') {
                           void handleLogout(false);
+                        } else if (tile.id === 'certificates') {
+                          navigate('/student/certificates');
                         } else {
                           setSection(tile.id);
                         }

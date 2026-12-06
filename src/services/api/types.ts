@@ -380,3 +380,57 @@ export interface StudentApiAdapter {
   getStudentNotices(): Promise<StudentNoticeItem[]>;
   changePassword(input: ChangePasswordInput): Promise<ChangePasswordResult>;
 }
+
+export type CertificateType =
+  | 'Transfer Certificate'
+  | 'Bonafide'
+  | 'Character'
+  | 'ID Card duplicate';
+
+export type CertificateRequestStatus = 'Pending' | 'Approved' | 'Rejected' | 'Issued';
+
+export interface CertificateRequestRecord {
+  id: string;
+  requestNo: string;
+  admissionNo: string;
+  type: CertificateType;
+  purpose: string;
+  copies: number;
+  requestedAt: string;
+  updatedAt: string;
+  status: CertificateRequestStatus;
+  rejectReason?: string;
+  certificateNo?: string;
+  /**
+   * Mock flag allowing digital PDF download.
+   * Strictly permitted ONLY for Issued 'Bonafide' and 'Character' certificates.
+   * 'Transfer Certificate' and 'ID Card duplicate' are always collected at school office.
+   */
+  downloadAllowed: boolean;
+  officeMessage: string;
+  isSample?: boolean;
+}
+
+export interface RequestCertificatePayload {
+  type: CertificateType;
+  purpose: string;
+  copies: number;
+  confirmed: boolean;
+}
+
+export interface CertificateDownloadResult {
+  requestId: string;
+  requestNo: string;
+  certificateNo: string;
+  type: 'Bonafide' | 'Character';
+  fileName: string;
+  mimeType: 'application/pdf';
+  dataUrl: string;
+}
+
+export interface CertificateApiAdapter {
+  requestCertificate(payload: RequestCertificatePayload): Promise<CertificateRequestRecord>;
+  listMyCertificateRequests(): Promise<CertificateRequestRecord[]>;
+  getCertificateDownload(requestId: string): Promise<CertificateDownloadResult>;
+}
+

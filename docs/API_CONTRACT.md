@@ -49,6 +49,16 @@ All authenticated student endpoints require a valid session cookie (recommended 
 | `getStudentNotices()` | Authenticated | `GET /api/student/notices` | None | `StudentNoticeItem[]` | Returns student-visible bilingual school notices. |
 | `changePassword(input)` | Authenticated | `POST /api/student/change-password` | `input: ChangePasswordInput` (`{ currentPassword: string; newPassword: string }`) | `ChangePasswordResult` (`{ success: boolean; message: string }`) | Enforces minimum 8-character password and verifies `currentPassword`. |
 
+### 2.1 Student Certificates API (`src/services/api/certificateApi.ts`)
+
+Sample pre-seeded requests live in `src/services/api/mockConfig.ts` (`SAMPLE_CERTIFICATE_REQUESTS`, `VITE_API_MODE=mock`). When `VITE_API_MODE=rest`, all functions throw `ApiNotConnectedError`.
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `requestCertificate(payload)` | Authenticated | `POST /api/student/certificates/requests` | `RequestCertificatePayload` (`{ type, purpose, copies, confirmed }`) | `CertificateRequestRecord` | Allowed types: `'Transfer Certificate'`, `'Bonafide'`, `'Character'`, `'ID Card duplicate'`. Sanitizes `purpose` (3–300 chars), validates `copies` (1–5) & `confirmed === true`. **Blocks duplicate `Pending` requests of the same type** for the logged-in student (`400`/`409`). Creates request with `status: 'Pending'`, `downloadAllowed: false`. |
+| `listMyCertificateRequests()` | Authenticated | `GET /api/student/certificates/requests` | None | `CertificateRequestRecord[]` | Lists the authenticated student's certificate requests sorted newest first, including `status` (`Pending` \| `Approved` \| `Rejected` \| `Issued`), `rejectReason`, `certificateNo`, `officeMessage`, and `downloadAllowed` (forced `false` for TC & ID Card duplicate or non-Issued requests). |
+| `getCertificateDownload(requestId)` | Authenticated | `GET /api/student/certificates/requests/{requestId}/download` | `requestId: string` | `CertificateDownloadResult` (`{ requestId, requestNo, certificateNo, type, fileName, mimeType, dataUrl }`) | Allowed **ONLY** when `downloadAllowed === true`, `status === 'Issued'`, and `type` is `'Bonafide'` or `'Character'`. Rejects TC and ID Card duplicate (must be collected at school office). |
+
 ---
 
 ## 3. Public Content API (`src/services/api/contentApi.ts`)

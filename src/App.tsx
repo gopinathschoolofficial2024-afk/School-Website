@@ -42,6 +42,7 @@ import { OnlineAdmissionSuccessPage } from './pages/OnlineAdmissionSuccessPage';
 import { OnlineAdmissionTrackPage } from './pages/OnlineAdmissionTrackPage';
 import { StudentLoginPage } from './pages/StudentLoginPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
+import { StudentCertificatesPage } from './pages/StudentCertificatesPage';
 
 function SplashLoadingScreen() {
   return (
@@ -220,6 +221,8 @@ function RouterView() {
         return <StudentLoginPage />;
       case '/student/dashboard':
         return <StudentDashboardPage />;
+      case '/student/certificates':
+        return <StudentCertificatesPage />;
       case '/notices':
         return <PublicNoticesListPage />;
       case '/downloads':
