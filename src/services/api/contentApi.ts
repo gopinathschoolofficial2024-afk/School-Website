@@ -17,6 +17,7 @@ import {
   SAMPLE_NOTICES,
   SAMPLE_SCHOOL_INFO,
   SAMPLE_SLIDER_IMAGES,
+  SAMPLE_WEEKLY_OFF_SETTINGS,
 } from './mockContentSample';
 
 export type PublicNoticeType =
@@ -116,12 +117,47 @@ export interface DownloadFileRecord {
   description?: string;
 }
 
+export type CalendarEventType =
+  | 'Holiday'
+  | 'Vacation'
+  | 'Exam'
+  | 'Event'
+  | 'PTM'
+  | 'Special Working Day';
+
+export const CALENDAR_EVENT_TYPES: CalendarEventType[] = [
+  'Holiday',
+  'Vacation',
+  'Exam',
+  'Event',
+  'PTM',
+  'Special Working Day',
+];
+
+export const CALENDAR_SESSIONS: string[] = ['2026-27', '2027-28'];
+
 export interface CalendarEventRecord {
   id: string;
-  date: string;
+  session: string;
+  date: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD (inclusive for multi-day vacations/exams)
+  daysCount?: number;
   title: string;
+  type: CalendarEventType;
   category: string;
   description?: string;
+  showOnWebsite: boolean;
+  isSample?: boolean;
+}
+
+export interface WeeklyOffSettings {
+  /** 0 = Sunday, 1 = Monday, ..., 6 = Saturday */
+  weeklyOffDays: number[];
+  /** Optional nth-Saturday offs (1-indexed, e.g. [2, 4] for 2nd & 4th Saturday) */
+  offSaturdays?: number[];
+  noteEn: string;
+  noteAs: string;
+  isSample?: boolean;
 }
 
 export interface HolidayRecord {
@@ -236,7 +272,8 @@ const STORAGE_KEYS = {
   albums: 'gbss_phase3_mock_albums_v1',
   faculty: 'gbss_phase3_mock_faculty_v1',
   downloads: 'gbss_phase3_mock_downloads_v1',
-  calendar: 'gbss_phase3_mock_calendar_v1',
+  calendar: 'gbss_phase3_mock_calendar_v2',
+  weeklyOff: 'gbss_phase3_mock_weekly_off_v1',
   holidays: 'gbss_phase3_mock_holidays_v1',
   examRoutines: 'gbss_phase3_mock_exam_routines_v1',
   schoolInfo: 'gbss_phase3_mock_school_info_v1',
@@ -368,14 +405,154 @@ export async function getDownloads(
   return items.filter((d) => d.category === category);
 }
 
-export async function getCalendarEvents(): Promise<CalendarEventRecord[]> {
+export function computeInclusiveDays(startIso: string, endIso?: string): number {
+  const start = new Date(`${startIso}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return 1;
+  if (!endIso) return 1;
+  const end = new Date(`${endIso}T00:00:00`);
+  if (Number.isNaN(end.getTime()) || end < start) return 1;
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
+export function isDateWeeklyOff(date: Date, settings: WeeklyOffSettings | null): boolean {
+  if (!settings) return date.getDay() === 0;
+  const dow = date.getDay();
+  if (settings.weeklyOffDays.includes(dow)) return true;
+  if (dow === 6 && Array.isArray(settings.offSaturdays) && settings.offSaturdays.length > 0) {
+    const nth = Math.ceil(date.getDate() / 7);
+    if (settings.offSaturdays.includes(nth)) return true;
+  }
+  return false;
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function toIcsDate(isoDate: string, addDays = 0): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return '20260101';
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + addDays));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}${m}${d}`;
+}
+
+/**
+ * Generates an RFC 5545 compliant .ics calendar file for the supplied session events.
+ */
+export function buildCalendarIcsContent(
+  events: CalendarEventRecord[],
+  schoolName: string,
+  sessionLabel: string
+): string {
+  const nowStamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z');
+  const safeSchool = sanitizeText(schoolName, 140) || 'School Calendar';
+  const safeSession = sanitizeText(sessionLabel, 40) || 'Session';
+
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:-//${escapeIcsText(safeSchool)}//Academic Calendar//EN`,
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText(`${safeSchool} (${safeSession})`)}`,
+  ];
+
+  for (const ev of events) {
+    const dtStart = toIcsDate(ev.date, 0);
+    // RFC 5545 all-day DTEND is exclusive (day after inclusive endDate)
+    const dtEnd = toIcsDate(ev.endDate || ev.date, 1);
+    const uid = `${sanitizeText(ev.id, 60)}-${dtStart}@school-calendar.local`;
+    const summary = escapeIcsText(sanitizeText(ev.title, 180));
+    const descParts = [
+      `Type: ${ev.type}`,
+      ev.description ? sanitizeText(ev.description, 400) : '',
+      `Session: ${ev.session}`,
+    ].filter(Boolean);
+
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART;VALUE=DATE:${dtStart}`,
+      `DTEND;VALUE=DATE:${dtEnd}`,
+      `SUMMARY:${summary}`,
+      `CATEGORIES:${escapeIcsText(ev.type)}`,
+      `DESCRIPTION:${escapeIcsText(descParts.join(' | '))}`,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT'
+    );
+  }
+
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+function normalizeCalendarEvent(raw: CalendarEventRecord): CalendarEventRecord {
+  const safeType: CalendarEventType = CALENDAR_EVENT_TYPES.includes(raw.type)
+    ? raw.type
+    : 'Event';
+  const date = sanitizeText(raw.date, 16);
+  const endDate = raw.endDate ? sanitizeText(raw.endDate, 16) : undefined;
+  return {
+    id: sanitizeText(raw.id, 60),
+    session: sanitizeText(raw.session || '2026-27', 20),
+    date,
+    endDate: endDate && endDate >= date ? endDate : undefined,
+    daysCount: computeInclusiveDays(date, endDate),
+    title: sanitizeText(raw.title, 180),
+    type: safeType,
+    category: sanitizeText(raw.category || safeType, 60),
+    description: raw.description ? sanitizeText(raw.description, 400) : undefined,
+    showOnWebsite: raw.showOnWebsite !== false,
+    isSample: Boolean(raw.isSample),
+  };
+}
+
+export async function getCalendarEvents(session?: string): Promise<CalendarEventRecord[]> {
   assertMockMode('getCalendarEvents');
-  await mockDelay(60);
-  const events = readLocalJson<CalendarEventRecord[]>(
-    STORAGE_KEYS.calendar,
-    SAMPLE_CALENDAR_EVENTS
-  );
-  return [...events].sort((a, b) => a.date.localeCompare(b.date));
+  await mockDelay(80);
+  const stored = readLocalJson<CalendarEventRecord[] | null>(STORAGE_KEYS.calendar, null);
+  const base = Array.isArray(stored) ? stored : SAMPLE_CALENDAR_EVENTS;
+  if (!Array.isArray(stored)) {
+    writeLocalJson(STORAGE_KEYS.calendar, SAMPLE_CALENDAR_EVENTS);
+  }
+  const normalized = base.map(normalizeCalendarEvent);
+  const cleanSession = sanitizeText(session || '', 20);
+  const filtered = cleanSession
+    ? normalized.filter((ev) => ev.session === cleanSession)
+    : normalized;
+  return filtered.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export async function getWeeklyOffSettings(): Promise<WeeklyOffSettings> {
+  assertMockMode('getWeeklyOffSettings');
+  await mockDelay(50);
+  const stored = readLocalJson<WeeklyOffSettings | null>(STORAGE_KEYS.weeklyOff, null);
+  const src = stored || SAMPLE_WEEKLY_OFF_SETTINGS;
+  if (!stored) {
+    writeLocalJson(STORAGE_KEYS.weeklyOff, SAMPLE_WEEKLY_OFF_SETTINGS);
+  }
+  return {
+    weeklyOffDays: Array.isArray(src.weeklyOffDays)
+      ? src.weeklyOffDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+      : [0],
+    offSaturdays: Array.isArray(src.offSaturdays)
+      ? src.offSaturdays.filter((n) => Number.isInteger(n) && n >= 1 && n <= 5)
+      : [],
+    noteEn: sanitizeText(src.noteEn, 200),
+    noteAs: sanitizeText(src.noteAs, 200),
+    isSample: Boolean(src.isSample),
+  };
 }
 
 export async function getHolidays(): Promise<HolidayRecord[]> {

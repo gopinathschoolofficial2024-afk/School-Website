@@ -423,3 +423,71 @@ export const SAMPLE_CERTIFICATE_REQUESTS: CertificateRequestRecord[] = [
   },
 ];
 
+function relativeIsoDate(offsetDays: number): string {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + offsetDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(
+    dt.getDate()
+  ).padStart(2, '0')}`;
+}
+
+/**
+ * SAMPLE / MOCK STUDENT ISSUED BOOKS (VITE_API_MODE=mock).
+ * Includes 1 overdue book, 1 due soon, and 1 upcoming so all status badges can be tested.
+ */
+export const SAMPLE_STUDENT_ISSUED_BOOKS = [
+  {
+    id: 'iss-demo-1',
+    admissionNo: 'DEMO-2026-001',
+    bookTitle: 'Concepts of Physics Vol. 2 (Sample)',
+    author: 'H. C. Verma',
+    accessionNo: 'LIB-1042',
+    issueDate: relativeIsoDate(-18),
+    dueDate: relativeIsoDate(-4), // 4 days overdue
+    isSample: true,
+  },
+  {
+    id: 'iss-demo-2',
+    admissionNo: 'DEMO-2026-001',
+    bookTitle: 'Burhi Aair Sadhu (Sample)',
+    author: 'Lakshminath Bezbaroa',
+    accessionNo: 'LIB-2085',
+    issueDate: relativeIsoDate(-11),
+    dueDate: relativeIsoDate(3), // 3 days left
+    isSample: true,
+  },
+  {
+    id: 'iss-demo-3',
+    admissionNo: 'DEMO-2026-001',
+    bookTitle: 'Wings of Fire — Autobiography (Sample)',
+    author: 'A. P. J. Abdul Kalam',
+    accessionNo: 'LIB-3119',
+    issueDate: relativeIsoDate(-3),
+    dueDate: relativeIsoDate(11), // 11 days left
+    isSample: true,
+  },
+];
+
+/**
+ * SAMPLE / MOCK STUDENT LIBRARY FINES (VITE_API_MODE=mock).
+ */
+export const SAMPLE_STUDENT_LIBRARY_FINES = {
+  currency: 'INR',
+  pendingAmount: 20,
+  noteEn: 'Pay at school office',
+  noteAs: 'বিদ্যালয়ৰ কাৰ্যালয়ত জমা দিয়ক',
+  items: [
+    {
+      id: 'fine-demo-1',
+      bookTitle: 'Concepts of Physics Vol. 2 (Sample)',
+      reason: 'Late return (overdue sample fine)',
+      overdueDays: 4,
+      amount: 20,
+      status: 'Pending' as const,
+      isSample: true,
+    },
+  ],
+  isSample: true,
+};
+
+

@@ -56,15 +56,18 @@ import {
   DEFAULT_SLIDER_ASPECT,
 } from '../utils/heroCrop';
 import {
+  getCalendarEvents,
   getNotices,
   getSchoolInfo,
   getSliderImages,
   isNoticeRecent,
   isSafeHref,
+  type CalendarEventRecord,
   type PublicNoticeRecord,
   type SchoolInfoRecord,
   type SliderImageRecord,
 } from '../services/api';
+import { EVENT_TYPE_STYLES } from './PublicCalendarAndHolidayPages';
 
 type SectionAccent = 'navy' | 'gold' | 'teal' | 'indigo' | 'orange' | 'rose';
 
@@ -190,6 +193,7 @@ const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
   { id: 'sp-holiday', labelEn: 'Holiday List', labelAs: 'বন্ধৰ তালিকা', path: '/holiday-list', icon: 'Calendar', openInNewTab: false, isNew: false },
   { id: 'sp-notices', labelEn: 'Notices & Circulars', labelAs: 'জাননী আৰু বিজ্ঞপ্তি', path: '/notices', icon: 'Bell', openInNewTab: false, isNew: false },
   { id: 'sp-downloads', labelEn: 'Downloads (Prospectus, Syllabus, Forms)', labelAs: 'ডাউনলোড (বিৱৰণ পত্ৰ, পাঠ্যক্ৰম, প্ৰপত্ৰ)', path: '/downloads', icon: 'Download', openInNewTab: false, isNew: false },
+  { id: 'sp-library', labelEn: 'Library', labelAs: 'পুথিভঁৰাল', path: '/library', icon: 'BookOpen', openInNewTab: false, isNew: false },
   { id: 'sp-rules', labelEn: 'Rules & Regulations', labelAs: 'নিয়ম আৰু নীতি-নিৰ্দেশনা', path: '/rules', icon: 'FileCheck2', openInNewTab: false, isNew: false },
   { id: 'sp-faculty', labelEn: 'Faculty & Staff', labelAs: 'শিক্ষক আৰু কৰ্মচাৰী', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
   { id: 'sp-transport', labelEn: 'Transport', labelAs: 'পৰিবহণ সেৱা', path: '/transport', icon: 'Bus', openInNewTab: false, isNew: false },
@@ -210,6 +214,7 @@ export function HomePage() {
   const [erpNotices, setErpNotices] = useState<NoticeItem[]>([]);
   const [apiSlides, setApiSlides] = useState<SliderImageRecord[]>([]);
   const [apiNotices, setApiNotices] = useState<PublicNoticeRecord[]>([]);
+  const [apiCalendarEvents, setApiCalendarEvents] = useState<CalendarEventRecord[]>([]);
   const [apiSchoolInfo, setApiSchoolInfo] = useState<SchoolInfoRecord | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   // Achievements strictly from ERP
@@ -282,6 +287,13 @@ export function HomePage() {
       })
       .catch(() => {
         if (active) setApiSchoolInfo(null);
+      });
+    getCalendarEvents()
+      .then((list) => {
+        if (active) setApiCalendarEvents(list.filter((ev) => ev.showOnWebsite));
+      })
+      .catch(() => {
+        if (active) setApiCalendarEvents([]);
       });
 
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -556,6 +568,16 @@ export function HomePage() {
     lang === 'as'
       ? siteContent?.school.nameAs || t.schoolName
       : siteContent?.school.nameEn || t.schoolName;
+
+  const upcomingCalendarEvents = useMemo(() => {
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    return apiCalendarEvents
+      .filter((ev) => ev.showOnWebsite && (ev.endDate || ev.date) >= todayIso)
+      .slice(0, 5);
+  }, [apiCalendarEvents]);
 
   const visibleAchievements = achievements.slice(achOffset, achOffset + 3);
   const visibleEvents = newsEvents.slice(eventOffset, eventOffset + 2);
@@ -1283,6 +1305,99 @@ export function HomePage() {
                   <span>{t.homeLayout.viewAllNotifications}</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
+              </div>
+            </div>
+
+            {/* UPCOMING HOLIDAYS & EVENTS (Next 5, showOnWebsite = true) */}
+            <div className="mt-4 card-gradient-border card-theme-teal bg-white overflow-hidden">
+              <div className="h-[3px] bg-gradient-to-r from-[#0F766E] via-[#14B8A6] to-[#C9A227]" />
+              <div className="p-5 space-y-4">
+                <SectionHeading
+                  title={
+                    lang === 'as'
+                      ? 'আগন্তুক বন্ধ আৰু অনুষ্ঠান'
+                      : 'Upcoming Holidays & Events'
+                  }
+                  accent="teal"
+                />
+
+                {upcomingCalendarEvents.length > 0 ? (
+                  <ul className="divide-y divide-slate-100">
+                    {upcomingCalendarEvents.map((ev) => {
+                      const { day, month } = parseDayMonth(ev.date);
+                      const st = EVENT_TYPE_STYLES[ev.type];
+                      return (
+                        <li key={ev.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(
+                                ev.type === 'Holiday' || ev.type === 'Vacation'
+                                  ? '/holiday-list'
+                                  : '/academic-calendar'
+                              )
+                            }
+                            className="group w-full py-2.5 px-2 flex items-start gap-3 text-left rounded-xl hover:bg-[#F0FDFA] transition-colors"
+                          >
+                            <div className="w-11 rounded-xl bg-gradient-to-br from-[#0F766E] to-[#0B1F4A] text-white text-center py-1.5 shrink-0 shadow-xs">
+                              <p className="font-mono-tabular text-sm font-bold leading-none">
+                                {day}
+                              </p>
+                              <p className="text-[10px] font-semibold text-[#E6D399] mt-0.5">
+                                {month}
+                              </p>
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <p className="text-sm font-semibold text-[#0B1F4A] group-hover:text-[#0F766E] line-clamp-2 leading-snug transition-colors">
+                                {ev.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${st.badge}`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${st.dot}`}
+                                    aria-hidden="true"
+                                  />
+                                  {lang === 'as' ? st.labelAs : st.labelEn}
+                                </span>
+                                {(ev.daysCount || 1) > 1 && (
+                                  <span className="text-xs text-slate-500 font-mono-tabular">
+                                    {ev.daysCount} {lang === 'as' ? 'দিন' : 'days'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <EmptyState
+                    compact
+                    accent="teal"
+                    title={
+                      lang === 'as'
+                        ? 'কোনো আগন্তুক অনুষ্ঠান নাই'
+                        : 'No upcoming holidays or events'
+                    }
+                    icon={<Calendar className="w-5 h-5" />}
+                  />
+                )}
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/academic-calendar')}
+                    className="btn-pro btn-pro-navy w-full py-2.5 text-xs uppercase tracking-wider group"
+                  >
+                    <span>
+                      {lang === 'as' ? 'সম্পূৰ্ণ পঞ্জিকা চাওক' : 'Open Academic Calendar'}
+                    </span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
+                </div>
               </div>
             </div>
           </aside>

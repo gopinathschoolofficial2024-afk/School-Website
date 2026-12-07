@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Award,
   Bell,
+  BookOpen,
   CheckCircle2,
   CreditCard,
   Download,
@@ -271,7 +272,7 @@ export function StudentDashboardPage() {
   const showMarksheetTile = Boolean(marksheet?.published);
 
   const tiles: Array<{
-    id: DashboardSection | 'certificates' | 'logout';
+    id: DashboardSection | 'certificates' | 'library' | 'logout';
     labelEn: string;
     labelAs: string;
     descEn: string;
@@ -339,6 +340,16 @@ export function StudentDashboardPage() {
       icon: FileBadge2,
       visible: true,
       tone: 'from-[#0F766E] to-[#0B1F4A]',
+    },
+    {
+      id: 'library',
+      labelEn: 'Library',
+      labelAs: 'পুথিভঁৰাল',
+      descEn: 'Issued books, due dates, fines & search',
+      descAs: 'ইছ্যু হোৱা কিতাপ, জৰিমনা আৰু অনুসন্ধান',
+      icon: BookOpen,
+      visible: true,
+      tone: 'from-[#1D4ED8] to-[#0F766E]',
     },
     {
       id: 'notices',
@@ -443,6 +454,8 @@ export function StudentDashboardPage() {
                           void handleLogout(false);
                         } else if (tile.id === 'certificates') {
                           navigate('/student/certificates');
+                        } else if (tile.id === 'library') {
+                          navigate('/student/library');
                         } else {
                           setSection(tile.id);
                         }

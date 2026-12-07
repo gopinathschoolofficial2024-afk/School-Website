@@ -570,6 +570,18 @@ export const DEFAULT_NAV_MENU: NavMenuItem[] = [
         status: 'published',
       },
       {
+        id: 'nav-stu-library',
+        labelEn: 'Library',
+        labelAs: 'পুথিভঁৰাল',
+        descriptionEn: 'Library timings, rules & book search',
+        descriptionAs: 'পুথিভঁৰালৰ সময়, নিয়ম আৰু কিতাপ অনুসন্ধান',
+        path: '/library',
+        icon: 'BookOpen',
+        order: 7,
+        visible: true,
+        status: 'published',
+      },
+      {
         id: 'nav-stu-feedback',
         labelEn: 'Feedback & Complaints',
         labelAs: 'মতামত আৰু অভিযোগ',

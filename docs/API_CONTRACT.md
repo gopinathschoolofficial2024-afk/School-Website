@@ -74,11 +74,23 @@ All mock sample records for these endpoints live in one clearly marked file: `sr
 | `getAlbum(id)` | Public | `GET /api/public/gallery/albums/{id}` | `id: string` | `GalleryAlbumDetail \| null` | Album detail with `photos: GalleryPhotoRecord[]` (`id`, `url`, `caption`) for lightbox viewing. |
 | `getFacultyList()` | Public | `GET /api/public/faculty` | None | `FacultyCardRecord[]` | **Strict privacy rule:** returns ONLY `id`, `photoUrl`, `name`, `designation`, and `qualification`. Strips phone, email, address, and any personal data. |
 | `getDownloads()` | Public | `GET /api/public/downloads` | None | `DownloadFileRecord[]` | Prospectus, Syllabus, and Forms (`id`, `title`, `category`, `sizeLabel`, `updatedAt`, `downloadUrl`, `description?`). |
-| `getCalendarEvents()` | Public | `GET /api/public/academic-calendar` | None | `CalendarEventRecord[]` | Chronological academic calendar events (`id`, `date`, `title`, `category`, `description?`). |
-| `getHolidays()` | Public | `GET /api/public/holidays` | None | `HolidayRecord[]` | Chronological holiday list (`id`, `date`, `day`, `occasion`, `type`). |
+| `getCalendarEvents(session?)` | Public | `GET /api/public/academic-calendar?session={session}` | `session?: string` (e.g. `'2026-27'`) | `CalendarEventRecord[]` | Chronological academic calendar events (`id`, `session`, `date`, `endDate?`, `daysCount`, `title`, `type`: `'Holiday' \| 'Vacation' \| 'Exam' \| 'Event' \| 'PTM' \| 'Special Working Day'`, `description?`, `showOnWebsite`). Website displays ONLY items where `showOnWebsite === true`. |
+| `getWeeklyOffSettings()` | Public | `GET /api/public/calendar/weekly-off` | None | `WeeklyOffSettings` | Returns `weeklyOffDays: number[]` (`0` = Sun .. `6` = Sat), optional `offSaturdays?: number[]` (e.g. `[2, 4]`), and bilingual notes (`noteEn`, `noteAs`). |
+| `getHolidays()` | Public | `GET /api/public/holidays` | None | `HolidayRecord[]` | Chronological legacy holiday list (`id`, `date`, `day`, `occasion`, `type`). |
 | `getPublishedExamRoutine(className)` | Public | `GET /api/public/exam-routine?class={className}` | `className: string` | `ExamRoutineRecord \| null` | Returns published class-wise exam routine (`{ className, examTitle, published, rows }`), or `null` if unpublished/not found. |
 | `getSchoolInfo()` | Public | `GET /api/public/school-info` | None | `SchoolInfoRecord` | School metadata, UDISE code, board affiliation, contact details, `about` (overview/history/vision/mission), `principal`, `managingCommittee`, `rules`, `transport`, `activities`, and `importantLinks`. |
 | `submitEnquiry(input)` | Public (rate-limited) | `POST /api/public/enquiries` | `ContactEnquiryInput` (`{ name, mobile, email?, subject, message, captchaToken }`) | `ContactEnquiryResult` (`{ success, referenceId, submittedAt, message }`) | Validates required fields, sanitizes plain text, verifies `captchaToken` (Cloudflare Turnstile on PHP backend), generates `ENQ-YYYY-XXXX`. |
+
+### 3.1 Library API (`src/services/api/libraryApi.ts`)
+
+Public catalog sample data lives in `src/services/api/mockContentSample.ts` (`SAMPLE_LIBRARY_INFO`, `SAMPLE_LIBRARY_BOOKS`); student sample loans/fines live in `src/services/api/mockConfig.ts` (`SAMPLE_STUDENT_ISSUED_BOOKS`, `SAMPLE_STUDENT_LIBRARY_FINES`). When `VITE_API_MODE=rest`, all functions throw `ApiNotConnectedError`.
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getLibraryInfo()` | Public | `GET /api/public/library/info` | None | `LibraryInfoRecord` | Returns bilingual library intro, timings, location, borrowing limits (`maxBooksPerStudent`, `loanPeriodDays`), and reading-room rules. |
+| `searchBooks(params)` | Public (rate-limited + CAPTCHA) | `GET /api/public/library/books?q=&category=&page=&pageSize=` | `{ q?: string; category?: BookCategory \| 'All'; page?: number; pageSize?: number; captchaToken?: string \| null }` | `SearchBooksResult` (`{ items, total, page, pageSize, totalPages, query, category }`) | Requires `captchaToken` (`CaptchaBox` / Cloudflare Turnstile) and either 3+ char `q` or a specific `category`. Rate-limited (20/min in mock). Defaults to `pageSize = 10`. **Strict privacy rule:** returns ONLY `id`, `title`, `author`, `category`, `language`, `shelfLocation`, `availability` (`'Available' \| 'All copies issued'`) — zero member or student data. |
+| `getMyIssuedBooks()` | Authenticated | `GET /api/student/library/issued` | None | `IssuedBookRecord[]` | Lists the logged-in student's issued books (`id`, `admissionNo`, `bookTitle`, `author`, `accessionNo`, `issueDate`, `dueDate`) sorted by earliest due date. |
+| `getMyLibraryFines()` | Authenticated | `GET /api/student/library/fines` | None | `StudentLibraryFinesData` | Returns `currency`, computed `pendingAmount`, bilingual `"Pay at school office"` note, and itemized `items: LibraryFineItem[]`. |
 
 ---
 
@@ -93,6 +105,8 @@ All mock sample records for these endpoints live in one clearly marked file: `sr
 | `sanitizePin(value)` | `client.ts` | N/A | Normalizes to 6 digits. |
 | `isNoticeRecent(dateStr, days?)` | `contentApi.ts` | N/A | Returns `true` if `dateStr` is within the last `days` (default `7`) for showing the `NEW` badge. |
 | `isSafeHref(url)` | `contentApi.ts` | N/A | Allows only relative paths (`/`), `http:`, `https:`, `mailto:`, `tel:`, and safe `data:image/` URLs. |
+| `isDateWeeklyOff(date, settings)` | `contentApi.ts` | N/A | Evaluates whether a given `Date` is a configured weekly off or nth-Saturday off. |
+| `buildCalendarIcsContent(events, schoolName, session)` | `contentApi.ts` | N/A | Builds an RFC 5545 compliant `.ics` calendar file client-side for all-day and multi-day events. |
 | `getCurrentStudentSession()` | `studentApi.ts` | Local | Returns active `StudentSession` or `null` if absent or idle > 30 min. |
 | `touchStudentSession()` | `studentApi.ts` | Local | Updates `lastActivityAt` timestamp in memory and `sessionStorage`. |
 | `isStudentSessionIdleExpired(session)` | `studentApi.ts` | Local | Checks whether `Date.now() - session.lastActivityAt > 30 min`. |
