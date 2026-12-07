@@ -5,6 +5,8 @@ import {
   Award,
   Bell,
   BookOpen,
+  Building2,
+  Bus,
   CheckCircle2,
   CreditCard,
   Download,
@@ -272,7 +274,7 @@ export function StudentDashboardPage() {
   const showMarksheetTile = Boolean(marksheet?.published);
 
   const tiles: Array<{
-    id: DashboardSection | 'certificates' | 'library' | 'logout';
+    id: DashboardSection | 'certificates' | 'library' | 'transport' | 'hostel' | 'logout';
     labelEn: string;
     labelAs: string;
     descEn: string;
@@ -350,6 +352,26 @@ export function StudentDashboardPage() {
       icon: BookOpen,
       visible: true,
       tone: 'from-[#1D4ED8] to-[#0F766E]',
+    },
+    {
+      id: 'transport',
+      labelEn: 'Transport',
+      labelAs: 'পৰিবহণ সেৱা',
+      descEn: 'Bus route, stop, timings & fee note',
+      descAs: 'বাছ পথ, ষ্টপেজ, সময়সূচী আৰু মাচুল তথ্য',
+      icon: Bus,
+      visible: true,
+      tone: 'from-[#0F766E] to-[#C9A227]',
+    },
+    {
+      id: 'hostel',
+      labelEn: 'Hostel',
+      labelAs: 'হোষ্টেল',
+      descEn: 'Room allotment, mess menu & leave status',
+      descAs: 'কোঠা আবণ্টন, খাদ্য তালিকা আৰু ছুটীৰ স্থিতি',
+      icon: Building2,
+      visible: true,
+      tone: 'from-[#0B1F4A] to-[#C9A227]',
     },
     {
       id: 'notices',
@@ -456,6 +478,10 @@ export function StudentDashboardPage() {
                           navigate('/student/certificates');
                         } else if (tile.id === 'library') {
                           navigate('/student/library');
+                        } else if (tile.id === 'transport') {
+                          navigate('/student/transport');
+                        } else if (tile.id === 'hostel') {
+                          navigate('/student/hostel');
                         } else {
                           setSection(tile.id);
                         }

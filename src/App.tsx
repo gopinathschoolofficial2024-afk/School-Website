@@ -44,6 +44,8 @@ import { StudentLoginPage } from './pages/StudentLoginPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
 import { StudentCertificatesPage } from './pages/StudentCertificatesPage';
 import { PublicLibraryPage, StudentLibraryPage } from './pages/LibraryPages';
+import { StudentTransportPage } from './pages/TransportPages';
+import { PublicHostelPage, StudentHostelPage } from './pages/HostelPages';
 
 function SplashLoadingScreen() {
   return (
@@ -226,8 +228,14 @@ function RouterView() {
         return <StudentCertificatesPage />;
       case '/student/library':
         return <StudentLibraryPage />;
+      case '/student/transport':
+        return <StudentTransportPage />;
+      case '/student/hostel':
+        return <StudentHostelPage />;
       case '/library':
         return <PublicLibraryPage />;
+      case '/hostel':
+        return <PublicHostelPage />;
       case '/notices':
         return <PublicNoticesListPage />;
       case '/downloads':

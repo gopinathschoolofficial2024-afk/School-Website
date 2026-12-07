@@ -12,6 +12,11 @@ import type {
   WeeklyOffSettings,
 } from './contentApi';
 import type { LibraryInfoRecord, PublicBookRecord } from './libraryApi';
+import type {
+  PublicTransportRouteRecord,
+  TransportRuleItem,
+} from './transportApi';
+import type { HostelInfoRecord, MessMenuRecord } from './hostelApi';
 
 /**
  * ============================================================================
@@ -1049,4 +1054,277 @@ export const SAMPLE_LIBRARY_BOOKS: PublicBookRecord[] = [
   { id: 'bk-23', title: 'Oxford Student Atlas for India (Sample)', author: 'Oxford Editorial', category: 'Reference', language: 'English', shelfLocation: 'Ref Desk R-2', availability: 'Available', isSample: true },
   { id: 'bk-24', title: 'Assam Year Book & General Knowledge (Sample)', author: 'S. Bhattacharya', category: 'Competitive Exams', language: 'English', shelfLocation: 'Rack F-1', availability: 'Available', isSample: true },
 ];
+
+/**
+ * SAMPLE / MOCK PUBLIC TRANSPORT ROUTES (VITE_API_MODE=mock).
+ * STRICT PRIVACY: No driver names or personal phone numbers anywhere public.
+ */
+export const SAMPLE_TRANSPORT_ROUTES: PublicTransportRouteRecord[] = [
+  {
+    id: 'rt-sample-1',
+    routeNo: 'R-01',
+    routeName: 'Paglahat – Golakganj Corridor (Sample)',
+    vehicleNumber: 'AS-17-SC-0101 (Sample)',
+    startTime: '07:25 AM',
+    endTime: '03:10 PM',
+    stops: [
+      { id: 'st-101', name: 'Golakganj Bus Stand', pickupTime: '07:25 AM', dropTime: '03:10 PM' },
+      { id: 'st-102', name: 'Golakganj Bazar', pickupTime: '07:35 AM', dropTime: '02:55 PM' },
+      { id: 'st-103', name: 'Bishkhowa Crossing', pickupTime: '07:50 AM', dropTime: '02:40 PM' },
+      { id: 'st-104', name: 'Paglahat Tiniali', pickupTime: '08:05 AM', dropTime: '02:25 PM' },
+      { id: 'st-105', name: 'School Campus Gate', pickupTime: '08:20 AM', dropTime: '02:15 PM' },
+    ],
+    isSample: true,
+  },
+  {
+    id: 'rt-sample-2',
+    routeNo: 'R-02',
+    routeName: 'Agomani – Bahakati Corridor (Sample)',
+    vehicleNumber: 'AS-17-SC-0102 (Sample)',
+    startTime: '07:20 AM',
+    endTime: '03:15 PM',
+    stops: [
+      { id: 'st-201', name: 'Agomani Town Point', pickupTime: '07:20 AM', dropTime: '03:15 PM' },
+      { id: 'st-202', name: 'Kaldoba Chariali', pickupTime: '07:38 AM', dropTime: '02:58 PM' },
+      { id: 'st-203', name: 'Sindurai Bridge', pickupTime: '07:52 AM', dropTime: '02:42 PM' },
+      { id: 'st-204', name: 'Bahakati Bazar', pickupTime: '08:08 AM', dropTime: '02:24 PM' },
+      { id: 'st-205', name: 'School Campus Gate', pickupTime: '08:20 AM', dropTime: '02:15 PM' },
+    ],
+    isSample: true,
+  },
+  {
+    id: 'rt-sample-3',
+    routeNo: 'R-03',
+    routeName: 'Chagolia – Paglahat Link (Sample)',
+    vehicleNumber: 'AS-17-SC-0103 (Sample)',
+    startTime: '07:30 AM',
+    endTime: '03:05 PM',
+    stops: [
+      { id: 'st-301', name: 'Chagolia Check Gate', pickupTime: '07:30 AM', dropTime: '03:05 PM' },
+      { id: 'st-302', name: 'Boxirhat Road Point', pickupTime: '07:45 AM', dropTime: '02:50 PM' },
+      { id: 'st-303', name: 'Halakura More', pickupTime: '08:00 AM', dropTime: '02:35 PM' },
+      { id: 'st-304', name: 'School Campus Gate', pickupTime: '08:20 AM', dropTime: '02:15 PM' },
+    ],
+    isSample: true,
+  },
+  {
+    id: 'rt-sample-4',
+    routeNo: 'R-04',
+    routeName: 'Satrasal – South Feeder (Sample)',
+    vehicleNumber: 'AS-17-SC-0104 (Sample)',
+    startTime: '07:35 AM',
+    endTime: '03:00 PM',
+    stops: [
+      { id: 'st-401', name: 'Satrasal Market', pickupTime: '07:35 AM', dropTime: '03:00 PM' },
+      { id: 'st-402', name: 'Pabarchara Point', pickupTime: '07:50 AM', dropTime: '02:45 PM' },
+      { id: 'st-403', name: 'Dighaltari Junction', pickupTime: '08:04 AM', dropTime: '02:30 PM' },
+      { id: 'st-404', name: 'School Campus Gate', pickupTime: '08:20 AM', dropTime: '02:15 PM' },
+    ],
+    isSample: true,
+  },
+];
+
+/**
+ * SAMPLE / MOCK TRANSPORT RULES & INSTRUCTIONS (VITE_API_MODE=mock).
+ */
+export const SAMPLE_TRANSPORT_RULES: TransportRuleItem[] = [
+  {
+    id: 'tr-1',
+    textEn: 'Students must reach their designated pickup stop at least 5 minutes before the scheduled time.',
+    textAs: 'ছাত্ৰ-ছাত্ৰীয়ে নিৰ্ধাৰিত সময়ৰ কমপক্ষে ৫ মিনিট পূৰ্বে নিজৰ ষ্টপেজত উপস্থিত থাকিব লাগিব।',
+  },
+  {
+    id: 'tr-2',
+    textEn: 'School ID Card is mandatory while boarding and travelling on school transport.',
+    textAs: 'বিদ্যালয়ৰ বাছত যাত্ৰা কৰোঁতে বৈধ বিদ্যালয় পৰিচয়-পত্ৰ লগত ৰখা বাধ্যতামূলক।',
+  },
+  {
+    id: 'tr-3',
+    textEn: 'Students may board and alight only at their approved stop; any route or stop change requires prior written application at the school office.',
+    textAs: 'কেৱল অনুমোদিত ষ্টপেজতহে উঠা-নমা কৰিব পাৰিব; পথ বা ষ্টপেজ সলনি কৰিবলৈ বিদ্যালয় কাৰ্যালয়ত লিখিত আবেদন জনাব লাগিব।',
+  },
+  {
+    id: 'tr-4',
+    textEn: 'For safety, remain seated while the vehicle is in motion and follow instructions from school transport attendants.',
+    textAs: 'সুৰক্ষাৰ বাবে গাড়ী চলি থকা অৱস্থাত নিজৰ আসনত বহি থাকক আৰু কৰ্মচাৰীৰ নিৰ্দেশ মানি চলক।',
+  },
+  {
+    id: 'tr-5',
+    textEn: 'For schedule updates, delays, or enrolment enquiries, call only the official school transport helpline during school hours.',
+    textAs: 'সময়সূচী, বিলম্ব বা নামভৰ্তি সম্পৰ্কীয় তথ্যৰ বাবে কেৱল বিদ্যালয়ৰ সময়ত আনুষ্ঠানিক হেল্পলাইনত যোগাযোগ কৰক।',
+  },
+];
+
+/**
+ * SAMPLE / MOCK PUBLIC HOSTEL INFO (VITE_API_MODE=mock).
+ * STRICT PRIVACY: No student names, warden names, or personal phone numbers.
+ */
+export const SAMPLE_HOSTEL_INFO: HostelInfoRecord = {
+  introEn:
+    'The school provides separate, supervised residential facilities for boys and girls in a calm, study-focused campus environment with nutritious vegetarian/non-vegetarian meals, safe drinking water, and structured daily study hours.',
+  introAs:
+    'বিদ্যালয়ে শান্ত আৰু অধ্যয়নমুখী পৰিৱেশত ল’ৰা আৰু ছোৱালীৰ বাবে পৃথক আৱাসিক হোষ্টেলৰ সুবিধা প্ৰদান কৰে, য’ত পুষ্টিকৰ আহাৰ, বিশুদ্ধ খোৱাপানী আৰু নিয়মিত অধ্যয়নৰ সময়সূচীৰ ব্যৱস্থা আছে।',
+  facilities: [
+    {
+      id: 'hf-boys',
+      wing: 'Boys',
+      titleEn: 'Boys Hostel Wing (Sample)',
+      titleAs: 'ল’ৰাৰ হোষ্টেল ভৱন (নমুনা)',
+      summaryEn:
+        'Separate multi-bedded ventilated rooms with dedicated study tables, common dining hall, and supervised evening study hours.',
+      summaryAs:
+        'পৃথক বায়ু-চলাচলযুক্ত কোঠা, অধ্যয়নৰ মেজ, সামূহিক ভোজনালয় আৰু তত্ত্বাৱধানযুক্ত সন্ধিয়াৰ অধ্যয়নৰ ব্যৱস্থা।',
+      featuresEn: [
+        '24×7 supervised campus security & night attendance',
+        'Filtered drinking water & backup power supply',
+        'Structured morning & evening study sessions',
+        'First-aid support and quick access to medical care',
+      ],
+      featuresAs: [
+        '২৪×৭ তত্ত্বাৱধানযুক্ত সুৰক্ষা আৰু নিশাৰ উপস্থিতি পঞ্জীয়ন',
+        'বিশুদ্ধ খোৱাপানী আৰু বিকল্প বিদ্যুৎ ব্যৱস্থা',
+        'পুৱা আৰু সন্ধিয়াৰ নিয়মিত অধ্যয়ন সময়সূচী',
+        'প্ৰাথমিক চিকিৎসা আৰু জৰুৰী স্বাস্থ্য সহায়',
+      ],
+    },
+    {
+      id: 'hf-girls',
+      wing: 'Girls',
+      titleEn: 'Girls Hostel Wing (Sample)',
+      titleAs: 'ছোৱালীৰ হোষ্টেল ভৱন (নমুনা)',
+      summaryEn:
+        'Secure, enclosed residential wing supervised by female residential staff, offering clean shared rooms, dining facility, and quiet study space.',
+      summaryAs:
+        'মহিলা আৱাসিক কৰ্মচাৰীৰ তত্ত্বাৱধানত সুৰক্ষিত আবদ্ধ ভৱন, পৰিষ্কাৰ কোঠা, ভোজনালয় আৰু নিৰিবিলি অধ্যয়ন কক্ষ।',
+      featuresEn: [
+        'Dedicated female supervision & restricted visitor entry',
+        'Clean sanitary facilities & safe drinking water',
+        'Dedicated indoor recreation and quiet study room',
+        'Parent-approved gate pass system for weekend/holiday leave',
+      ],
+      featuresAs: [
+        'মহিলা তত্ত্বাৱধায়ক আৰু সংৰক্ষিত দৰ্শনাৰ্থী প্ৰৱেশ ব্যৱস্থা',
+        'পৰিষ্কাৰ শৌচালয় আৰু বিশুদ্ধ খোৱাপানী',
+        'আভ্যন্তৰীণ ক্ৰীড়া আৰু শান্ত অধ্যয়ন কোঠা',
+        'অভিভাৱকৰ অনুমোদিত ছুটী আৰু গেট পাছ ব্যৱস্থা',
+      ],
+    },
+  ],
+  visitingHoursEn: 'Sundays & Gazetted Holidays: 10:00 AM to 4:00 PM (with valid Guardian ID)',
+  visitingHoursAs: 'দেওবাৰ আৰু চৰকাৰী বন্ধৰ দিন: পুৱা ১০:০০ বজাৰ পৰা আবেলি ৪:০০ বজালৈ (বৈধ অভিভাৱক পৰিচয়-পত্ৰসহ)',
+  visitingNoteEn:
+    'Only parents or authorised local guardians listed at admission may visit students at the designated visitor lounge. Weekday visits require prior permission from the school office.',
+  visitingNoteAs:
+    'কেৱল নামভৰ্তিৰ সময়ত পঞ্জীভুক্ত পিতৃ-মাতৃ বা অনুমোদিত অভিভাৱকে নিৰ্দিষ্ট দৰ্শনাৰ্থী কক্ষত সাক্ষাৎ কৰিব পাৰিব। কাৰ্যদিবসত সাক্ষাতৰ বাবে কাৰ্যালয়ৰ আগতীয়া অনুমতি প্ৰয়োজন।',
+  feeInfoNoteEn:
+    'Hostel boarding, lodging, and mess charges are announced session-wise in the official admission prospectus. All hostel fees are payable at the school office counter against an official receipt (no online personal transfers).',
+  feeInfoNoteAs:
+    'হোষ্টেলৰ থকা-খোৱাৰ মাচুল প্ৰতি শিক্ষাবৰ্ষৰ আৰম্ভণিতে আনুষ্ঠানিক বিৱৰণ পত্ৰত প্ৰকাশ কৰা হয়। সকলো হোষ্টেল মাচুল বিদ্যালয়ৰ কাৰ্যালয়ত আনুষ্ঠানিক ৰচিদৰ বিনিময়ত জমা দিব লাগিব।',
+  rules: [
+    {
+      id: 'hr-1',
+      textEn: 'Residents must follow the daily wake-up, prayer, meal, study, and lights-out timings strictly.',
+      textAs: 'আৱাসীসকলে দৈনিক শোৱাৰ পৰা উঠা, প্ৰাৰ্থনা, আহাৰ, অধ্যয়ন আৰু লাইট বন্ধৰ সময়সূচী কঠোৰভাৱে মানি চলিব লাগিব।',
+    },
+    {
+      id: 'hr-2',
+      textEn: 'Leaving the hostel campus requires a written gate pass approved after guardian verification.',
+      textAs: 'হোষ্টেল চৌহদৰ বাহিৰলৈ যাবলৈ অভিভাৱকৰ সন্মতিসহ লিখিত গেট পাছ বাধ্যতামূলক।',
+    },
+    {
+      id: 'hr-3',
+      textEn: 'Mobile phones, expensive gadgets, and electrical heating appliances are not permitted inside rooms.',
+      textAs: 'কোঠাৰ ভিতৰত ম’বাইল ফোন, দামী সামগ্ৰী আৰু বৈদ্যুতিক হিটাৰ আদি ব্যৱহাৰ সম্পূৰ্ণ নিষেধ।',
+    },
+    {
+      id: 'hr-4',
+      textEn: 'Keep rooms, corridors, and dining halls clean; damage to hostel property will be billed to the resident.',
+      textAs: 'কোঠা, বাৰান্দা আৰু ভোজনালয় পৰিষ্কাৰ-পৰিচ্ছন্ন ৰাখক; হোষ্টেলৰ সম্পত্তি ক্ষতি কৰিলে ক্ষতিপূৰণ দিব লাগিব।',
+    },
+    {
+      id: 'hr-5',
+      textEn: 'Respect fellow residents and staff; ragging or bullying in any form leads to immediate expulsion.',
+      textAs: 'সহপাঠী আৰু কৰ্মচাৰীক সন্মান জনাওক; যিকোনো ধৰণৰ ৰেগিং বা অসদাচৰণৰ বাবে তৎক্ষণাত বহিষ্কাৰ কৰা হ’ব।',
+    },
+  ],
+  isSample: true,
+};
+
+/**
+ * SAMPLE / MOCK WEEKLY HOSTEL MESS MENU (VITE_API_MODE=mock).
+ */
+export const SAMPLE_MESS_MENU: MessMenuRecord = {
+  effectiveNoteEn: 'Sample weekly menu — seasonal vegetables and fruit items may vary.',
+  effectiveNoteAs: 'নমুনা সাপ্তাহিক খাদ্য তালিকা — বতৰ অনুসাৰে শাক-পাচলি আৰু ফলমূল সলনি হ’ব পাৰে।',
+  timingsEn: 'Breakfast: 7:30 AM · Lunch: 1:15 PM · Evening Snacks: 5:00 PM · Dinner: 8:15 PM',
+  timingsAs: 'জলপান: পুৱা ৭:৩০ · দুপৰীয়া: ১:১৫ · আবেলি: ৫:০০ · নিশা: ৮:১৫',
+  days: [
+    {
+      id: 'mm-mon',
+      dayEn: 'Monday',
+      dayAs: 'সোমবাৰ',
+      breakfast: 'Luchi / Roti, Aloo Sabzi, Tea / Milk',
+      lunch: 'Steamed Rice, Masoor Dal, Seasonal Sabzi, Salad',
+      snacks: 'Chira-Doi / Muri & Seasonal Fruit',
+      dinner: 'Rice / Roti, Moong Dal, Mixed Veg Curry',
+    },
+    {
+      id: 'mm-tue',
+      dayEn: 'Tuesday',
+      dayAs: 'মঙলবাৰ',
+      breakfast: 'Poha with Peanuts, Boiled Gram, Tea / Milk',
+      lunch: 'Steamed Rice, Arhar Dal, Aloo Pitika, Bhaji',
+      snacks: 'Biscuits & Warm Milk / Tea',
+      dinner: 'Rice / Roti, Dal Tadka, Paneer / Soya Curry',
+    },
+    {
+      id: 'mm-wed',
+      dayEn: 'Wednesday',
+      dayAs: 'বুধবাৰ',
+      breakfast: 'Paratha, Chana Ghugni, Tea / Milk',
+      lunch: 'Steamed Rice, Dal, Fish / Paneer Curry (Alt.), Khar',
+      snacks: 'Suji Halwa / Puffed Rice Mix',
+      dinner: 'Rice / Roti, Masoor Dal, Cabbage-Peas Sabzi',
+    },
+    {
+      id: 'mm-thu',
+      dayEn: 'Thursday',
+      dayAs: 'বৃহস্পতিবাৰ',
+      breakfast: 'Khichdi / Upma, Pickle, Tea / Milk',
+      lunch: 'Steamed Rice, Veg Dal, Pumpkin Sabzi, Papad',
+      snacks: 'Sprouts Chaat / Banana & Tea',
+      dinner: 'Roti / Rice, Rajma / Chana Dal, Jeera Aloo',
+    },
+    {
+      id: 'mm-fri',
+      dayEn: 'Friday',
+      dayAs: 'শুক্ৰবাৰ',
+      breakfast: 'Bread-Butter / Roti, Boiled Egg or Banana, Milk',
+      lunch: 'Steamed Rice, Masoor Dal, Egg / Paneer Curry, Salad',
+      snacks: 'Bread Pakora / Light Snacks & Tea',
+      dinner: 'Rice / Roti, Moong Dal, Bottle Gourd Sabzi',
+    },
+    {
+      id: 'mm-sat',
+      dayEn: 'Saturday',
+      dayAs: 'শনিবাৰ',
+      breakfast: 'Aloo Paratha, Curd / Chutney, Tea / Milk',
+      lunch: 'Veg Khichdi, Labra (Mixed Veg), Papad, Chutney',
+      snacks: 'Roasted Chana / Biscuits & Tea',
+      dinner: 'Rice / Roti, Dal Fry, Bhindi / Seasonal Sabzi',
+    },
+    {
+      id: 'mm-sun',
+      dayEn: 'Sunday',
+      dayAs: 'দেওবাৰ',
+      breakfast: 'Puri, Chana Masala, Tea / Milk',
+      lunch: 'Special Pulao / Rice, Dal, Chicken / Paneer Curry, Sweet',
+      snacks: 'Seasonal Fruit & Light Tea',
+      dinner: 'Light Rice / Roti, Moong Dal, Aloo-Matar Sabzi',
+    },
+  ],
+  isSample: true,
+};
+
+
 

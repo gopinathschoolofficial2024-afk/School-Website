@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
-  Bus,
   Calendar,
   CheckCircle2,
   Clock,
@@ -666,68 +665,9 @@ export function PublicRulesPage() {
 }
 
 // ============================================================================
-// /transport
+// /transport (implemented in TransportPages.tsx)
 // ============================================================================
-export function PublicTransportPage() {
-  const { lang } = useApp();
-  const { school, loading } = useSchoolInfo();
-  const name = school?.schoolNameEn || 'School Website';
-
-  usePageMeta(
-    `School Transport — ${name}`,
-    `Transport routes, stops, and timings published by ${name}.`
-  );
-
-  return (
-    <div className="bg-[#F4F7FB] min-h-screen text-[15px]">
-      <ContentPageHero
-        title={lang === 'as' ? 'পৰিবহণ সেৱা' : 'School Transport'}
-        subtitle={
-          lang === 'as'
-            ? 'বিদ্যালয়ৰ বাছ পথ, ষ্টপেজ আৰু সময়সূচী।'
-            : 'Published school bus routes, pickup stops, and drop timings.'
-        }
-        breadcrumbs={[{ label: lang === 'as' ? 'পৰিবহণ' : 'Transport' }]}
-      />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-        {loading || !school ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-            <div className="w-9 h-9 border-4 border-[#0B1F4A] border-t-[#C9A227] rounded-full animate-spin mx-auto" />
-          </div>
-        ) : (
-          <>
-            {school.isSample && <SampleNoticeTag lang={lang} />}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 text-slate-700 leading-relaxed">
-              {school.transport.summary}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {school.transport.routes.map((rt) => (
-                <article
-                  key={rt.id}
-                  className="card-gradient-static card-theme-teal bg-white p-6 space-y-3"
-                >
-                  <div className="flex items-center gap-2.5 text-[#0B1F4A]">
-                    <Bus className="w-5 h-5 text-[#0F766E]" />
-                    <h2 className="font-display text-lg font-bold">{rt.routeName}</h2>
-                  </div>
-                  <p className="text-sm text-slate-700">{rt.stops}</p>
-                  <div className="flex flex-wrap gap-4 pt-2 border-t border-slate-100 text-xs font-mono-tabular text-slate-600">
-                    <span>
-                      Pickup: <strong className="text-[#0B1F4A]">{rt.pickupTime}</strong>
-                    </span>
-                    <span>
-                      Drop: <strong className="text-[#0B1F4A]">{rt.dropTime}</strong>
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
+export { PublicTransportPage } from './TransportPages';
 
 // ============================================================================
 // /activities

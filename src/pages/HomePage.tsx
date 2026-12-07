@@ -197,6 +197,7 @@ const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
   { id: 'sp-rules', labelEn: 'Rules & Regulations', labelAs: 'নিয়ম আৰু নীতি-নিৰ্দেশনা', path: '/rules', icon: 'FileCheck2', openInNewTab: false, isNew: false },
   { id: 'sp-faculty', labelEn: 'Faculty & Staff', labelAs: 'শিক্ষক আৰু কৰ্মচাৰী', path: '/faculty', icon: 'Users', openInNewTab: false, isNew: false },
   { id: 'sp-transport', labelEn: 'Transport', labelAs: 'পৰিবহণ সেৱা', path: '/transport', icon: 'Bus', openInNewTab: false, isNew: false },
+  { id: 'sp-hostel', labelEn: 'Hostel', labelAs: 'হোষ্টেল', path: '/hostel', icon: 'Building2', openInNewTab: false, isNew: false },
   { id: 'sp-events', labelEn: 'Activities & Events', labelAs: 'কাৰ্যসূচী আৰু অনুষ্ঠান', path: '/activities', icon: 'Sparkles', openInNewTab: false, isNew: false },
   { id: 'sp-links', labelEn: 'Important Links', labelAs: 'গুৰুত্বপূৰ্ণ লিংকসমূহ', path: '/#important-links', icon: 'Link2', openInNewTab: false, isNew: false },
   { id: 'sp-contact', labelEn: 'Contact School Office', labelAs: 'বিদ্যালয় কাৰ্যালয়ৰ সৈতে যোগাযোগ', path: '/contact', icon: 'Phone', openInNewTab: false, isNew: false },

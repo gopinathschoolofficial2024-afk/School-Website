@@ -582,6 +582,18 @@ export const DEFAULT_NAV_MENU: NavMenuItem[] = [
         status: 'published',
       },
       {
+        id: 'nav-stu-hostel',
+        labelEn: 'Hostel',
+        labelAs: 'হোষ্টেল',
+        descriptionEn: 'Boys & girls hostel, rules & mess menu',
+        descriptionAs: 'হোষ্টেলৰ সুবিধা, নিয়ম আৰু খাদ্য তালিকা',
+        path: '/hostel',
+        icon: 'Building2',
+        order: 8,
+        visible: true,
+        status: 'published',
+      },
+      {
         id: 'nav-stu-feedback',
         labelEn: 'Feedback & Complaints',
         labelAs: 'মতামত আৰু অভিযোগ',

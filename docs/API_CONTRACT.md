@@ -92,6 +92,26 @@ Public catalog sample data lives in `src/services/api/mockContentSample.ts` (`SA
 | `getMyIssuedBooks()` | Authenticated | `GET /api/student/library/issued` | None | `IssuedBookRecord[]` | Lists the logged-in student's issued books (`id`, `admissionNo`, `bookTitle`, `author`, `accessionNo`, `issueDate`, `dueDate`) sorted by earliest due date. |
 | `getMyLibraryFines()` | Authenticated | `GET /api/student/library/fines` | None | `StudentLibraryFinesData` | Returns `currency`, computed `pendingAmount`, bilingual `"Pay at school office"` note, and itemized `items: LibraryFineItem[]`. |
 
+### 3.2 Transport API (`src/services/api/transportApi.ts`)
+
+Public route & rule sample data lives in `src/services/api/mockContentSample.ts` (`SAMPLE_TRANSPORT_ROUTES`, `SAMPLE_TRANSPORT_RULES`); student sample assignment lives in `src/services/api/mockConfig.ts` (`SAMPLE_STUDENT_TRANSPORT`). Stored in `localStorage` under `gbss_transport_mock_*` keys in mock mode. When `VITE_API_MODE=rest`, all functions throw `ApiNotConnectedError`.
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getTransportRoutes()` | Public | `GET /api/public/transport/routes` | None | `PublicTransportRouteRecord[]` | Returns published bus routes (`id`, `routeNo`, `routeName`, `vehicleNumber`, `startTime`, `endTime`, `stops: [{ id, name, pickupTime, dropTime }]`). **Strict privacy rule:** strips and never exposes driver names, attendant names, or personal phone numbers. |
+| `getTransportRules()` | Public | `GET /api/public/transport/rules` | None | `TransportRuleItem[]` | Returns bilingual school transport rules and safety instructions (`id`, `textEn`, `textAs`). |
+| `getMyTransport()` | Authenticated | `GET /api/student/transport/me` | None | `StudentTransportRecord \| null` | Returns the logged-in student's assigned route (`admissionNo`, `routeNo`, `routeName`, `stopName`, `pickupTime`, `dropTime`, `vehicleNumber`, `status`: `'Active' \| 'Pending' \| 'Suspended'`, `feeDueAmount`, `feeCurrency`, `feeNoteEn`, `feeNoteAs`), or `null` when transport is not assigned. Throws `ApiAuthError` if unauthenticated. |
+
+### 3.3 Hostel API (`src/services/api/hostelApi.ts`)
+
+Public hostel info & weekly mess menu sample data live in `src/services/api/mockContentSample.ts` (`SAMPLE_HOSTEL_INFO`, `SAMPLE_MESS_MENU`); student sample allotment lives in `src/services/api/mockConfig.ts` (`SAMPLE_STUDENT_HOSTEL`). Stored in `localStorage` under `gbss_hostel_mock_*` keys in mock mode. When `VITE_API_MODE=rest`, all functions throw `ApiNotConnectedError`.
+
+| Function | Auth | Suggested REST Endpoint | Params | Return Type (`Promise<...>`) | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getHostelInfo()` | Public | `GET /api/public/hostel/info` | None | `HostelInfoRecord` | Returns bilingual hostel intro, separate Boys & Girls facility wings (`facilities`), visiting hours & note, fee information note, and hostel rules. **Strict privacy rule:** never exposes student names, warden names, or personal phone numbers. |
+| `getMessMenu()` | Public | `GET /api/public/hostel/mess-menu` | None | `MessMenuRecord` | Returns weekly 7-day mess menu (`effectiveNoteEn/As`, `timingsEn/As`, `days: [{ id, dayEn, dayAs, breakfast, lunch, snacks, dinner }]`). |
+| `getMyHostel()` | Authenticated | `GET /api/student/hostel/me` | None | `StudentHostelRecord \| null` | Returns the logged-in student's hostel allotment (`admissionNo`, `building`, `roomNo`, `bedNo`, `fromDate`, `status`: `'Active' \| 'Pending' \| 'Vacated' \| 'Suspended'`, `feeDueAmount`, `feeCurrency`, `feeNoteEn`, `feeNoteAs`, `leaves: HostelLeaveRecord[]`), or `null` when hostel is not assigned. Throws `ApiAuthError` if unauthenticated. |
+
 ---
 
 ## 4. Client Session & Utility Helpers (`src/services/api/`)

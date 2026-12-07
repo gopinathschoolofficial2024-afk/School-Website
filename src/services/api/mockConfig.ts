@@ -490,4 +490,68 @@ export const SAMPLE_STUDENT_LIBRARY_FINES = {
   isSample: true,
 };
 
+/**
+ * SAMPLE / MOCK STUDENT TRANSPORT ASSIGNMENT (VITE_API_MODE=mock).
+ * Clear localStorage key `gbss_transport_mock_student_v1` to `[]` to test "Transport not assigned".
+ */
+export const SAMPLE_STUDENT_TRANSPORT = [
+  {
+    admissionNo: 'DEMO-2026-001',
+    routeNo: 'R-01',
+    routeName: 'Paglahat – Golakganj Corridor (Sample)',
+    stopName: 'Golakganj Bazar',
+    pickupTime: '07:35 AM',
+    dropTime: '02:55 PM',
+    vehicleNumber: 'AS-17-SC-0101 (Sample)',
+    status: 'Active' as const,
+    feeDueAmount: 0,
+    feeCurrency: 'INR',
+    feeNoteEn: 'Pay at school office',
+    feeNoteAs: 'বিদ্যালয়ৰ কাৰ্যালয়ত জমা দিয়ক',
+    isSample: true,
+  },
+];
+
+/**
+ * SAMPLE / MOCK STUDENT HOSTEL ASSIGNMENT (VITE_API_MODE=mock).
+ * Clear localStorage key `gbss_hostel_mock_student_v1` to `[]` to test "Hostel not assigned".
+ */
+export const SAMPLE_STUDENT_HOSTEL = [
+  {
+    admissionNo: 'DEMO-2026-001',
+    building: 'Boys Hostel Wing — Block A (Sample)',
+    roomNo: 'A-204',
+    bedNo: 'Bed 02',
+    fromDate: '2026-04-06',
+    status: 'Active' as const,
+    feeDueAmount: 0,
+    feeCurrency: 'INR',
+    feeNoteEn: 'Pay at school office',
+    feeNoteAs: 'বিদ্যালয়ৰ কাৰ্যালয়ত জমা দিয়ক',
+    leaves: [
+      {
+        id: 'hlv-demo-1',
+        fromDate: relativeIsoDate(-20),
+        toDate: relativeIsoDate(-18),
+        reason: 'Family function (Guardian approved — Sample)',
+        status: 'Approved' as const,
+        appliedOn: relativeIsoDate(-23),
+        remark: 'Returned on time',
+      },
+      {
+        id: 'hlv-demo-2',
+        fromDate: relativeIsoDate(6),
+        toDate: relativeIsoDate(8),
+        reason: 'Weekend home visit (Sample)',
+        status: 'Pending' as const,
+        appliedOn: relativeIsoDate(-1),
+        remark: 'Awaiting office verification',
+      },
+    ],
+    isSample: true,
+  },
+];
+
+
+
 
