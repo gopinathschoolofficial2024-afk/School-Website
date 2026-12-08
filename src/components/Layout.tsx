@@ -20,6 +20,12 @@ import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from '../config/branding';
 import { DEFAULT_NAV_MENU, renderMenuIcon } from '../config/defaultNavMenu';
 import type { NavMenuChildItem, NavMenuItem } from '../types/school';
 import { SchoolCrest } from './SchoolCrest';
+import {
+  getErpLoginUrl,
+  isErpLoginPath,
+  notifyErpLoginNotConfigured,
+  subscribeErpLoginToast,
+} from '../config/erpLinks';
 
 export function LanguageSwitch({
   compact = false,
@@ -211,6 +217,15 @@ export function Header() {
       setMobileOpen(false);
       setOpenDropdownId(null);
       setHoveredId(null);
+      if (isErpLoginPath(path)) {
+        const erpUrl = getErpLoginUrl();
+        if (erpUrl === '#') {
+          notifyErpLoginNotConfigured();
+          return;
+        }
+        window.location.assign(erpUrl);
+        return;
+      }
       if (openInNewTab || isExternalUrl(path)) {
         window.open(path, '_blank', 'noopener,noreferrer');
         return;
@@ -725,6 +740,32 @@ export function Header() {
                                   >
                                     {innerContent}
                                   </a>
+                                ) : isErpLoginPath(child.path) ? (
+                                  <a
+                                    ref={(el) => {
+                                      if (!menuItemRefs.current[item.id]) {
+                                        menuItemRefs.current[item.id] = [];
+                                      }
+                                      menuItemRefs.current[item.id][optIdx] = el;
+                                    }}
+                                    href={getErpLoginUrl()}
+                                    rel="noopener"
+                                    role="menuitem"
+                                    onClick={(e) => {
+                                      clearTimers();
+                                      setMobileOpen(false);
+                                      setOpenDropdownId(null);
+                                      setHoveredId(null);
+                                      if (getErpLoginUrl() === '#') {
+                                        e.preventDefault();
+                                        notifyErpLoginNotConfigured();
+                                      }
+                                    }}
+                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                    className={commonRowClass}
+                                  >
+                                    {innerContent}
+                                  </a>
                                 ) : (
                                   <button
                                     ref={(el) => {
@@ -966,12 +1007,20 @@ export function Footer() {
       ? siteContent?.school.nameAs || t.schoolName
       : siteContent?.school.nameEn || t.schoolName;
 
-  const downloads = siteContent?.downloads || [];
-  const fbUrl =
-    siteContent?.contact.facebookPageUrl || siteContent?.contact.socialLinks?.facebook || '';
-  const ytUrl = siteContent?.contact.socialLinks?.youtube || '';
-  const appUrl = siteContent?.contact.appDownloadUrl || '';
-  const email = siteContent?.contact.helplineEmail || siteContent?.contact.email || '';
+  const downloads = (siteContent?.downloads || []).filter((doc) =>
+    Boolean(doc.fileUrl && doc.fileUrl.trim())
+  );
+  const fbUrl = (
+    siteContent?.contact.facebookPageUrl ||
+    siteContent?.contact.socialLinks?.facebook ||
+    ''
+  ).trim();
+  const ytUrl = (siteContent?.contact.socialLinks?.youtube || '').trim();
+  const appUrl = (siteContent?.contact.appDownloadUrl || '').trim();
+  const email = (siteContent?.contact.helplineEmail || siteContent?.contact.email || '').trim();
+  const designedByRaw = (siteContent?.school.designedBy || '').trim();
+  const designedBy =
+    designedByRaw && !/^\[.*to be updated.*\]$/i.test(designedByRaw) ? designedByRaw : '';
   const footerAddress =
     lang === 'as'
       ? siteContent?.contact.addressAs || siteContent?.school.locationAs || t.location
@@ -987,18 +1036,32 @@ export function Footer() {
       .filter(Boolean);
   })();
 
+  const hasDownloads = downloads.length > 0;
+
   return (
-    <footer className="no-print bg-gradient-to-b from-[#0B1F4A] to-[#06122E] text-slate-200 border-t border-[#C9A227]/40 relative">
-      <div className="w-full px-[10px] sm:px-[12px] lg:px-[16px] py-12 lg:py-14">
-        {/* 3 Glass-Style Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-[14px]">
-          {/* Card 1: Find us (Facebook page / social feed slot) */}
-          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#14B8A6]/80 hover:border-[#14B8A6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg">
+    <footer className="no-print bg-gradient-to-b from-[#0B1F4A] to-[#06122E] text-slate-200 border-t border-[#C9A227]/40 relative overflow-x-clip">
+      <div className="w-full px-[10px] sm:px-[12px] lg:px-[16px] py-10 lg:py-12">
+        {/* Glass-Style Cards (2-col when no downloadable files, 3-col when downloads exist) */}
+        <div
+          className={`grid grid-cols-1 ${
+            hasDownloads ? 'lg:grid-cols-3' : 'lg:grid-cols-2'
+          } gap-[14px]`}
+        >
+          {/* Card 1: School Contact / Helpline + optional Facebook feed slot when configured */}
+          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#14B8A6]/80 hover:border-[#14B8A6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg min-w-0">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-display text-lg font-semibold text-white">
-                {t.homeLayout.findUsTitle}
+                {fbUrl
+                  ? t.homeLayout.findUsTitle
+                  : lang === 'as'
+                    ? 'বিদ্যালয়ৰ তথ্য আৰু হেল্পলাইন'
+                    : 'School Info & Helpline'}
               </h3>
-              <Facebook className="w-5 h-5 text-[#E6D399]" />
+              {fbUrl ? (
+                <Facebook className="w-5 h-5 text-[#E6D399]" />
+              ) : (
+                <MapPin className="w-5 h-5 text-[#E6D399]" />
+              )}
             </div>
 
             {fbUrl ? (
@@ -1012,15 +1075,19 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="btn-pro btn-pro-gold px-4 py-2 text-xs"
                 >
-                  <span>Open Official Facebook Page</span>
+                  <span>
+                    {lang === 'as'
+                      ? 'আনুষ্ঠানিক ফেচবুক পৃষ্ঠা'
+                      : 'Open Official Facebook Page'}
+                  </span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#14B8A6]/45 bg-white/[0.03] p-5 text-center space-y-2">
-                <p className="text-xs text-slate-300">{t.homeLayout.findUsEmpty}</p>
-                <p className="text-[11px] text-slate-300">{footerAddress}</p>
-              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {schoolName}
+                {footerAddress ? ` · ${footerAddress}` : ''}
+              </p>
             )}
 
             {(footerPhones.length > 0 || email) && (
@@ -1223,14 +1290,17 @@ export function Footer() {
                 {lang === 'as' ? 'কাৰ্যসূচী আৰু অনুষ্ঠান' : 'Activities'}
               </a>
               <a
-                href="/staff-login"
+                href={getErpLoginUrl()}
+                rel="noopener"
                 onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/staff-login');
+                  if (getErpLoginUrl() === '#') {
+                    e.preventDefault();
+                    notifyErpLoginNotConfigured();
+                  }
                 }}
                 className="text-slate-200 hover:text-[#E6D399] transition-colors"
               >
-                Staff Login
+                {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
               </a>
             </div>
 
@@ -1258,7 +1328,7 @@ export function Footer() {
                   </button>
                 )}
 
-                {ytUrl ? (
+                {ytUrl && (
                   <a
                     href={ytUrl}
                     target="_blank"
@@ -1268,16 +1338,9 @@ export function Footer() {
                   >
                     <Youtube className="w-4 h-4" />
                   </a>
-                ) : (
-                  <span
-                    title={t.toBeUpdated}
-                    className="w-9 h-9 rounded-xl bg-white/5 text-slate-500 flex items-center justify-center"
-                  >
-                    <Youtube className="w-4 h-4" />
-                  </span>
                 )}
 
-                {appUrl ? (
+                {appUrl && (
                   <a
                     href={appUrl}
                     target="_blank"
@@ -1287,88 +1350,92 @@ export function Footer() {
                   >
                     <Smartphone className="w-4 h-4" />
                   </a>
-                ) : (
-                  <span
-                    title={t.toBeUpdated}
-                    className="w-9 h-9 rounded-xl bg-white/5 text-slate-500 flex items-center justify-center"
+                )}
+
+                {fbUrl && (
+                  <a
+                    href={fbUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
+                    className="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
                   >
-                    <Smartphone className="w-4 h-4" />
-                  </span>
+                    <Facebook className="w-4 h-4" />
+                  </a>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Card 3: Downloads */}
-          <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#3B82F6]/85 hover:border-[#3B82F6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-display text-lg font-semibold text-white">
-                {t.homeLayout.downloadsTitle}
-              </h3>
-              <Download className="w-4 h-4 text-[#E6D399]" />
-            </div>
+          {/* Card 3: Downloads (shown only when at least one file URL exists) */}
+          {hasDownloads && (
+            <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border-[1.5px] border-white/20 border-t-[#3B82F6]/85 hover:border-[#3B82F6]/65 hover:-translate-y-0.5 transition-all duration-200 p-6 space-y-4 shadow-lg min-w-0">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 className="font-display text-lg font-semibold text-white">
+                  {t.homeLayout.downloadsTitle}
+                </h3>
+                <Download className="w-4 h-4 text-[#E6D399]" />
+              </div>
 
-            {downloads.length > 0 ? (
               <ul className="divide-y divide-white/10 text-xs">
                 {downloads.map((doc) => (
                   <li key={doc.id} className="py-2.5 flex items-center justify-between gap-3">
-                    <span className="text-slate-100 font-medium">
+                    <span className="text-slate-100 font-medium min-w-0 break-words">
                       {lang === 'as' ? doc.titleAs || doc.titleEn : doc.titleEn}
                     </span>
-                    {doc.fileUrl ? (
-                      <a
-                        href={doc.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#E6D399] hover:underline font-semibold shrink-0"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        PDF
-                      </a>
-                    ) : (
-                      <span className="text-[11px] text-slate-400 shrink-0">{t.toBeUpdated}</span>
-                    )}
+                    <a
+                      href={doc.fileUrl || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#E6D399] hover:underline font-semibold shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{lang === 'as' ? 'ডাউনলোড' : 'Download'}</span>
+                    </a>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-xs text-slate-400">{t.toBeUpdated}</p>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Bottom Copyright Bar */}
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
-          <div className="flex items-center gap-3">
+        {/* Bottom Copyright Bar (extra right padding so fixed back-to-top button never overlaps text) */}
+        <div className="mt-8 pt-6 pb-2 pr-14 sm:pr-16 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="flex items-center gap-3 min-w-0">
             <SchoolCrest
               logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
               schoolName={SCHOOL_LOGO_ALT}
               size="sm"
               lightOnDark
-              className="h-11 w-auto"
+              className="h-11 w-auto shrink-0"
             />
-            <p>
+            <p className="break-words">
               © {new Date().getFullYear()} {schoolName}
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a
-              href="/staff-login"
+              href={getErpLoginUrl()}
+              rel="noopener"
               onClick={(e) => {
-                e.preventDefault();
-                navigate('/staff-login');
+                if (getErpLoginUrl() === '#') {
+                  e.preventDefault();
+                  notifyErpLoginNotConfigured();
+                }
               }}
               className="text-slate-300 hover:text-[#E6D399] transition-colors"
             >
-              Staff Login
+              {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
             </a>
-            <span aria-hidden="true">·</span>
-            <p>
-              {t.homeLayout.designedByLabel}:{' '}
-              <span className="text-slate-300">
-                {siteContent?.school.designedBy?.trim() || t.toBeUpdated}
-              </span>
-            </p>
+            {designedBy && (
+              <>
+                <span aria-hidden="true">·</span>
+                <p>
+                  {t.homeLayout.designedByLabel}:{' '}
+                  <span className="text-slate-300">{designedBy}</span>
+                </p>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1384,6 +1451,55 @@ export function Footer() {
           <ArrowUp className="w-5 h-5" />
         </button>
       )}
+
+      <ErpLoginUnconfiguredToast />
     </footer>
+  );
+}
+
+function ErpLoginUnconfiguredToast() {
+  const { lang } = useApp();
+  const [visible, setVisible] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeErpLoginToast(() => {
+      setVisible(true);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+      timerRef.current = window.setTimeout(() => {
+        setVisible(false);
+        timerRef.current = null;
+      }, 4000);
+    });
+    return () => {
+      unsubscribe();
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] rounded-xl bg-[#0B1F4A] text-white border border-[#C9A227] shadow-xl px-4 py-3 flex items-center justify-between gap-3 text-sm"
+    >
+      <span className="font-medium">
+        {lang === 'as' ? 'লগইন URL সংযুক্ত কৰা হোৱা নাই' : 'Login URL not configured'}
+      </span>
+      <button
+        type="button"
+        onClick={() => setVisible(false)}
+        aria-label={lang === 'as' ? 'বন্ধ কৰক' : 'Dismiss notice'}
+        className="p-1 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
   );
 }

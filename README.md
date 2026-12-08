@@ -24,6 +24,19 @@ Public institutional website, bilingual English / অসমীয়া interfac
 | **School ERP Integration** | Typed server-side proxy (`/api/erp/*`) and CMS sync (`/api/cms/achievements`, `/api/cms/erp/publish-notice`) returning honest `"Not connected"` states when unconfigured | Configure `ERP_API_BASE_URL` and `ERP_API_KEY` in server environment variables implementing `/students/verify`, `/students/:admissionNo/{profile,attendance,results,fees,timetable,certificates}`, `/achievements`, `/notices`, and `/front-office/enquiries`. |
 | **Online Fee Payment** | UI hook (`Pay Online`) inside the Student/Guardian portal | Connect Razorpay / BillDesk / SBI Collect order creation & server-side webhook verification. |
 
+## Environment Variables
+
+Configure these keys in `.env` (see `.env.example` for full list; leave blank when not yet connected):
+
+| Variable | Scope | Description |
+| :--- | :--- | :--- |
+| `VITE_API_MODE` | Client | Frontend API adapter mode: `mock` (default, `localStorage`) or `rest` (future PHP API). |
+| `VITE_API_BASE_URL` | Client | Base URL for the REST API when `VITE_API_MODE=rest`. |
+| `VITE_ERP_LOGIN_URL` | Client | ERP login URL opened in the same tab (`rel="noopener"`) by **Teacher Login** and **Staff Login** buttons/links. Defaults to `#` and shows a `"Login URL not configured"` toast when unset. |
+| `ERP_API_BASE_URL` / `ERP_API_KEY` | Server | Optional server-side ERP proxy credentials. |
+| `SMS_GATEWAY_URL` / `SMS_GATEWAY_KEY` | Server | Optional SMS OTP gateway credentials. |
+| `EMAIL_OTP_GATEWAY_URL` / `EMAIL_OTP_GATEWAY_KEY` | Server | Optional Email OTP gateway credentials. |
+
 ## Running Locally
 1. Copy `.env.example` values into your environment secrets as available.
 2. Run `npm run dev` (starts Express + Vite on port `3000`).
