@@ -1188,6 +1188,59 @@
   animation: fee-card-fade-in 200ms ease-out forwards;
 }
 
+/* Home Welcome Banner (Sushagotom) */
+.welcome-banner-surface {
+  background: linear-gradient(135deg, #FFFDF7 0%, #FFF8E3 56%, #FCF1CE 100%);
+}
+
+.welcome-banner-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg width='112' height='112' viewBox='0 0 112 112' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cpath d='M56 8 L104 56 L56 104 L8 56 Z' stroke='%230B1F4A' stroke-width='1.1'/%3E%3Cpath d='M56 22 L90 56 L56 90 L22 56 Z' stroke='%23C9A227' stroke-width='0.95'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.welcome-top-line {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0B1F4A 0%, #C9A227 52%, #14B8A6 100%);
+}
+
+.welcome-top-line::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.78) 50%, transparent 100%);
+  animation: divider-shimmer-sweep 6s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@keyframes welcome-emblem-halo-pulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.16);
+  }
+}
+
+.welcome-emblem-halo {
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.55) 0%, rgba(201, 162, 39, 0) 72%);
+  animation: welcome-emblem-halo-pulse 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.welcome-heading-as {
+  font-family: "Noto Sans Assamese", "Noto Serif Bengali", Georgia, serif;
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.welcome-banner-reveal {
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+  will-change: opacity, transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ticker {
     animation: none;
@@ -1205,6 +1258,8 @@
   .nav-drawer-slide,
   .nav-accordion-body,
   .fee-card-fade-in,
+  .welcome-emblem-halo,
+  .welcome-banner-reveal,
   .section-reveal-transition,
   .header-logo-float,
   .header-enter-1,
@@ -1238,6 +1293,7 @@
   .btn-pro::after,
   .btn-pro::before,
   .section-divider-line::after,
+  .welcome-top-line::after,
   .header-3d-shell::before,
   .header-bottom-line::after,
   .header-logo-sweep::after,

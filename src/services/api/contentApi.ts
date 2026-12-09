@@ -18,6 +18,7 @@ import {
   SAMPLE_SCHOOL_INFO,
   SAMPLE_SLIDER_IMAGES,
   SAMPLE_WEEKLY_OFF_SETTINGS,
+  SAMPLE_WELCOME_MESSAGE,
 } from './mockContentSample';
 
 export type PublicNoticeType =
@@ -250,6 +251,15 @@ export interface SchoolInfoRecord {
   importantLinks: ImportantLinkRecord[];
 }
 
+export interface WelcomeMessageRecord {
+  headingAs: string;
+  headingEn: string;
+  messageAs: string;
+  messageEn: string;
+  showButtons: boolean;
+  isSample?: boolean;
+}
+
 export interface ContactEnquiryInput {
   name: string;
   mobile: string;
@@ -277,6 +287,7 @@ const STORAGE_KEYS = {
   holidays: 'gbss_phase3_mock_holidays_v1',
   examRoutines: 'gbss_phase3_mock_exam_routines_v1',
   schoolInfo: 'gbss_phase3_mock_school_info_v1',
+  welcomeMessage: 'gbss_phase3_mock_welcome_v1',
   enquiries: 'gbss_phase3_mock_enquiries_v1',
 } as const;
 
@@ -589,6 +600,23 @@ export async function getSchoolInfo(): Promise<SchoolInfoRecord> {
   assertMockMode('getSchoolInfo');
   await mockDelay(50);
   return readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
+}
+
+export async function getWelcomeMessage(): Promise<WelcomeMessageRecord> {
+  assertMockMode('getWelcomeMessage');
+  const raw = readLocalJson<Partial<WelcomeMessageRecord> | null>(
+    STORAGE_KEYS.welcomeMessage,
+    SAMPLE_WELCOME_MESSAGE
+  );
+  const src = raw || SAMPLE_WELCOME_MESSAGE;
+  return {
+    headingAs: sanitizeText(src.headingAs || '', 80),
+    headingEn: sanitizeText(src.headingEn || '', 80),
+    messageAs: sanitizeText(src.messageAs || '', 420),
+    messageEn: sanitizeText(src.messageEn || '', 420),
+    showButtons: src.showButtons !== false,
+    isSample: Boolean(src.isSample),
+  };
 }
 
 export async function submitEnquiry(

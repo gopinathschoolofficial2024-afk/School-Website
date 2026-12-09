@@ -51,6 +51,7 @@ import type {
 } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
 import { SectionDivider, SectionReveal } from '../components/SectionDivider';
+import { WelcomeBanner } from '../components/WelcomeBanner';
 import { getErpLoginUrl, notifyErpLoginNotConfigured } from '../config/erpLinks';
 import {
   computeHeroSlideFraming,
@@ -1293,7 +1294,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <SectionDivider />
+      <WelcomeBanner schoolInfo={apiSchoolInfo} />
 
       {/* 5. MAIN CONTENT AREA — Balanced 12-Column Grid (Left 8: Glimpses, Achievement, News & Events | Right 4: Notifications, Upcoming Holidays & Events) */}
       <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-0">

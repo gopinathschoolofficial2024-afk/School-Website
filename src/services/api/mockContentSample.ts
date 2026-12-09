@@ -10,6 +10,7 @@ import type {
   SchoolInfoRecord,
   SliderImageRecord,
   WeeklyOffSettings,
+  WelcomeMessageRecord,
 } from './contentApi';
 import type { LibraryInfoRecord, PublicBookRecord } from './libraryApi';
 import type {
@@ -1325,6 +1326,22 @@ export const SAMPLE_MESS_MENU: MessMenuRecord = {
   ],
   isSample: true,
 };
+
+/**
+ * SAMPLE / MOCK WELCOME BANNER MESSAGE (VITE_API_MODE=mock).
+ * Used on the Home page below the hero row via getWelcomeMessage().
+ */
+export const SAMPLE_WELCOME_MESSAGE: WelcomeMessageRecord = {
+  headingAs: 'সুস্বাগতম',
+  headingEn: 'Welcome',
+  messageAs:
+    'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাটলৈ আপোনাক আন্তৰিক স্বাগতম। জ্ঞান, চৰিত্ৰ আৰু সংস্কাৰৰ পথেৰে আগবাঢ়ি যাওক আমাৰ সৈতে।',
+  messageEn:
+    'Welcome to Gopinath Bordoloi Sr. Sec. School, Paglahat. Walk with us on the path of knowledge, character and values.',
+  showButtons: true,
+  isSample: true,
+};
+
 
 
 
