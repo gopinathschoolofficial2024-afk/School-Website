@@ -98,33 +98,75 @@ function buildTimeline(app: SubmittedApplication): TrackApplicationTimelineStep[
   ];
 }
 
+function normalizeClassFees(
+  fees?: AdmissionConfig['classes'][number]['fees']
+): AdmissionConfig['classes'][number]['fees'] {
+  if (!fees) return null;
+  const admissionFee =
+    typeof fees.admissionFee === 'number' && Number.isFinite(fees.admissionFee) && fees.admissionFee >= 0
+      ? Math.round(fees.admissionFee)
+      : null;
+  const tuitionFee =
+    typeof fees.tuitionFee === 'number' && Number.isFinite(fees.tuitionFee) && fees.tuitionFee >= 0
+      ? Math.round(fees.tuitionFee)
+      : null;
+  const otherFee =
+    typeof fees.otherFee === 'number' && Number.isFinite(fees.otherFee) && fees.otherFee >= 0
+      ? Math.round(fees.otherFee)
+      : null;
+
+  const computedSum = (admissionFee || 0) + (tuitionFee || 0) + (otherFee || 0);
+  const rawTotal =
+    typeof fees.total === 'number' && Number.isFinite(fees.total) && fees.total >= 0
+      ? Math.round(fees.total)
+      : null;
+
+  const hasPublishedPositiveValue =
+    (rawTotal !== null && rawTotal > 0) ||
+    (admissionFee !== null && admissionFee > 0) ||
+    (tuitionFee !== null && tuitionFee > 0) ||
+    (otherFee !== null && otherFee > 0);
+
+  if (!hasPublishedPositiveValue) {
+    return null;
+  }
+
+  const total = rawTotal !== null && rawTotal > 0 ? rawTotal : computedSum;
+
+  return {
+    admissionFee,
+    tuitionFee,
+    otherFee,
+    total,
+    note: fees.note ? sanitizeText(fees.note, 240) : undefined,
+    noteAs: fees.noteAs ? sanitizeText(fees.noteAs, 240) : undefined,
+    feeFileUrl: fees.feeFileUrl ? sanitizeText(fees.feeFileUrl, 500) : undefined,
+    isSample: Boolean(fees.isSample),
+  };
+}
+
 const mockAdmissionAdapter: AdmissionApiAdapter = {
   async getAdmissionConfig(): Promise<AdmissionConfig> {
     await mockDelay(100);
-    const apps = getStore();
     const statusOverride = readLocalJson<'Open' | 'Closed' | null>(
       CONFIG_OVERRIDE_KEY,
       null
     );
 
-    const usedByClass = new Map<string, number>();
-    for (const app of apps) {
-      if (app.status !== 'Rejected') {
-        const key = app.data.classId;
-        usedByClass.set(key, (usedByClass.get(key) || 0) + 1);
-      }
-    }
-
     return {
       ...MOCK_ADMISSION_CONFIG,
       status: statusOverride || MOCK_ADMISSION_CONFIG.status,
       classes: MOCK_ADMISSION_CONFIG.classes.map((cls) => {
-        const used = usedByClass.get(cls.id) || 0;
-        const availableSeats =
-          cls.availableSeats !== null ? Math.max(0, cls.availableSeats - used) : null;
+        const isOpen = (cls.open ?? cls.status === 'Open') && cls.status === 'Open';
+        const isFull = Boolean(cls.seatsFull);
         return {
           ...cls,
-          availableSeats,
+          open: isOpen,
+          seatsFull: isFull,
+          status: isOpen && !isFull ? 'Open' : 'Closed',
+          totalSeats: null,
+          availableSeats: null,
+          fees: normalizeClassFees(cls.fees),
         };
       }),
     };
@@ -166,7 +208,7 @@ const mockAdmissionAdapter: AdmissionApiAdapter = {
     }
 
     const selectedClass = config.classes.find(
-      (c) => c.id === input.classId && c.status === 'Open'
+      (c) => c.id === input.classId && c.open !== false && c.status === 'Open' && !c.seatsFull
     );
     if (!selectedClass) {
       throw new ApiValidationError('Selected class is not open for admission.');

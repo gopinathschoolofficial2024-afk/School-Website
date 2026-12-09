@@ -1175,6 +1175,19 @@
   overflow: hidden;
 }
 
+@keyframes fee-card-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fee-card-fade-in {
+  animation: fee-card-fade-in 200ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ticker {
     animation: none;
@@ -1191,6 +1204,7 @@
   .nav-dropdown-panel,
   .nav-drawer-slide,
   .nav-accordion-body,
+  .fee-card-fade-in,
   .section-reveal-transition,
   .header-logo-float,
   .header-enter-1,

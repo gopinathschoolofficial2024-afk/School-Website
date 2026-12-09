@@ -755,21 +755,13 @@ export function AdmissionsPage() {
                         </p>
                       )}
 
-                      {(cls.seats !== null || cls.feeAmount !== null || cls.lastDate) && (
+                      {((cls.feeAmount !== null && cls.feeAmount > 0) || cls.lastDate) && (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 border-t border-slate-200/70 text-[11px] text-slate-600 font-mono-tabular">
-                          {cls.seats !== null && (
-                            <span>
-                              {lang === 'as' ? 'আসন' : 'Seats'}:{' '}
-                              <strong className="text-[#0B1F4A]">
-                                {cls.seatsAvailable !== null ? cls.seatsAvailable : cls.seats}
-                              </strong>
-                            </span>
-                          )}
                           {cls.feeAmount !== null && cls.feeAmount > 0 && (
                             <span>
                               {lang === 'as' ? 'মাচুল' : 'Fee'}:{' '}
                               <strong className="text-[#0B1F4A]">
-                                ₹{cls.feeAmount.toLocaleString('en-IN')}
+                                Rs {Math.round(cls.feeAmount).toLocaleString('en-IN')}
                               </strong>
                             </span>
                           )}

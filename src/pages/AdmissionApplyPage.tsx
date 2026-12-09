@@ -762,7 +762,6 @@ export function AdmissionApplyPage() {
                   {openClasses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {lang === 'as' && c.nameAs ? `${c.nameAs} (${c.nameEn})` : c.nameEn}
-                      {typeof c.seatsAvailable === 'number' ? ` · ${c.seatsAvailable} seats` : ''}
                     </option>
                   ))}
                 </select>

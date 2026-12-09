@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Download,
   FileText,
   GraduationCap,
   Trash2,
@@ -15,9 +16,12 @@ import { CaptchaBox } from '../components/CaptchaBox';
 import {
   checkDuplicateHint,
   getAdmissionConfig,
+  isSafeHref,
   sanitizeMobile,
   sanitizePin,
+  sanitizeText,
   submitApplication,
+  type AdmissionClassOption,
   type AdmissionConfig,
   type AdmissionDraftData,
 } from '../services/api';
@@ -123,6 +127,55 @@ function calculateAgeYears(dob: string): number | null {
   return age >= 0 ? age : null;
 }
 
+function formatRupees(amount: number): string {
+  return `Rs ${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+interface PublishedFeeSummary {
+  admissionFee: number | null;
+  tuitionFee: number | null;
+  otherFee: number | null;
+  total: number;
+  note: string;
+  noteAs: string;
+  feeFileUrl?: string;
+}
+
+function resolvePublishedFees(cls: AdmissionClassOption | null): PublishedFeeSummary | null {
+  if (!cls?.fees) return null;
+  const f = cls.fees;
+  const admissionFee =
+    typeof f.admissionFee === 'number' && Number.isFinite(f.admissionFee) && f.admissionFee > 0
+      ? Math.round(f.admissionFee)
+      : null;
+  const tuitionFee =
+    typeof f.tuitionFee === 'number' && Number.isFinite(f.tuitionFee) && f.tuitionFee > 0
+      ? Math.round(f.tuitionFee)
+      : null;
+  const otherFee =
+    typeof f.otherFee === 'number' && Number.isFinite(f.otherFee) && f.otherFee > 0
+      ? Math.round(f.otherFee)
+      : null;
+
+  const sum = (admissionFee || 0) + (tuitionFee || 0) + (otherFee || 0);
+  const explicitTotal =
+    typeof f.total === 'number' && Number.isFinite(f.total) && f.total > 0
+      ? Math.round(f.total)
+      : null;
+  const total = explicitTotal ?? sum;
+  if (total <= 0) return null;
+
+  return {
+    admissionFee,
+    tuitionFee,
+    otherFee,
+    total,
+    note: f.note ? sanitizeText(f.note, 240) : '',
+    noteAs: f.noteAs ? sanitizeText(f.noteAs, 240) : '',
+    feeFileUrl: f.feeFileUrl && isSafeHref(f.feeFileUrl) ? f.feeFileUrl : undefined,
+  };
+}
+
 export function OnlineAdmissionApplyPage() {
   const { lang, navigate } = useApp();
 
@@ -212,8 +265,19 @@ export function OnlineAdmissionApplyPage() {
     };
   }, [draft.step, draft.studentName, draft.dob, draft.fatherMobile]);
 
+  const dropdownClasses = useMemo(
+    () =>
+      config
+        ? config.classes.filter((c) => c.open !== false && (c.status === 'Open' || Boolean(c.seatsFull)))
+        : [],
+    [config]
+  );
+
   const openClasses = useMemo(
-    () => (config ? config.classes.filter((c) => c.status === 'Open') : []),
+    () =>
+      config
+        ? config.classes.filter((c) => c.open !== false && c.status === 'Open' && !c.seatsFull)
+        : [],
     [config]
   );
 
@@ -221,6 +285,8 @@ export function OnlineAdmissionApplyPage() {
     () => openClasses.find((c) => c.id === draft.classId) || null,
     [openClasses, draft.classId]
   );
+
+  const publishedFee = useMemo(() => resolvePublishedFees(selectedClass), [selectedClass]);
 
   const computedAge = useMemo(() => calculateAgeYears(draft.dob), [draft.dob]);
 
@@ -786,14 +852,21 @@ export function OnlineAdmissionApplyPage() {
                   <option value="">
                     {lang === 'as' ? '-- শ্ৰেণী বাছনি কৰক --' : '-- Select a Class --'}
                   </option>
-                  {openClasses.map((cls) => (
-                    <option key={cls.id} value={cls.id}>
-                      {lang === 'as' ? cls.nameAs : cls.nameEn}
-                      {cls.availableSeats !== null
-                        ? ` (${cls.availableSeats} ${lang === 'as' ? 'আসন খালী' : 'seats available'})`
-                        : ''}
-                    </option>
-                  ))}
+                  {dropdownClasses.map((cls) => {
+                    const clsLabel = lang === 'as' ? cls.nameAs : cls.nameEn;
+                    if (cls.seatsFull) {
+                      return (
+                        <option key={cls.id} value="" disabled>
+                          {clsLabel} ({lang === 'as' ? 'নামভৰ্তি বন্ধ' : 'Admission closed'})
+                        </option>
+                      );
+                    }
+                    return (
+                      <option key={cls.id} value={cls.id}>
+                        {clsLabel}
+                      </option>
+                    );
+                  })}
                 </select>
                 {fieldErrors.classId && (
                   <p className="text-sm text-red-700 font-medium" role="alert">
@@ -837,22 +910,118 @@ export function OnlineAdmissionApplyPage() {
               ) : null}
 
               {selectedClass && (
-                <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 text-sm text-slate-700 space-y-1">
-                  <p>
-                    <strong className="text-[#0B1F4A]">
-                      {lang === 'as' ? 'পৰ্যায়: ' : 'Stage: '}
-                    </strong>
-                    {lang === 'as' ? selectedClass.stageAs : selectedClass.stageEn}
-                  </p>
-                  {typeof selectedClass.minAgeYears === 'number' && (
-                    <p>
-                      <strong className="text-[#0B1F4A]">
-                        {lang === 'as' ? 'সাধাৰণ বয়সৰ সীমা: ' : 'Suggested Age Range: '}
-                      </strong>
-                      {selectedClass.minAgeYears}–{selectedClass.maxAgeYears}{' '}
-                      {lang === 'as' ? 'বছৰ' : 'years'}
-                    </p>
+                <div key={selectedClass.id} className="space-y-2.5 fee-card-fade-in">
+                  {publishedFee ? (
+                    <div className="rounded-xl border border-[#C9D6F2] bg-white overflow-hidden shadow-xs">
+                      <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#1B428A] to-[#C9A227]" />
+                      <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
+                        <h3 className="text-[15px] sm:text-base font-bold text-[#0B1F4A]">
+                          {lang === 'as'
+                            ? `${selectedClass.nameAs} ৰ বাবে মাচুলৰ বিৱৰণ`
+                            : `Fee Details for ${selectedClass.nameEn}`}
+                        </h3>
+                      </div>
+
+                      <div className="divide-y divide-slate-100 px-4 text-sm sm:text-[15px]">
+                        {publishedFee.admissionFee !== null && (
+                          <div className="py-2.5 flex items-center justify-between gap-4">
+                            <span className="text-slate-700">
+                              {lang === 'as' ? 'নামভৰ্তি মাচুল' : 'Admission Fee'}
+                            </span>
+                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
+                              {formatRupees(publishedFee.admissionFee)}
+                            </span>
+                          </div>
+                        )}
+                        {publishedFee.tuitionFee !== null && (
+                          <div className="py-2.5 flex items-center justify-between gap-4">
+                            <span className="text-slate-700">
+                              {lang === 'as' ? 'টিউচন মাচুল' : 'Tuition Fee'}
+                            </span>
+                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
+                              {formatRupees(publishedFee.tuitionFee)}
+                            </span>
+                          </div>
+                        )}
+                        {publishedFee.otherFee !== null && (
+                          <div className="py-2.5 flex items-center justify-between gap-4">
+                            <span className="text-slate-700">
+                              {lang === 'as' ? 'অন্যান্য মাচুল' : 'Other Charges'}
+                            </span>
+                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
+                              {formatRupees(publishedFee.otherFee)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="px-4 py-3 bg-[#FEF9E7] border-t border-[#C9A227]/45 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm sm:text-[15px] font-bold text-[#0B1F4A]">
+                          {lang === 'as'
+                            ? 'নামভৰ্তিৰ সময়ত মুঠ দেয়'
+                            : 'Total payable at admission'}
+                        </span>
+                        <span className="font-mono-tabular text-base sm:text-lg font-extrabold text-[#0B1F4A]">
+                          {formatRupees(publishedFee.total)}
+                        </span>
+                      </div>
+
+                      {((lang === 'as' ? publishedFee.noteAs || publishedFee.note : publishedFee.note) ||
+                        publishedFee.feeFileUrl) && (
+                        <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-600">
+                          {(lang === 'as'
+                            ? publishedFee.noteAs || publishedFee.note
+                            : publishedFee.note) ? (
+                            <p className="leading-relaxed">
+                              {lang === 'as'
+                                ? publishedFee.noteAs || publishedFee.note
+                                : publishedFee.note}
+                            </p>
+                          ) : (
+                            <span />
+                          )}
+                          {publishedFee.feeFileUrl && (
+                            <a
+                              href={publishedFee.feeFileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1F4A] hover:text-[#9A7A16] underline shrink-0"
+                            >
+                              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>
+                                {lang === 'as'
+                                  ? 'মাচুল গাঁথনি ডাউনলোড কৰক'
+                                  : 'Download Fee Structure'}
+                              </span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 px-4 py-3.5 text-sm sm:text-[15px] text-slate-700">
+                      {lang === 'as'
+                        ? 'মাচুলৰ বিৱৰণ বিদ্যালয়ৰ কাৰ্যালয়ৰ পৰা জনোৱা হ’ব'
+                        : 'Fee details will be shared by the school office'}
+                    </div>
                   )}
+
+                  <p className="text-sm text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 px-0.5">
+                    <span>
+                      {lang === 'as' ? 'পৰ্যায়: ' : 'Stage: '}
+                      {lang === 'as' ? selectedClass.stageAs : selectedClass.stageEn}
+                    </span>
+                    {typeof selectedClass.minAgeYears === 'number' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {lang === 'as' ? 'সাধাৰণ বয়সৰ সীমা: ' : 'Suggested Age Range: '}
+                          {selectedClass.minAgeYears}–{selectedClass.maxAgeYears}{' '}
+                          {lang === 'as' ? 'বছৰ' : 'years'}
+                        </span>
+                      </>
+                    )}
+                  </p>
                 </div>
               )}
             </div>
@@ -1756,6 +1925,45 @@ export function OnlineAdmissionApplyPage() {
                     </strong>
                     {draft.stream ? ` (${draft.stream})` : ''}
                   </p>
+                  {selectedClass && (
+                    <div className="pt-2 mt-2 border-t border-slate-100 text-sm text-slate-700 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-slate-600 font-medium">
+                          {lang === 'as'
+                            ? 'নামভৰ্তিৰ সময়ত মাচুল (তথ্যৰ বাবে):'
+                            : 'Fee at admission (for information):'}
+                        </span>
+                        {publishedFee ? (
+                          <strong className="font-mono-tabular font-bold text-[#0B1F4A] text-[15px]">
+                            {formatRupees(publishedFee.total)}
+                          </strong>
+                        ) : (
+                          <span className="text-slate-600">
+                            {lang === 'as'
+                              ? 'মাচুলৰ বিৱৰণ বিদ্যালয়ৰ কাৰ্যালয়ৰ পৰা জনোৱা হ’ব'
+                              : 'Fee details will be shared by the school office'}
+                          </span>
+                        )}
+                      </div>
+                      {publishedFee && (
+                        <p className="text-sm text-slate-500 font-mono-tabular">
+                          {[
+                            publishedFee.admissionFee !== null
+                              ? `${lang === 'as' ? 'নামভৰ্তি' : 'Admission'}: ${formatRupees(publishedFee.admissionFee)}`
+                              : null,
+                            publishedFee.tuitionFee !== null
+                              ? `${lang === 'as' ? 'টিউচন' : 'Tuition'}: ${formatRupees(publishedFee.tuitionFee)}`
+                              : null,
+                            publishedFee.otherFee !== null
+                              ? `${lang === 'as' ? 'অন্যান্য' : 'Other'}: ${formatRupees(publishedFee.otherFee)}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </section>
 
                 <section className="rounded-xl border border-slate-200 p-4 space-y-2">

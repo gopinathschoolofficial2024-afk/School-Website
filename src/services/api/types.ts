@@ -14,19 +14,33 @@ export interface BilingualText {
   as: string;
 }
 
+export interface AdmissionClassFees {
+  admissionFee?: number | null;
+  tuitionFee?: number | null;
+  otherFee?: number | null;
+  total?: number | null;
+  note?: string;
+  noteAs?: string;
+  feeFileUrl?: string;
+  isSample?: boolean;
+}
+
 export interface AdmissionClassOption {
   id: string;
   nameEn: string;
   nameAs: string;
   stageEn: string;
   stageAs: string;
-  totalSeats: number | null;
-  availableSeats: number | null;
+  open?: boolean;
+  seatsFull?: boolean;
+  totalSeats?: number | null;
+  availableSeats?: number | null;
   status: AdmissionStatusFlag;
   requiresStream: boolean;
   streams?: string[];
   minAgeYears?: number;
   maxAgeYears?: number;
+  fees?: AdmissionClassFees | null;
 }
 
 export interface RequiredDocConfig {

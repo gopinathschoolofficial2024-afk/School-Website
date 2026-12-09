@@ -199,21 +199,21 @@ export function OnlineAdmissionInfoPage() {
           </ol>
         </section>
 
-        {/* Class-wise Seats Table */}
+        {/* Class-wise Admission Status Table */}
         <section
-          aria-labelledby="class-seats-heading"
+          aria-labelledby="class-status-heading"
           className="card-gradient-static card-theme-navy bg-white overflow-hidden"
         >
           <div className="bg-gradient-to-r from-[#0B1F4A] to-[#163473] px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white">
             <div className="flex items-center gap-3">
               <GraduationCap className="w-5 h-5 text-[#E2BB4B]" aria-hidden="true" />
               <h2
-                id="class-seats-heading"
+                id="class-status-heading"
                 className="font-display text-lg sm:text-xl font-bold text-white"
               >
                 {lang === 'as'
-                  ? 'শ্ৰেণী অনুসৰি আসনৰ তালিকা'
-                  : 'Class-wise Seats & Admission Status'}
+                  ? 'শ্ৰেণী অনুসৰি নামভৰ্তিৰ অৱস্থা'
+                  : 'Class-wise Admission Status'}
               </h2>
             </div>
             <span className="text-xs font-semibold text-slate-200">
@@ -236,12 +236,6 @@ export function OnlineAdmissionInfoPage() {
                   <th scope="col" className="px-5 py-3.5 font-bold">
                     {lang === 'as' ? 'শাখা' : 'Streams'}
                   </th>
-                  <th scope="col" className="px-5 py-3.5 font-bold text-right">
-                    {lang === 'as' ? 'মুঠ আসন' : 'Total Seats'}
-                  </th>
-                  <th scope="col" className="px-5 py-3.5 font-bold text-right">
-                    {lang === 'as' ? 'খালী আসন' : 'Available'}
-                  </th>
                   <th scope="col" className="px-5 py-3.5 font-bold text-center">
                     {lang === 'as' ? 'অৱস্থা' : 'Status'}
                   </th>
@@ -249,7 +243,11 @@ export function OnlineAdmissionInfoPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {config.classes.map((cls) => {
-                  const rowOpen = config.status === 'Open' && cls.status === 'Open';
+                  const rowOpen =
+                    config.status === 'Open' &&
+                    cls.open !== false &&
+                    cls.status === 'Open' &&
+                    !cls.seatsFull;
                   return (
                     <tr
                       key={cls.id}
@@ -265,12 +263,6 @@ export function OnlineAdmissionInfoPage() {
                         {cls.requiresStream && cls.streams?.length
                           ? cls.streams.join(', ')
                           : '—'}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono-tabular text-right text-slate-700">
-                        {cls.totalSeats !== null ? cls.totalSeats : '—'}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono-tabular text-right font-semibold text-[#0B1F4A]">
-                        {cls.availableSeats !== null ? cls.availableSeats : '—'}
                       </td>
                       <td className="px-5 py-3.5 text-center whitespace-nowrap">
                         <span
@@ -394,7 +386,7 @@ export function OnlineAdmissionInfoPage() {
             <p className="text-sm text-slate-600 leading-relaxed">
               {lang === 'as'
                 ? 'অনলাইন আবেদনত কোনো অসুবিধা হ’লে বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক।'
-                : 'For any assistance regarding online admission, documents, or seat availability, reach out to the school office.'}
+                : 'For any assistance regarding online admission, documents, or fee details, reach out to the school office.'}
             </p>
 
             <div className="space-y-3 pt-1 text-sm">
