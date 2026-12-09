@@ -50,6 +50,7 @@ import type {
   VideoCardItem,
 } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
+import { SectionDivider, SectionReveal } from '../components/SectionDivider';
 import { getErpLoginUrl, notifyErpLoginNotConfigured } from '../config/erpLinks';
 import {
   computeHeroSlideFraming,
@@ -791,7 +792,7 @@ export function HomePage() {
     <div className="bg-[#F4F7FB] overflow-x-clip">
       {/* 3. LATEST UPDATES TICKER BAR (Directly below main navbar, compact ~44px, Full Width) */}
       <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px]">
-        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex items-stretch h-[44px] min-h-[44px]">
+        <div className="latest-updates-border bg-white overflow-hidden flex items-stretch h-[44px] min-h-[44px]">
           <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-3 sm:px-4 flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
             <Bell className="w-3.5 h-3.5 text-[#E2BE4B] shrink-0" />
             <span>{t.homeLayout.latestUpdatesLabel}</span>
@@ -853,7 +854,7 @@ export function HomePage() {
       </section>
 
       {/* 4. FIRST SCREEN HERO ROW (Full-Width Edge-to-Edge: Quick Links | Equal-Height Slider | Portals) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px] pb-[14px]">
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px] pb-0">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[270px_minmax(0,1fr)_295px] xl:grid-cols-[290px_minmax(0,1fr)_315px] gap-[12px] items-stretch lg:h-[clamp(420px,calc(100vh-225px),540px)]">
           {/* Left Card: QUICK LINKS (Fixed equal height on desktop, internal scroll + subtle bottom fade) */}
           <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-full lg:min-h-[420px]">
@@ -1292,8 +1293,10 @@ export function HomePage() {
         </div>
       </section>
 
+      <SectionDivider />
+
       {/* 5. MAIN CONTENT AREA — Balanced 12-Column Grid (Left 8: Glimpses, Achievement, News & Events | Right 4: Notifications, Upcoming Holidays & Events) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-7">
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-[14px] items-stretch">
           {/* LEFT COLUMN (8 cols): Glimpses, Achievement, News & Events stacked */}
           {hasAnyLeftMainSection && (
@@ -1301,12 +1304,8 @@ export function HomePage() {
               {/* 5a. GLIMPSES (Indigo Theme) */}
               {showGlimpses &&
                 (hasGlimpses ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.15 }}
-                    className="card-gradient-border card-theme-indigo bg-white overflow-hidden"
-                  >
+                  <SectionReveal>
+                    <div className="card-gradient-border card-theme-indigo bg-white overflow-hidden">
                     <div className="h-[3px] bg-gradient-to-r from-[#3730A3] via-[#6366F1] to-[#C9A227]" />
                     <div className="p-5 sm:p-6 space-y-4">
                       <SectionHeading title={t.homeLayout.glimpsesTitle} accent="indigo" />
@@ -1344,26 +1343,25 @@ export function HomePage() {
                         })}
                       </div>
                     </div>
-                  </motion.div>
+                    </div>
+                  </SectionReveal>
                 ) : (
-                  <CompactEmptySectionCard
-                    title={t.homeLayout.glimpsesTitle}
-                    message={t.homeLayout.glimpsesEmpty}
-                    accent="indigo"
-                    barClass="bg-gradient-to-r from-[#3730A3] via-[#6366F1] to-[#C9A227]"
-                    icon={<Video className="w-4 h-4 text-[#4338CA]" />}
-                  />
+                  <SectionReveal>
+                    <CompactEmptySectionCard
+                      title={t.homeLayout.glimpsesTitle}
+                      message={t.homeLayout.glimpsesEmpty}
+                      accent="indigo"
+                      barClass="bg-gradient-to-r from-[#3730A3] via-[#6366F1] to-[#C9A227]"
+                      icon={<Video className="w-4 h-4 text-[#4338CA]" />}
+                    />
+                  </SectionReveal>
                 ))}
 
               {/* 5b. ACHIEVEMENT (Gold Theme) */}
               {showAchievements &&
                 (hasAchievements ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.15 }}
-                    className="card-gradient-border card-theme-gold bg-white overflow-hidden"
-                  >
+                  <SectionReveal>
+                    <div className="card-gradient-border card-theme-gold bg-white overflow-hidden">
                     <div className="h-[3px] bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]" />
                     <div className="p-5 sm:p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1445,24 +1443,28 @@ export function HomePage() {
                         ))}
                       </div>
                     </div>
-                  </motion.div>
+                    </div>
+                  </SectionReveal>
                 ) : (
-                  <CompactEmptySectionCard
-                    title={t.homeLayout.achievementTitle}
-                    message={t.homeLayout.achievementEmpty}
-                    accent="gold"
-                    barClass="bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]"
-                    icon={<Award className="w-4 h-4 text-[#9A7A16]" />}
-                  />
+                  <SectionReveal>
+                    <CompactEmptySectionCard
+                      title={t.homeLayout.achievementTitle}
+                      message={t.homeLayout.achievementEmpty}
+                      accent="gold"
+                      barClass="bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]"
+                      icon={<Award className="w-4 h-4 text-[#9A7A16]" />}
+                    />
+                  </SectionReveal>
                 ))}
 
               {/* 5c. NEWS & EVENTS (Gold Theme) */}
               {showNewsEvents &&
                 (hasNewsEvents ? (
-                  <div
-                    id="news-events"
-                    className="scroll-mt-16 card-gradient-border card-theme-gold bg-white overflow-hidden flex-1 flex flex-col"
-                  >
+                  <SectionReveal className="flex-1 flex flex-col">
+                    <div
+                      id="news-events"
+                      className="scroll-mt-16 card-gradient-border card-theme-gold bg-white overflow-hidden flex-1 flex flex-col"
+                    >
                     <div className="h-[3px] bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]" />
                     <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
                       <div className="flex items-center justify-between gap-4">
@@ -1536,16 +1538,19 @@ export function HomePage() {
                         ))}
                       </div>
                     </div>
-                  </div>
+                    </div>
+                  </SectionReveal>
                 ) : (
-                  <CompactEmptySectionCard
-                    id="news-events"
-                    title={t.homeLayout.newsEventsTitle}
-                    message={t.homeLayout.newsEventsEmpty}
-                    accent="gold"
-                    barClass="bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]"
-                    icon={<FileText className="w-4 h-4 text-[#9A7A16]" />}
-                  />
+                  <SectionReveal>
+                    <CompactEmptySectionCard
+                      id="news-events"
+                      title={t.homeLayout.newsEventsTitle}
+                      message={t.homeLayout.newsEventsEmpty}
+                      accent="gold"
+                      barClass="bg-gradient-to-r from-[#B48214] via-[#E0B941] to-[#0B1F4A]"
+                      icon={<FileText className="w-4 h-4 text-[#9A7A16]" />}
+                    />
+                  </SectionReveal>
                 ))}
 
               {/* When all 3 left sections are empty compact cards in mock mode, pull a clean quick-browse card to keep columns balanced */}
@@ -1610,7 +1615,8 @@ export function HomePage() {
             }
           >
             {/* NOTIFICATIONS (Orange Accent Theme) */}
-            <div className="card-gradient-border card-theme-orange bg-white overflow-hidden flex flex-col flex-1">
+            <SectionReveal className="flex flex-col flex-1">
+              <div className="card-gradient-border card-theme-orange bg-white overflow-hidden flex flex-col flex-1">
               <div className="h-[3px] bg-gradient-to-r from-[#C2410C] via-[#F97316] to-[#C9A227]" />
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                 <div className="space-y-3">
@@ -1673,10 +1679,12 @@ export function HomePage() {
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
-            </div>
+              </div>
+            </SectionReveal>
 
             {/* UPCOMING HOLIDAYS & EVENTS (Next 5, showOnWebsite = true) */}
-            <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex flex-col flex-1">
+            <SectionReveal className="flex flex-col flex-1">
+              <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex flex-col flex-1">
               <div className="h-[3px] bg-gradient-to-r from-[#0F766E] via-[#14B8A6] to-[#C9A227]" />
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                 <div className="space-y-3">
@@ -1762,23 +1770,27 @@ export function HomePage() {
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
-            </div>
+              </div>
+            </SectionReveal>
           </aside>
         </div>
       </section>
 
+      <SectionDivider />
+
       {/* 6. TWO-COLUMN ROW (Principal's Desk + Video Gallery) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-7">
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-0">
         <div
           className={`grid grid-cols-1 ${
             showVideoGallery ? 'lg:grid-cols-2' : ''
           } gap-[14px] items-stretch`}
         >
           {/* PRINCIPAL'S DESK (Navy/Blue Theme) */}
-          <div
-            id="principals-desk"
-            className="scroll-mt-16 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col"
-          >
+          <SectionReveal className="flex flex-col">
+            <div
+              id="principals-desk"
+              className="scroll-mt-16 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col flex-1"
+            >
             <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#2563EB] to-[#C9A227]" />
             <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
               <div className="space-y-4">
@@ -1841,15 +1853,17 @@ export function HomePage() {
                 </button>
               </div>
             </div>
-          </div>
+            </div>
+          </SectionReveal>
 
           {/* VIDEO GALLERY (Rose/Magenta Accent Theme) */}
           {showVideoGallery &&
             (hasVideoGallery ? (
-              <div
-                id="video-gallery"
-                className="scroll-mt-16 card-gradient-border card-theme-rose bg-white overflow-hidden flex flex-col"
-              >
+              <SectionReveal className="flex flex-col">
+                <div
+                  id="video-gallery"
+                  className="scroll-mt-16 card-gradient-border card-theme-rose bg-white overflow-hidden flex flex-col flex-1"
+                >
                 <div className="h-[3px] bg-gradient-to-r from-[#9F1239] via-[#E11D48] to-[#C9A227]" />
                 <div className="p-5 sm:p-6 flex-1 flex flex-col gap-4">
                   <SectionHeading title={t.homeLayout.videoGalleryTitle} accent="rose" />
@@ -1894,12 +1908,14 @@ export function HomePage() {
                     })}
                   </div>
                 </div>
-              </div>
+                </div>
+              </SectionReveal>
             ) : (
-              <div
-                id="video-gallery"
-                className="scroll-mt-16 card-gradient-border card-theme-rose bg-white overflow-hidden max-h-[120px] lg:self-start flex flex-col justify-center"
-              >
+              <SectionReveal className="lg:self-start">
+                <div
+                  id="video-gallery"
+                  className="scroll-mt-16 card-gradient-border card-theme-rose bg-white overflow-hidden max-h-[120px] flex flex-col justify-center"
+                >
                 <div className="h-[3px] shrink-0 bg-gradient-to-r from-[#9F1239] via-[#E11D48] to-[#C9A227]" />
                 <div className="px-5 py-4 flex items-center gap-3 min-w-0">
                   <span className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-[#9F1239] flex items-center justify-center shrink-0">
@@ -1914,14 +1930,18 @@ export function HomePage() {
                     </p>
                   </div>
                 </div>
-              </div>
+                </div>
+              </SectionReveal>
             ))}
         </div>
       </section>
 
+      <SectionDivider />
+
       {/* 8. IMPORTANT LINKS (Teal Theme) */}
       <section id="important-links" className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-10">
-        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden">
+        <SectionReveal>
+          <div className="card-gradient-border card-theme-teal bg-white overflow-hidden">
           <div className="h-[3px] bg-gradient-to-r from-[#0F766E] via-[#14B8A6] to-[#0B1F4A]" />
           <div className="p-5 sm:p-6 space-y-5">
             <SectionHeading title={t.homeLayout.importantLinksTitle} accent="teal" />
@@ -1981,7 +2001,8 @@ export function HomePage() {
               />
             )}
           </div>
-        </div>
+          </div>
+        </SectionReveal>
       </section>
 
       {/* News & Events Detail Modal */}

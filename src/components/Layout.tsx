@@ -95,6 +95,37 @@ function splitPathParts(target: string): { pathname: string; search: string; has
   }
 }
 
+const DROPDOWN_ICON_PALETTE = [
+  {
+    chip: 'bg-blue-50 text-blue-700 border-blue-200/80',
+    activeChip: 'bg-blue-600 text-white border-blue-600',
+  },
+  {
+    chip: 'bg-amber-50 text-amber-700 border-amber-200/80',
+    activeChip: 'bg-[#C9A227] text-[#071535] border-[#C9A227]',
+  },
+  {
+    chip: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+    activeChip: 'bg-emerald-600 text-white border-emerald-600',
+  },
+  {
+    chip: 'bg-teal-50 text-teal-700 border-teal-200/80',
+    activeChip: 'bg-teal-600 text-white border-teal-600',
+  },
+  {
+    chip: 'bg-rose-50 text-rose-700 border-rose-200/80',
+    activeChip: 'bg-rose-600 text-white border-rose-600',
+  },
+  {
+    chip: 'bg-violet-50 text-violet-700 border-violet-200/80',
+    activeChip: 'bg-violet-600 text-white border-violet-600',
+  },
+  {
+    chip: 'bg-orange-50 text-orange-700 border-orange-200/80',
+    activeChip: 'bg-orange-600 text-white border-orange-600',
+  },
+] as const;
+
 export function Header() {
   const { lang, t, route, routeSearch, navigate, siteContent } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,6 +138,10 @@ export function Header() {
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const navContainerRef = useRef<HTMLElement | null>(null);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasMobileOpenRef = useRef(false);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const menuItemRefs = useRef<Record<string, Array<HTMLButtonElement | HTMLAnchorElement | null>>>({});
 
@@ -123,7 +158,10 @@ export function Header() {
 
   useEffect(() => {
     setLocationHash(window.location.hash || '');
-  }, [route, routeSearch]);
+    clearTimers();
+    setOpenDropdownId(null);
+    setHoveredId(null);
+  }, [route, routeSearch, clearTimers]);
 
   useEffect(() => {
     const syncHash = () => setLocationHash(window.location.hash || '');
@@ -136,16 +174,55 @@ export function Header() {
   }, [clearTimers]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen) {
+      if (wasMobileOpenRef.current) {
+        wasMobileOpenRef.current = false;
+        mobileMenuBtnRef.current?.focus();
+      }
+      return;
+    }
+
+    wasMobileOpenRef.current = true;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const rafId = window.requestAnimationFrame(() => {
+      mobileCloseBtnRef.current?.focus();
+    });
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setMobileOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables = Array.from(
+          mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const activeEl = document.activeElement as HTMLElement | null;
+
+        if (e.shiftKey) {
+          if (!activeEl || activeEl === first || !mobileDrawerRef.current.contains(activeEl)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (activeEl === last || !mobileDrawerRef.current.contains(activeEl)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
@@ -241,7 +318,7 @@ export function Header() {
     const btn = triggerRefs.current[itemId];
     if (!btn) return;
     const rect = btn.getBoundingClientRect();
-    const shouldFlip = rect.left + 305 > window.innerWidth - 16;
+    const shouldFlip = rect.left + 420 > window.innerWidth - 16;
     setAlignRightIds((prev) =>
       prev[itemId] === shouldFlip ? prev : { ...prev, [itemId]: shouldFlip }
     );
@@ -557,12 +634,15 @@ export function Header() {
         <div className="header-bottom-line" aria-hidden="true" />
       </div>
 
-      {/* 2. NAVIGATION BAR (dark navy, sticky, gold underline on active/hover) */}
-      <header className="sticky top-0 z-50 bg-[#0B1F4A] text-white border-b border-[#C9A227]/40 shadow-sm">
-        <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-12 flex items-center justify-between lg:justify-center">
+      {/* 2. MAIN NAVIGATION BAR (52px, navy gradient, thin gold bottom line) */}
+      <header className="sticky top-0 z-[80] bg-gradient-to-r from-[#071535] via-[#0B1F4A] to-[#0F2B66] text-white border-b-[2px] border-[#C9A227] shadow-sm">
+        <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-[52px] flex items-center justify-between gap-2">
+          {/* Desktop Left Symmetry Spacer (only on ultra-wide so 1366px never squeezes) */}
+          <div className="hidden 2xl:block w-[108px] shrink-0" aria-hidden="true" />
+
           <nav
             ref={navContainerRef}
-            className="hidden lg:flex items-center justify-center gap-3.5 xl:gap-5 text-xs font-medium tracking-wide"
+            className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 xl:gap-1.5 2xl:gap-3"
             aria-label="Primary navigation"
           >
             {menuItems.map((item, idx) => {
@@ -573,11 +653,12 @@ export function Header() {
               const isHovered = hoveredId === item.id;
               const flipRight = Boolean(alignRightIds[item.id]);
               const label = lang === 'as' ? item.labelAs || item.labelEn : item.labelEn;
+              const showUnderline = isActive || isOpen || isHovered;
 
               return (
                 <div
                   key={item.id}
-                  className="relative"
+                  className="relative shrink-0"
                   onMouseEnter={() => scheduleOpen(item.id, hasChildren)}
                   onMouseLeave={() => scheduleClose(item.id)}
                 >
@@ -592,6 +673,12 @@ export function Header() {
                       hasChildren
                         ? (e) => {
                             e.preventDefault();
+                            if (isOpen) {
+                              clearTimers();
+                              setOpenDropdownId(null);
+                            } else {
+                              openDropdownImmediatelyAndFocus(item.id, 0);
+                            }
                           }
                         : () => {
                             if (item.path) {
@@ -600,32 +687,35 @@ export function Header() {
                           }
                     }
                     onKeyDown={(e) => handleTriggerKeyDown(e, item, idx)}
-                    className={`relative py-3 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:text-[#E6D399] ${
-                      hasChildren ? 'cursor-default' : 'cursor-pointer'
-                    } ${
-                      isActive || isOpen || isHovered
-                        ? 'text-[#E6D399] font-semibold'
-                        : 'text-slate-100 hover:text-[#E6D399]'
+                    className={`relative h-[38px] px-2 xl:px-2.5 2xl:px-3 rounded-lg inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[13px] xl:text-[14px] 2xl:text-[15px] font-semibold tracking-[0.01em] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] cursor-pointer ${
+                      isActive
+                        ? 'bg-[#C9A227]/20 text-[#F6DC84]'
+                        : isOpen || isHovered
+                          ? 'text-[#F6DC84]'
+                          : 'text-slate-100 hover:text-[#F6DC84]'
                     }`}
                   >
-                    <span>{label}</span>
+                    <span className="whitespace-nowrap">{label}</span>
                     {hasChildren && (
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180 text-[#C9A227]' : ''
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-out ${
+                          isOpen ? 'rotate-180 text-[#F6DC84]' : ''
                         }`}
                       />
                     )}
                     <span
-                      className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C9A227] transition-transform duration-200 origin-center ${
-                        isActive || isOpen || isHovered ? 'scale-x-100' : 'scale-x-0'
-                      }`}
+                      aria-hidden="true"
+                      className={`absolute left-1.5 right-1.5 bottom-0 h-[2px] rounded-full transition-transform duration-200 ease-out origin-center ${
+                        isActive
+                          ? 'bg-[#C9A227]'
+                          : 'bg-gradient-to-r from-[#C9A227] via-[#E2BE4B] to-[#14B8A6]'
+                      } ${showUnderline ? 'scale-x-100' : 'scale-x-0'}`}
                     />
                   </button>
 
                   {hasChildren && isOpen && (
                     <div
-                      className={`absolute top-full pt-2 z-[60] ${
+                      className={`absolute top-full pt-1.5 z-[90] ${
                         flipRight ? 'right-0' : 'left-0'
                       }`}
                       onMouseEnter={() => {
@@ -638,154 +728,169 @@ export function Header() {
                       <div
                         role="menu"
                         aria-label={`${label} submenu`}
-                        className="relative nav-dropdown-panel min-w-[260px] w-[288px] max-w-[320px] p-2 text-[#0B1F4A]"
+                        className="relative nav-dropdown-panel w-max min-w-[340px] max-w-[420px] text-[#0B1F4A]"
                       >
-                        {/* Top Pointer Caret */}
+                        {/* Small Arrow Notch under the Parent Nav Item */}
                         <span
                           aria-hidden="true"
-                          className={`absolute -top-[7px] w-3 h-3 rotate-45 bg-white border-l-[1.5px] border-t-[1.5px] border-[#1D4ED8]/60 ${
-                            flipRight ? 'right-6' : 'left-6'
+                          className={`absolute -top-[5px] z-10 w-2.5 h-2.5 rotate-45 bg-[#C9A227] ${
+                            flipRight ? 'right-7' : 'left-7'
                           }`}
                         />
 
-                        <div className="relative z-10 space-y-0.5 max-h-[72vh] overflow-y-auto custom-gold-scroll">
-                          {children.map((child, optIdx) => {
-                            const optActive = isChildActive(child);
-                            const optLabel =
-                              lang === 'as' ? child.labelAs || child.labelEn : child.labelEn;
-                            const optDesc =
-                              lang === 'as'
-                                ? child.descriptionAs || child.descriptionEn
-                                : child.descriptionEn;
-                            const isExt = Boolean(child.openInNewTab || isExternalUrl(child.path));
+                        <div className="relative rounded-[14px] overflow-hidden bg-white">
+                          {/* 3px Gradient Top Border: Navy -> Gold -> Teal */}
+                          <div
+                            aria-hidden="true"
+                            className="h-[3px] w-full bg-gradient-to-r from-[#0B1F4A] via-[#C9A227] to-[#14B8A6]"
+                          />
 
-                            const commonRowClass = `group/opt relative w-full text-left px-2.5 py-2 rounded-[10px] flex items-start gap-2.5 cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
-                              optActive
-                                ? 'bg-[#FEF9E7] text-[#0B1F4A] font-semibold translate-x-1'
-                                : 'text-slate-700 hover:bg-[#FEF9E7] hover:text-[#0B1F4A] hover:translate-x-1'
-                            }`;
+                          <div className="p-2 space-y-0.5 max-h-[70vh] overflow-y-auto custom-gold-scroll">
+                            {children.map((child, optIdx) => {
+                              const optActive = isChildActive(child);
+                              const optLabel =
+                                lang === 'as' ? child.labelAs || child.labelEn : child.labelEn;
+                              const optDesc =
+                                lang === 'as'
+                                  ? child.descriptionAs || child.descriptionEn
+                                  : child.descriptionEn;
+                              const isExt = Boolean(child.openInNewTab || isExternalUrl(child.path));
+                              const palette =
+                                DROPDOWN_ICON_PALETTE[optIdx % DROPDOWN_ICON_PALETTE.length];
 
-                            const innerContent = (
-                              <>
-                                {/* Subtle gold left accent indicator bar on hover/active */}
-                                <span
-                                  aria-hidden="true"
-                                  className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#C9A227] transition-opacity duration-150 ${
-                                    optActive
-                                      ? 'opacity-100'
-                                      : 'opacity-0 group-hover/opt:opacity-100 group-focus-visible/opt:opacity-100'
-                                  }`}
-                                />
-                                <span
-                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border transition-colors ${
-                                    optActive
-                                      ? 'bg-[#C9A227] text-[#071535] border-[#C9A227]'
-                                      : 'bg-[#FEF9E7] text-[#9A7A16] border-[#C9A227]/35 group-hover/opt:bg-[#FDE68A]/70 group-hover/opt:text-[#0B1F4A]'
-                                  }`}
-                                >
-                                  {renderMenuIcon(child.icon, 'w-3.5 h-3.5')}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="flex items-center justify-between gap-2">
+                              const commonRowClass = `group/opt relative w-full text-left pl-3.5 pr-3 py-2 rounded-[10px] grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-3 cursor-pointer transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
+                                optActive
+                                  ? 'bg-[#FEF9E7]/90 text-[#0B1F4A]'
+                                  : 'text-slate-700 hover:bg-[#F4F7FF] hover:text-[#0B1F4A]'
+                              }`;
+
+                              const innerContent = (
+                                <>
+                                  {/* 3px Gold Left Bar grows smoothly on hover/active */}
+                                  <span
+                                    aria-hidden="true"
+                                    className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-[#C9A227] transition-transform duration-200 ease-out origin-center ${
+                                      optActive
+                                        ? 'scale-y-100'
+                                        : 'scale-y-0 group-hover/opt:scale-y-100 group-focus-visible/opt:scale-y-100'
+                                    }`}
+                                  />
+
+                                  {/* Col 1: 36px Coloured Pastel Icon Chip */}
+                                  <span
+                                    className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 border transition-transform duration-200 ease-out group-hover/opt:scale-[1.06] ${
+                                      optActive ? palette.activeChip : palette.chip
+                                    }`}
+                                  >
+                                    {renderMenuIcon(child.icon, 'w-4 h-4')}
+                                  </span>
+
+                                  {/* Col 2: Single-line 14px/600 Title + Single-line 12px Muted Description */}
+                                  <span className="min-w-0">
                                     <span
-                                      className={`text-[12.5px] leading-snug transition-colors ${
+                                      title={optLabel}
+                                      className={`block text-[14px] font-semibold leading-[1.3] whitespace-nowrap overflow-hidden text-ellipsis transition-transform duration-200 ease-out group-hover/opt:translate-x-[2px] ${
                                         optActive
-                                          ? 'font-bold text-[#0B1F4A]'
-                                          : 'font-semibold text-[#0B1F4A]/90 group-hover/opt:font-bold group-hover/opt:text-[#0B1F4A]'
+                                          ? 'text-[#0B1F4A]'
+                                          : 'text-[#0B1F4A]/95 group-hover/opt:text-[#0B1F4A]'
                                       }`}
                                     >
                                       {optLabel}
                                     </span>
-                                    {child.isNew && (
-                                      <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
-                                        NEW
+                                    {optDesc && (
+                                      <span
+                                        title={optDesc}
+                                        className="block text-[12px] leading-[1.35] text-slate-500 font-normal whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                                      >
+                                        {optDesc}
                                       </span>
                                     )}
-                                    {isExt && !child.isNew && (
-                                      <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
-                                    )}
                                   </span>
-                                  {optDesc && (
-                                    <span className="block text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5">
-                                      {optDesc}
-                                    </span>
-                                  )}
-                                </span>
-                              </>
-                            );
 
-                            return (
-                              <React.Fragment key={child.id}>
-                                {child.dividerBefore && (
-                                  <div className="my-1 border-t border-slate-100" />
-                                )}
-                                {isExt ? (
-                                  <a
-                                    ref={(el) => {
-                                      if (!menuItemRefs.current[item.id]) {
-                                        menuItemRefs.current[item.id] = [];
-                                      }
-                                      menuItemRefs.current[item.id][optIdx] = el;
-                                    }}
-                                    role="menuitem"
-                                    href={child.path}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => {
-                                      clearTimers();
-                                      setOpenDropdownId(null);
-                                    }}
-                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
-                                    className={commonRowClass}
-                                  >
-                                    {innerContent}
-                                  </a>
-                                ) : isErpLoginPath(child.path) ? (
-                                  <a
-                                    ref={(el) => {
-                                      if (!menuItemRefs.current[item.id]) {
-                                        menuItemRefs.current[item.id] = [];
-                                      }
-                                      menuItemRefs.current[item.id][optIdx] = el;
-                                    }}
-                                    href={getErpLoginUrl()}
-                                    rel="noopener"
-                                    role="menuitem"
-                                    onClick={(e) => {
-                                      clearTimers();
-                                      setMobileOpen(false);
-                                      setOpenDropdownId(null);
-                                      setHoveredId(null);
-                                      if (getErpLoginUrl() === '#') {
-                                        e.preventDefault();
-                                        notifyErpLoginNotConfigured();
-                                      }
-                                    }}
-                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
-                                    className={commonRowClass}
-                                  >
-                                    {innerContent}
-                                  </a>
-                                ) : (
-                                  <button
-                                    ref={(el) => {
-                                      if (!menuItemRefs.current[item.id]) {
-                                        menuItemRefs.current[item.id] = [];
-                                      }
-                                      menuItemRefs.current[item.id][optIdx] = el;
-                                    }}
-                                    type="button"
-                                    role="menuitem"
-                                    onClick={() => handleNav(child.path, child.openInNewTab)}
-                                    onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
-                                    className={commonRowClass}
-                                  >
-                                    {innerContent}
-                                  </button>
-                                )}
-                              </React.Fragment>
-                            );
-                          })}
+                                  {/* Col 3: Right-Aligned Badge / External Link Indicator on Title Line */}
+                                  {child.isNew ? (
+                                    <span className="self-start mt-[2px] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white rounded-full whitespace-nowrap shrink-0 badge-new-pulse">
+                                      NEW
+                                    </span>
+                                  ) : isExt ? (
+                                    <ExternalLink className="self-start mt-[3px] w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  ) : null}
+                                </>
+                              );
+
+                              return (
+                                <React.Fragment key={child.id}>
+                                  {child.dividerBefore && (
+                                    <div className="my-1.5 border-t border-slate-100" />
+                                  )}
+                                  {isExt ? (
+                                    <a
+                                      ref={(el) => {
+                                        if (!menuItemRefs.current[item.id]) {
+                                          menuItemRefs.current[item.id] = [];
+                                        }
+                                        menuItemRefs.current[item.id][optIdx] = el;
+                                      }}
+                                      role="menuitem"
+                                      href={child.path}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        clearTimers();
+                                        setOpenDropdownId(null);
+                                      }}
+                                      onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                      className={commonRowClass}
+                                    >
+                                      {innerContent}
+                                    </a>
+                                  ) : isErpLoginPath(child.path) ? (
+                                    <a
+                                      ref={(el) => {
+                                        if (!menuItemRefs.current[item.id]) {
+                                          menuItemRefs.current[item.id] = [];
+                                        }
+                                        menuItemRefs.current[item.id][optIdx] = el;
+                                      }}
+                                      href={getErpLoginUrl()}
+                                      rel="noopener"
+                                      role="menuitem"
+                                      onClick={(e) => {
+                                        clearTimers();
+                                        setMobileOpen(false);
+                                        setOpenDropdownId(null);
+                                        setHoveredId(null);
+                                        if (getErpLoginUrl() === '#') {
+                                          e.preventDefault();
+                                          notifyErpLoginNotConfigured();
+                                        }
+                                      }}
+                                      onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                      className={commonRowClass}
+                                    >
+                                      {innerContent}
+                                    </a>
+                                  ) : (
+                                    <button
+                                      ref={(el) => {
+                                        if (!menuItemRefs.current[item.id]) {
+                                          menuItemRefs.current[item.id] = [];
+                                        }
+                                        menuItemRefs.current[item.id][optIdx] = el;
+                                      }}
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => handleNav(child.path, child.openInNewTab)}
+                                      onKeyDown={(e) => handleOptionKeyDown(e, item, optIdx)}
+                                      className={commonRowClass}
+                                    >
+                                      {innerContent}
+                                    </button>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -798,18 +903,19 @@ export function Header() {
           {/* Mobile / Tablet Hamburger Toggle + Brand */}
           <div className="flex lg:hidden items-center gap-2.5 min-w-0 pr-2">
             <button
+              ref={mobileMenuBtnRef}
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileOpen}
-              className="inline-flex items-center justify-center p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors"
+              className="inline-flex items-center justify-center p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
             >
               <Menu className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => handleNav('/')}
-              className="flex items-center gap-2 min-w-0 text-left"
+              className="flex items-center gap-2 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] rounded-lg"
             >
               <SchoolCrest
                 logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
@@ -826,16 +932,16 @@ export function Header() {
             </button>
           </div>
 
-          {/* Right End: Language Toggle EN / অসমীয়া (absolute on desktop so centered nav never shifts) */}
-          <div className="lg:absolute lg:right-[16px] lg:top-1/2 lg:-translate-y-1/2 flex items-center gap-3 shrink-0">
+          {/* Right End: Language Toggle EN / অসমীয়া */}
+          <div className="flex items-center gap-3 shrink-0">
             <LanguageSwitch compact variant="navy" />
           </div>
         </div>
 
-        {/* Full-Height Mobile / Tablet Slide-Over Drawer (Tap-only Accordions) */}
+        {/* Full-Height Mobile / Tablet Slide-Over Drawer (Tap-only Accordions + Focus Trap) */}
         {mobileOpen && (
           <div
-            className="fixed inset-0 z-[70] lg:hidden flex"
+            className="fixed inset-0 z-[95] lg:hidden flex"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation menu"
@@ -843,13 +949,17 @@ export function Header() {
             <div
               className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
               onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
             />
-            <aside className="relative z-10 w-[308px] max-w-[88vw] h-full bg-[#071535] text-white border-r border-[#C9A227]/35 flex flex-col shadow-2xl nav-drawer-slide">
-              <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0B1F4A]">
+            <aside
+              ref={mobileDrawerRef}
+              className="relative z-10 w-[308px] max-w-[88vw] h-full bg-gradient-to-b from-[#071535] via-[#091B42] to-[#071535] text-white border-r border-[#C9A227]/40 flex flex-col shadow-2xl nav-drawer-slide"
+            >
+              <div className="px-4 py-3.5 border-b border-[#C9A227]/30 flex items-center justify-between gap-2 bg-[#0B1F4A]">
                 <button
                   type="button"
                   onClick={() => handleNav('/')}
-                  className="flex items-center gap-2.5 min-w-0 text-left"
+                  className="flex items-center gap-2.5 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] rounded-lg"
                 >
                   <SchoolCrest
                     logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
@@ -865,10 +975,11 @@ export function Header() {
                   </span>
                 </button>
                 <button
+                  ref={mobileCloseBtnRef}
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation menu"
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0"
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -892,13 +1003,13 @@ export function Header() {
                             handleNav(item.path, item.openInNewTab);
                           }
                         }}
-                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-[13px] font-semibold flex items-center justify-between cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
                           isActive
-                            ? 'bg-[#C9A227] text-[#071535]'
+                            ? 'bg-[#C9A227]/25 text-[#F6DC84] border border-[#C9A227]/50'
                             : 'text-slate-100 hover:bg-white/10'
                         }`}
                       >
-                        <span>{label}</span>
+                        <span className="whitespace-nowrap truncate">{label}</span>
                       </button>
                     );
                   }
@@ -918,17 +1029,17 @@ export function Header() {
                         onClick={() =>
                           setExpandedMobileId((curr) => (curr === item.id ? null : item.id))
                         }
-                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors ${
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
                           isActive && !isExpanded
-                            ? 'text-[#E6D399] bg-white/[0.05]'
+                            ? 'text-[#F6DC84] bg-[#C9A227]/15'
                             : isExpanded
-                              ? 'text-[#E6D399]'
+                              ? 'text-[#F6DC84]'
                               : 'text-slate-100 hover:bg-white/10'
                         }`}
                       >
-                        <span>{label}</span>
+                        <span className="whitespace-nowrap truncate">{label}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-[#C9A227] shrink-0 transition-transform duration-200 ${
+                          className={`w-4 h-4 text-[#C9A227] shrink-0 transition-transform duration-200 ease-out ${
                             isExpanded ? 'rotate-180' : ''
                           }`}
                         />
@@ -945,25 +1056,28 @@ export function Header() {
                                 <button
                                   key={child.id}
                                   type="button"
+                                  title={optLabel}
                                   onClick={() => handleNav(child.path, child.openInNewTab)}
-                                  className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center gap-2.5 cursor-pointer transition-colors ${
+                                  className={`w-full text-left px-2.5 py-2 rounded-lg text-[13px] font-medium flex items-center gap-2.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] ${
                                     optActive
                                       ? 'bg-[#C9A227] text-[#071535] font-bold'
                                       : 'text-slate-200 hover:bg-white/10 hover:text-white'
                                   }`}
                                 >
                                   <span
-                                    className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
+                                    className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
                                       optActive
                                         ? 'bg-[#071535]/15 text-[#071535]'
-                                        : 'bg-white/10 text-[#E6D399]'
+                                        : 'bg-white/10 text-[#F6DC84]'
                                     }`}
                                   >
                                     {renderMenuIcon(child.icon, 'w-3.5 h-3.5')}
                                   </span>
-                                  <span className="flex-1 min-w-0 truncate">{optLabel}</span>
+                                  <span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">
+                                    {optLabel}
+                                  </span>
                                   {child.isNew && (
-                                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
+                                    <span className="px-2 py-[2px] text-[9px] font-bold uppercase bg-red-600 text-white rounded-full whitespace-nowrap shrink-0 badge-new-pulse">
                                       NEW
                                     </span>
                                   )}
