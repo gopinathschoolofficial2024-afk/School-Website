@@ -20,6 +20,7 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  FileSearch,
   FileText,
   GraduationCap,
   HelpCircle,
@@ -280,8 +281,23 @@ const DEFAULT_SCHOOL_PORTAL_LINKS: QuickLinkConfigItem[] = [
 
 const DEFAULT_STUDENT_PORTAL_LINKS: QuickLinkConfigItem[] = [
   { id: 'st-new-admission', labelEn: 'New Admission', labelAs: 'নতুন নামভৰ্তি', path: '/admission/apply', icon: 'GraduationCap', openInNewTab: false, isNew: true },
+  { id: 'st-track-admission', labelEn: 'Track Admission', labelAs: 'আবেদন ট্ৰেক কৰক', path: '/admission/track', icon: 'FileCheck2', openInNewTab: false, isNew: false },
   { id: 'st-login', labelEn: 'Student Login', labelAs: 'ছাত্ৰ লগইন', path: '/student/login', icon: 'Lock', openInNewTab: false, isNew: false },
 ];
+
+export function getQuickLinks(cmsLinks?: QuickLinkConfigItem[]): QuickLinkConfigItem[] {
+  const source = cmsLinks && cmsLinks.length > 0 ? cmsLinks : DEFAULT_SCHOOL_PORTAL_LINKS;
+  return source.filter(
+    (item) =>
+      item.visible !== false &&
+      item.status !== 'draft' &&
+      item.id !== 'sp-staff' &&
+      item.id !== 'sp-teacher' &&
+      item.path !== '/staff-login' &&
+      item.path !== '/teacher-login' &&
+      item.path !== '/coming-soon/teacher-login'
+  );
+}
 
 export function HomePage() {
   const { lang, t, navigate, siteContent } = useApp();
@@ -528,6 +544,14 @@ export function HomePage() {
   };
 
   const allNotices = useMemo(() => {
+    const sortPinnedLatest = <T extends { pinned: boolean; date: string }>(items: T[]) =>
+      items
+        .slice()
+        .sort((a, b) => {
+          if (a.pinned !== b.pinned) return Number(b.pinned) - Number(a.pinned);
+          return (b.date || '').localeCompare(a.date || '');
+        });
+
     const primary = [...erpNotices, ...(siteContent?.notices || [])].map((n) => ({
       id: n.id,
       titleEn: n.titleEn,
@@ -538,17 +562,19 @@ export function HomePage() {
       isNew: Boolean(n.isNew || isNoticeRecent(n.date, 7)),
       detailPath: '/notices',
     }));
-    if (primary.length > 0) return primary;
-    return apiNotices.map((n) => ({
-      id: n.id,
-      titleEn: n.title,
-      titleAs: n.title,
-      date: n.date,
-      category: n.type,
-      pinned: n.pinned,
-      isNew: isNoticeRecent(n.date, 7),
-      detailPath: `/notices/${encodeURIComponent(n.id)}`,
-    }));
+    if (primary.length > 0) return sortPinnedLatest(primary);
+    return sortPinnedLatest(
+      apiNotices.map((n) => ({
+        id: n.id,
+        titleEn: n.title,
+        titleAs: n.title,
+        date: n.date,
+        category: n.type,
+        pinned: n.pinned,
+        isNew: isNoticeRecent(n.date, 7),
+        detailPath: `/notices/${encodeURIComponent(n.id)}`,
+      }))
+    );
   }, [erpNotices, siteContent?.notices, apiNotices]);
 
   const tickerItems = useMemo(() => {
@@ -556,40 +582,30 @@ export function HomePage() {
       id: a.id,
       text: lang === 'as' ? a.textAs || a.textEn : a.textEn,
       date: a.date,
+      pinned: true,
       linkUrl: a.linkUrl || '/notices',
       openInNewTab: Boolean(a.openInNewTab),
     }));
-    const nts = allNotices.slice(0, 6).map((n) => ({
+    const nts = allNotices.slice(0, 8).map((n) => ({
       id: n.id,
       text: lang === 'as' ? n.titleAs || n.titleEn : n.titleEn,
       date: n.date,
+      pinned: n.pinned,
       linkUrl: n.detailPath || `/notices/${encodeURIComponent(n.id)}`,
       openInNewTab: false,
     }));
-    return [...anns, ...nts];
+    return [...nts, ...anns].sort((a, b) => {
+      if (a.pinned !== b.pinned) return Number(b.pinned) - Number(a.pinned);
+      return (b.date || '').localeCompare(a.date || '');
+    });
   }, [siteContent?.announcements, allNotices, lang]);
 
   const leftPortalLinks = useMemo(() => {
-    const source =
-      siteContent?.quickLinksLeft && siteContent.quickLinksLeft.length > 0
-        ? siteContent.quickLinksLeft
-        : DEFAULT_SCHOOL_PORTAL_LINKS;
-    return source
-      .filter(
-        (item) =>
-          item.visible !== false &&
-          item.status !== 'draft' &&
-          item.id !== 'sp-staff' &&
-          item.id !== 'sp-teacher' &&
-          item.path !== '/staff-login' &&
-          item.path !== '/teacher-login' &&
-          item.path !== '/coming-soon/teacher-login'
-      )
-      .map((item, idx) => ({
-        ...item,
-        label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
-        iconNode: resolveQuickLinkIcon(item.icon, idx),
-      }));
+    return getQuickLinks(siteContent?.quickLinksLeft).map((item, idx) => ({
+      ...item,
+      label: lang === 'as' ? item.labelAs || item.labelEn : item.labelEn,
+      iconNode: resolveQuickLinkIcon(item.icon, idx),
+    }));
   }, [siteContent?.quickLinksLeft, lang]);
 
   const studentPortalTileConfig = useMemo(() => {
@@ -600,11 +616,14 @@ export function HomePage() {
     const admItem =
       source.find((i) => i.id === 'st-new-admission' || i.path === '/admission/apply') ||
       DEFAULT_STUDENT_PORTAL_LINKS[0];
+    const trackItem =
+      source.find((i) => i.id === 'st-track-admission' || i.path === '/admission/track') ||
+      DEFAULT_STUDENT_PORTAL_LINKS[1];
     const loginItem =
       source.find(
         (i) => i.id === 'st-login' || i.path === '/student-login' || i.path.startsWith('/portal')
-      ) || DEFAULT_STUDENT_PORTAL_LINKS[1];
-    return { admItem, loginItem };
+      ) || DEFAULT_STUDENT_PORTAL_LINKS[2];
+    return { admItem, trackItem, loginItem };
   }, [siteContent?.quickLinksRight]);
 
   const handlePortalLinkClick = (path: string) => {
@@ -770,16 +789,79 @@ export function HomePage() {
 
   return (
     <div className="bg-[#F4F7FB] overflow-x-clip">
-      {/* 3. HERO ROW (Full-Width Edge-to-Edge: Quick Links | Flexible Slider | Portals) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-4 pb-[14px]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[270px_minmax(0,1fr)_290px] xl:grid-cols-[290px_minmax(0,1fr)_310px] gap-[12px] items-stretch">
-          {/* Left Card: QUICK LINKS */}
-          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:min-h-[380px]">
+      {/* 3. LATEST UPDATES TICKER BAR (Directly below main navbar, compact ~44px, Full Width) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px]">
+        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex items-stretch h-[44px] min-h-[44px]">
+          <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-3 sm:px-4 flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
+            <Bell className="w-3.5 h-3.5 text-[#E2BE4B] shrink-0" />
+            <span>{t.homeLayout.latestUpdatesLabel}</span>
+          </div>
+          <div
+            className={`flex-1 min-w-0 px-3 sm:px-4 flex items-center ${
+              prefersReducedMotion ? 'overflow-x-auto custom-gold-scroll' : 'overflow-hidden'
+            }`}
+          >
+            {tickerItems.length > 0 ? (
+              <div
+                className={`${
+                  prefersReducedMotion
+                    ? 'flex items-center gap-8 whitespace-nowrap'
+                    : 'animate-ticker gap-10'
+                } text-xs sm:text-sm text-slate-700`}
+              >
+                {(prefersReducedMotion ? tickerItems : [...tickerItems, ...tickerItems]).map(
+                  (item, idx) => {
+                    const isExt =
+                      item.linkUrl.startsWith('http://') || item.linkUrl.startsWith('https://');
+                    if (isExt || item.openInNewTab) {
+                      return (
+                        <a
+                          key={`${item.id}-${idx}`}
+                          href={item.linkUrl}
+                          target={item.openInNewTab || isExt ? '_blank' : undefined}
+                          rel={item.openInNewTab || isExt ? 'noopener noreferrer' : undefined}
+                          className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
+                        >
+                          <span className="text-[#0F766E] font-bold">•</span>
+                          <span>{item.text}</span>
+                          {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
+                        </a>
+                      );
+                    }
+                    return (
+                      <button
+                        key={`${item.id}-${idx}`}
+                        type="button"
+                        onClick={() => navigate(item.linkUrl || '/notices')}
+                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
+                      >
+                        <span className="text-[#0F766E] font-bold">•</span>
+                        <span>{item.text}</span>
+                        {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            ) : (
+              <p className="text-xs sm:text-sm text-slate-500 truncate">
+                {t.homeLayout.noUpdatesYet}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. FIRST SCREEN HERO ROW (Full-Width Edge-to-Edge: Quick Links | Equal-Height Slider | Portals) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px] pb-[14px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[270px_minmax(0,1fr)_295px] xl:grid-cols-[290px_minmax(0,1fr)_315px] gap-[12px] items-stretch lg:h-[clamp(420px,calc(100vh-225px),540px)]">
+          {/* Left Card: QUICK LINKS (Fixed equal height on desktop, internal scroll + subtle bottom fade) */}
+          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-full lg:min-h-[420px]">
             <button
               type="button"
               onClick={() => setMobileSchoolOpen((o) => !o)}
               aria-expanded={mobileSchoolOpen}
-              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#122D68] to-[#1B428A] text-white px-4 py-3 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
+              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#122D68] to-[#1B428A] text-white px-4 py-2.5 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
             >
               <span className="inline-flex items-center gap-2.5 min-w-0">
                 <Building2 className="w-4 h-4 text-[#E2BE4B] shrink-0" />
@@ -794,20 +876,32 @@ export function HomePage() {
               />
             </button>
 
-            <div
-              className={`${
-                mobileSchoolOpen ? 'block max-h-[340px]' : 'hidden sm:block'
-              } sm:h-[260px] lg:h-0 lg:flex-1 overflow-y-auto custom-gold-scroll`}
-            >
-              {leftPortalLinks.map((item) => renderPortalRow(item, 'school'))}
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={lang === 'as' ? 'দ্ৰুত লিংকসমূহৰ তালিকা' : 'Quick Links list'}
+                className={`${
+                  mobileSchoolOpen ? 'block max-h-[340px]' : 'hidden sm:block'
+                } sm:max-h-[300px] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto custom-gold-scroll pb-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C9A227]`}
+              >
+                {leftPortalLinks.map((item) => renderPortalRow(item, 'school'))}
+              </div>
+              {/* Subtle gradient fade indicator at bottom of Quick Links */}
+              <div
+                aria-hidden="true"
+                className={`${
+                  mobileSchoolOpen ? 'block' : 'hidden sm:block'
+                } pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white via-white/85 to-transparent`}
+              />
             </div>
           </div>
 
-          {/* Centre: Rounded Full-Bleed Photo Slider ONLY (4:3 mobile, 16:7 desktop) */}
-          <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2 flex">
+          {/* Centre: Rounded Full-Bleed Photo Slider ONLY (4:3 mobile, equal first-screen height desktop) */}
+          <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2 flex lg:h-full min-h-0">
             <div
               ref={sliderBoxRef}
-              className="relative w-full aspect-[4/3] lg:aspect-[16/7] lg:h-full lg:min-h-[380px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+              className="relative w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[420px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
@@ -1041,17 +1135,17 @@ export function HomePage() {
           </div>
 
           {/* Right Column: Two Separate Stacked Portal Cards (Student Portal + School Portal) */}
-          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:min-h-[380px]">
-            {/* CARD 1 (Top): STUDENT PORTAL */}
-            <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
-              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3.5 py-2.5 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
+          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:h-full lg:min-h-[420px]">
+            {/* CARD 1 (Top): STUDENT PORTAL (3 cards: New Admission -> Track Admission -> Student Login) */}
+            <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-[1.35] lg:min-h-0 shadow-sm">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3.5 py-2 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
                 <GraduationCap className="w-4 h-4 text-[#E2BE4B] shrink-0" />
                 <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
                   {lang === 'as' ? 'ছাত্ৰ পৰ্টেল' : 'STUDENT PORTAL'}
                 </h2>
               </div>
 
-              <div className="flex flex-col gap-[8px] p-[10px] flex-1 min-h-0 bg-[#F5F8FD]">
+              <div className="flex flex-col gap-[6px] p-[8px] flex-1 min-h-0 bg-[#F5F8FD]">
                 {/* Option 1: New Admission (Primary highlight with gold border & gold icon tile) */}
                 <a
                   href="/admission/apply"
@@ -1059,14 +1153,14 @@ export function HomePage() {
                     e.preventDefault();
                     navigate('/admission/apply');
                   }}
-                  className="service-portal-card service-portal-card-primary group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                  className="service-portal-card service-portal-card-primary group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon service-portal-icon-gold flex items-center justify-center text-[#0B1F4A] shrink-0">
-                    <GraduationCap className="w-6 h-6" strokeWidth={2} />
+                    <GraduationCap className="w-5 h-5 xl:w-6 xl:h-6" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'নতুন নামভৰ্তি' : 'New Admission'}
                     </p>
                     {studentPortalTileConfig.admItem.isNew !== false && (
@@ -1077,24 +1171,51 @@ export function HomePage() {
                   </div>
                 </a>
 
-                {/* Option 2: Student Login */}
+                {/* Option 2: Track Admission (BETWEEN New Admission and Student Login) */}
+                <a
+                  href={studentPortalTileConfig.trackItem.path || '/admission/track'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(studentPortalTileConfig.trackItem.path || '/admission/track');
+                  }}
+                  className="service-portal-card group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
+                >
+                  <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
+                    <FileSearch className="w-5 h-5" strokeWidth={2} />
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                      {lang === 'as'
+                        ? studentPortalTileConfig.trackItem.labelAs || 'আবেদন ট্ৰেক কৰক'
+                        : studentPortalTileConfig.trackItem.labelEn || 'Track Admission'}
+                    </p>
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                      {lang === 'as'
+                        ? 'অৱস্থা চাওক আৰু ফৰ্ম প্ৰিণ্ট কৰক'
+                        : 'Check status and print your form'}
+                    </p>
+                  </div>
+                </a>
+
+                {/* Option 3: Student Login */}
                 <a
                   href="/student/login"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate('/student/login');
                   }}
-                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
                     <Lock className="w-5 h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'ছাত্ৰ লগইন' : 'Student Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as'
                         ? 'প্ৰ’ফাইল, মাচুল, ফলাফল আদি'
                         : 'Profile, fees, results and more'}
@@ -1106,14 +1227,14 @@ export function HomePage() {
 
             {/* CARD 2 (Bottom): SCHOOL PORTAL */}
             <div className="card-gradient-border card-theme-teal bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
-              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3.5 py-2.5 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3.5 py-2 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
                 <Building2 className="w-4 h-4 text-[#5EEAD4] shrink-0" />
                 <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
                   {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
                 </h2>
               </div>
 
-              <div className="flex flex-col gap-[8px] p-[10px] flex-1 min-h-0 bg-[#F5F8FD]">
+              <div className="flex flex-col gap-[6px] p-[8px] flex-1 min-h-0 bg-[#F5F8FD]">
                 {/* Option 1: Staff Login */}
                 <a
                   href={getErpLoginUrl()}
@@ -1124,17 +1245,17 @@ export function HomePage() {
                       notifyErpLoginNotConfigured();
                     }
                   }}
-                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[56px] px-3 py-1.5 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
                     <Shield className="w-5 h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as' ? 'প্ৰশাসক / অধ্যক্ষ' : 'Admin / Principal'}
                     </p>
                   </div>
@@ -1150,71 +1271,23 @@ export function HomePage() {
                       notifyErpLoginNotConfigured();
                     }
                   }}
-                  className="service-portal-card group flex-1 min-h-[72px] px-[14px] py-[12px] flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[56px] px-3 py-1.5 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
                     <UserCheck className="w-5 h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[16px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'শিক্ষক লগইন' : 'Teacher Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] font-normal text-[#5B6B86] leading-[1.25] mt-0.5 tracking-[-0.01em] sm:whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as' ? 'শিক্ষক আৰু শ্ৰেণী পৰ্টেল' : 'Faculty and class portal'}
                     </p>
                   </div>
                 </a>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. LATEST UPDATES TICKER (Full Width, Teal Accent) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pb-[20px]">
-        <div className="card-gradient-border card-theme-teal bg-white overflow-hidden flex items-stretch">
-          <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-4 py-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
-            <Bell className="w-3.5 h-3.5 text-[#E2BE4B]" />
-            <span>{t.homeLayout.latestUpdatesLabel}</span>
-          </div>
-          <div className="flex-1 px-4 py-2.5 overflow-hidden flex items-center">
-            {tickerItems.length > 0 ? (
-              <div className="animate-ticker gap-10 text-xs sm:text-sm text-slate-700">
-                {[...tickerItems, ...tickerItems].map((item, idx) => {
-                  const isExt = item.linkUrl.startsWith('http://') || item.linkUrl.startsWith('https://');
-                  if (isExt || item.openInNewTab) {
-                    return (
-                      <a
-                        key={`${item.id}-${idx}`}
-                        href={item.linkUrl}
-                        target={item.openInNewTab || isExt ? '_blank' : undefined}
-                        rel={item.openInNewTab || isExt ? 'noopener noreferrer' : undefined}
-                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
-                      >
-                        <span className="text-[#0F766E] font-bold">•</span>
-                        <span>{item.text}</span>
-                        {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
-                      </a>
-                    );
-                  }
-                  return (
-                    <button
-                      key={`${item.id}-${idx}`}
-                      type="button"
-                      onClick={() => navigate(item.linkUrl || '/notices')}
-                      className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#0B1F4A] font-medium"
-                    >
-                      <span className="text-[#0F766E] font-bold">•</span>
-                      <span>{item.text}</span>
-                      {item.date && <span className="text-slate-400 text-xs">({item.date})</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs sm:text-sm text-slate-500">{t.homeLayout.noUpdatesYet}</p>
-            )}
           </div>
         </div>
       </section>

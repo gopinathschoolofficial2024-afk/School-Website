@@ -8,6 +8,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { PrintableAdmissionForm } from '../components/PrintableAdmissionForm';
 import {
   getAdmissionConfig,
   getSubmittedAcknowledgement,
@@ -33,6 +34,15 @@ export function OnlineAdmissionSuccessPage() {
   const [record, setRecord] = useState<SubmittedApplication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [printView, setPrintView] = useState<'acknowledgement' | 'form'>('acknowledgement');
+  const [pendingPrint, setPendingPrint] = useState(false);
+
+  useEffect(() => {
+    if (!pendingPrint) return;
+    setPendingPrint(false);
+    const id = window.setTimeout(() => window.print(), 80);
+    return () => window.clearTimeout(id);
+  }, [pendingPrint, printView]);
 
   const appNo = new URLSearchParams(
     routeSearch || (typeof window !== 'undefined' ? window.location.search : '')
@@ -165,7 +175,10 @@ export function OnlineAdmissionSuccessPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => {
+                setPrintView('acknowledgement');
+                setPendingPrint(true);
+              }}
               className="btn-pro btn-pro-gold px-6 py-3 text-sm sm:text-base font-bold"
             >
               <Printer className="w-4 h-4" />
@@ -175,8 +188,21 @@ export function OnlineAdmissionSuccessPage() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setPrintView('form');
+                setPendingPrint(true);
+              }}
+              className="btn-pro btn-pro-navy px-5 py-3 text-sm sm:text-base font-bold"
+            >
+              <Printer className="w-4 h-4" />
+              <span>
+                {lang === 'as' ? 'নামভৰ্তি ফৰ্ম প্ৰিণ্ট কৰক' : 'Print Admission Form'}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/admission/track')}
-              className="btn-pro btn-pro-navy px-5 py-3 text-sm sm:text-base"
+              className="btn-pro btn-pro-outline px-5 py-3 text-sm sm:text-base"
             >
               <Search className="w-4 h-4" />
               <span>{lang === 'as' ? 'আবেদন ট্ৰেক কৰক' : 'Track Application'}</span>
@@ -192,7 +218,10 @@ export function OnlineAdmissionSuccessPage() {
           </div>
         </div>
 
-        {/* A4 Portrait Printable Acknowledgement Sheet (normal document flow, no overlap, min 9pt) */}
+        {printView === 'form' ? (
+          <PrintableAdmissionForm config={config} record={record} />
+        ) : (
+        /* A4 Portrait Printable Acknowledgement Sheet (normal document flow, no overlap, min 9pt) */
         <article
           aria-label="Admission Application Acknowledgement"
           className="receipt-a4-sheet bg-white rounded-2xl border border-slate-300 shadow-sm p-6 sm:p-10 print:border-0 print:rounded-none print:shadow-none print:p-0 text-[13px] print:text-[10pt] leading-[1.45] text-slate-900 space-y-5"
@@ -412,6 +441,7 @@ export function OnlineAdmissionSuccessPage() {
             </div>
           </div>
         </article>
+        )}
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import type {
   AdmissionApiAdapter,
   AdmissionConfig,
   DuplicateHintResult,
+  PrintApplicationResult,
   SubmitApplicationInput,
   SubmitApplicationResult,
   SubmittedApplication,
@@ -330,6 +331,47 @@ const mockAdmissionAdapter: AdmissionApiAdapter = {
       timeline: buildTimeline(found),
     };
   },
+
+  async getApplicationForPrint(
+    input: TrackApplicationInput
+  ): Promise<PrintApplicationResult> {
+    await mockDelay(160);
+
+    const now = Date.now();
+    trackAttempts = trackAttempts.filter((ts) => now - ts < 60_000);
+    if (trackAttempts.length >= 10) {
+      throw new ApiRateLimitError(
+        'Too many lookup attempts. Please wait a minute and try again.'
+      );
+    }
+    trackAttempts.push(now);
+
+    const appNo = sanitizeText(input.applicationNo, 40).toUpperCase();
+    const mobile = sanitizeMobile(input.mobile);
+    if (!appNo || mobile.length !== 10) {
+      throw new ApiValidationError(
+        'Both Application No. and 10-digit registered mobile number are required.'
+      );
+    }
+
+    const found = getStore().find(
+      (a) =>
+        a.applicationNo.toUpperCase() === appNo &&
+        (a.data.fatherMobile === mobile || a.data.alternateMobile === mobile)
+    );
+
+    if (!found) {
+      return {
+        found: false,
+        message: 'No application found',
+      };
+    }
+
+    return {
+      found: true,
+      application: found,
+    };
+  },
 };
 
 export async function getAdmissionConfig(): Promise<AdmissionConfig> {
@@ -365,4 +407,11 @@ export async function trackApplication(
 ): Promise<TrackApplicationResult> {
   assertMockMode('trackApplication');
   return mockAdmissionAdapter.trackApplication(input);
+}
+
+export async function getApplicationForPrint(
+  input: TrackApplicationInput
+): Promise<PrintApplicationResult> {
+  assertMockMode('getApplicationForPrint');
+  return mockAdmissionAdapter.getApplicationForPrint(input);
 }

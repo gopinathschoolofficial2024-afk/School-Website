@@ -216,6 +216,12 @@ export interface TrackApplicationResult {
   message?: string;
 }
 
+export interface PrintApplicationResult {
+  found: boolean;
+  application?: SubmittedApplication;
+  message?: string;
+}
+
 // ---------------- STUDENT PORTAL TYPES ----------------
 export interface StudentLoginInput {
   admissionNo: string;
@@ -366,6 +372,7 @@ export interface AdmissionApiAdapter {
   submitApplication(input: SubmitApplicationInput): Promise<SubmitApplicationResult>;
   getSubmittedAcknowledgement(applicationNo: string): Promise<SubmittedApplication | null>;
   trackApplication(input: TrackApplicationInput): Promise<TrackApplicationResult>;
+  getApplicationForPrint(input: TrackApplicationInput): Promise<PrintApplicationResult>;
 }
 
 export interface StudentApiAdapter {
