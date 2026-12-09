@@ -1338,7 +1338,7 @@ export const SAMPLE_WELCOME_MESSAGE: WelcomeMessageRecord = {
     'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাটলৈ আপোনাক আন্তৰিক স্বাগতম। জ্ঞান, চৰিত্ৰ আৰু সংস্কাৰৰ পথেৰে আগবাঢ়ি যাওক আমাৰ সৈতে।',
   messageEn:
     'Welcome to Gopinath Bordoloi Sr. Sec. School, Paglahat. Walk with us on the path of knowledge, character and values.',
-  showButtons: true,
+  showButtons: false,
   isSample: true,
 };
 

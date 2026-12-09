@@ -614,7 +614,7 @@ export async function getWelcomeMessage(): Promise<WelcomeMessageRecord> {
     headingEn: sanitizeText(src.headingEn || '', 80),
     messageAs: sanitizeText(src.messageAs || '', 420),
     messageEn: sanitizeText(src.messageEn || '', 420),
-    showButtons: src.showButtons !== false,
+    showButtons: Boolean(src.showButtons),
     isSample: Boolean(src.isSample),
   };
 }

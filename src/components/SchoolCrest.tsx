@@ -33,7 +33,7 @@ export function SchoolCrest({
         : size === 'auth'
           ? 'h-24 w-auto'
           : size === 'header'
-            ? 'h-[60px] sm:h-[74px] lg:h-[88px] w-auto'
+            ? 'h-[52px] sm:h-[58px] lg:h-[58px] w-auto'
             : 'h-14 w-auto';
 
   const shadowClass = lightOnDark

@@ -791,10 +791,10 @@ export function HomePage() {
 
   return (
     <div className="bg-[#F4F7FB] overflow-x-clip">
-      {/* 3. LATEST UPDATES TICKER BAR (Directly below main navbar, compact ~44px, Full Width) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px]">
-        <div className="latest-updates-border bg-white overflow-hidden flex items-stretch h-[44px] min-h-[44px]">
-          <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-3 sm:px-4 flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
+      {/* 3. LATEST UPDATES TICKER BAR (Directly below main navbar, compact 38px, Full Width) */}
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[12px]">
+        <div className="latest-updates-border bg-white overflow-hidden flex items-stretch h-[38px] min-h-[38px]">
+          <div className="bg-gradient-to-r from-[#0F766E] to-[#0B1F4A] text-white px-3 sm:px-3.5 flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-wide whitespace-nowrap shrink-0">
             <Bell className="w-3.5 h-3.5 text-[#E2BE4B] shrink-0" />
             <span>{t.homeLayout.latestUpdatesLabel}</span>
           </div>
@@ -855,15 +855,15 @@ export function HomePage() {
       </section>
 
       {/* 4. FIRST SCREEN HERO ROW (Full-Width Edge-to-Edge: Quick Links | Equal-Height Slider | Portals) */}
-      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[10px] pb-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[270px_minmax(0,1fr)_295px] xl:grid-cols-[290px_minmax(0,1fr)_315px] gap-[12px] items-stretch lg:h-[clamp(420px,calc(100vh-225px),540px)]">
+      <section className="w-full px-[10px] sm:px-[12px] lg:px-[16px] pt-[12px] pb-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[270px_minmax(0,1fr)_295px] xl:grid-cols-[290px_minmax(0,1fr)_315px] gap-[12px] items-stretch lg:h-[clamp(340px,calc(100vh-312px),560px)]">
           {/* Left Card: QUICK LINKS (Fixed equal height on desktop, internal scroll + subtle bottom fade) */}
-          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-full lg:min-h-[420px]">
+          <div className="order-3 sm:col-span-2 lg:col-span-1 lg:order-1 card-gradient-border card-theme-navy bg-white overflow-hidden flex flex-col lg:h-full lg:min-h-0">
             <button
               type="button"
               onClick={() => setMobileSchoolOpen((o) => !o)}
               aria-expanded={mobileSchoolOpen}
-              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#122D68] to-[#1B428A] text-white px-4 py-2.5 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
+              className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#122D68] to-[#1B428A] text-white px-4 py-2 flex items-center justify-between gap-2.5 shrink-0 border-b-2 border-[#C9A227] sm:pointer-events-none text-left"
             >
               <span className="inline-flex items-center gap-2.5 min-w-0">
                 <Building2 className="w-4 h-4 text-[#E2BE4B] shrink-0" />
@@ -903,7 +903,7 @@ export function HomePage() {
           <div className="order-1 sm:col-span-2 lg:col-span-1 lg:order-2 flex lg:h-full min-h-0">
             <div
               ref={sliderBoxRef}
-              className="relative w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[420px] rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+              className="relative w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-0 rounded-2xl overflow-hidden border-[1.5px] border-[#0B1F4A]/30 bg-[#0B1F4A] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
@@ -1137,17 +1137,17 @@ export function HomePage() {
           </div>
 
           {/* Right Column: Two Separate Stacked Portal Cards (Student Portal + School Portal) */}
-          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[8px] lg:h-full lg:min-h-[420px]">
+          <div className="order-2 sm:col-span-2 lg:col-span-1 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-[6px] lg:h-full lg:min-h-0">
             {/* CARD 1 (Top): STUDENT PORTAL (3 cards: New Admission -> Track Admission -> Student Login) */}
-            <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-[1.35] lg:min-h-0 shadow-sm">
-              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3.5 py-2 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
+            <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-[1.4] lg:min-h-0 shadow-sm">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3 py-1.5 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
                 <GraduationCap className="w-4 h-4 text-[#E2BE4B] shrink-0" />
                 <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
                   {lang === 'as' ? 'ছাত্ৰ পৰ্টেল' : 'STUDENT PORTAL'}
                 </h2>
               </div>
 
-              <div className="flex flex-col gap-[6px] p-[8px] flex-1 min-h-0 bg-[#F5F8FD]">
+              <div className="flex flex-col gap-[5px] p-[6px] flex-1 min-h-0 bg-[#F5F8FD]">
                 {/* Option 1: New Admission (Primary highlight with gold border & gold icon tile) */}
                 <a
                   href="/admission/apply"
@@ -1155,14 +1155,14 @@ export function HomePage() {
                     e.preventDefault();
                     navigate('/admission/apply');
                   }}
-                  className="service-portal-card service-portal-card-primary group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
+                  className="service-portal-card service-portal-card-primary group flex-1 min-h-[46px] lg:min-h-0 px-2.5 py-1 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon service-portal-icon-gold flex items-center justify-center text-[#0B1F4A] shrink-0">
-                    <GraduationCap className="w-5 h-5 xl:w-6 xl:h-6" strokeWidth={2} />
+                    <GraduationCap className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'নতুন নামভৰ্তি' : 'New Admission'}
                     </p>
                     {studentPortalTileConfig.admItem.isNew !== false && (
@@ -1180,19 +1180,19 @@ export function HomePage() {
                     e.preventDefault();
                     navigate(studentPortalTileConfig.trackItem.path || '/admission/track');
                   }}
-                  className="service-portal-card group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[46px] lg:min-h-0 px-2.5 py-1 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
-                    <FileSearch className="w-5 h-5" strokeWidth={2} />
+                    <FileSearch className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as'
                         ? studentPortalTileConfig.trackItem.labelAs || 'আবেদন ট্ৰেক কৰক'
                         : studentPortalTileConfig.trackItem.labelEn || 'Track Admission'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as'
                         ? 'অৱস্থা চাওক আৰু ফৰ্ম প্ৰিণ্ট কৰক'
                         : 'Check status and print your form'}
@@ -1207,17 +1207,17 @@ export function HomePage() {
                     e.preventDefault();
                     navigate('/student/login');
                   }}
-                  className="service-portal-card group flex-1 min-h-[54px] px-3 py-1.5 flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[46px] lg:min-h-0 px-2.5 py-1 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
-                    <Lock className="w-5 h-5" strokeWidth={2} />
+                    <Lock className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'ছাত্ৰ লগইন' : 'Student Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as'
                         ? 'প্ৰ’ফাইল, মাচুল, ফলাফল আদি'
                         : 'Profile, fees, results and more'}
@@ -1229,14 +1229,14 @@ export function HomePage() {
 
             {/* CARD 2 (Bottom): SCHOOL PORTAL */}
             <div className="card-gradient-border card-theme-teal bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
-              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3.5 py-2 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
+              <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3 py-1.5 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
                 <Building2 className="w-4 h-4 text-[#5EEAD4] shrink-0" />
                 <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
                   {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
                 </h2>
               </div>
 
-              <div className="flex flex-col gap-[6px] p-[8px] flex-1 min-h-0 bg-[#F5F8FD]">
+              <div className="flex flex-col gap-[5px] p-[6px] flex-1 min-h-0 bg-[#F5F8FD]">
                 {/* Option 1: Staff Login */}
                 <a
                   href={getErpLoginUrl()}
@@ -1247,17 +1247,17 @@ export function HomePage() {
                       notifyErpLoginNotConfigured();
                     }
                   }}
-                  className="service-portal-card group flex-1 min-h-[56px] px-3 py-1.5 flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[46px] lg:min-h-0 px-2.5 py-1 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
-                    <Shield className="w-5 h-5" strokeWidth={2} />
+                    <Shield className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as' ? 'প্ৰশাসক / অধ্যক্ষ' : 'Admin / Principal'}
                     </p>
                   </div>
@@ -1273,17 +1273,17 @@ export function HomePage() {
                       notifyErpLoginNotConfigured();
                     }
                   }}
-                  className="service-portal-card group flex-1 min-h-[56px] px-3 py-1.5 flex items-center gap-2.5"
+                  className="service-portal-card group flex-1 min-h-[46px] lg:min-h-0 px-2.5 py-1 flex items-center gap-2.5"
                 >
                   <span className="service-portal-icon flex items-center justify-center text-white shrink-0">
-                    <UserCheck className="w-5 h-5" strokeWidth={2} />
+                    <UserCheck className="w-4 h-4 xl:w-5 xl:h-5" strokeWidth={2} />
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14.5px] xl:text-[15.5px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
                       {lang === 'as' ? 'শিক্ষক লগইন' : 'Teacher Login'}
                     </p>
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[11.5px] xl:text-[12px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
                       {lang === 'as' ? 'শিক্ষক আৰু শ্ৰেণী পৰ্টেল' : 'Faculty and class portal'}
                     </p>
                   </div>

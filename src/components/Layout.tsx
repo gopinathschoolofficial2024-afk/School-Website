@@ -497,12 +497,12 @@ export function Header() {
           aria-hidden="true"
         />
 
-        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[12px] md:pt-[10px] md:pb-[8px] flex flex-col md:flex-row md:items-center justify-between gap-[12px] md:gap-4">
-          {/* Left: Glassy Logo Platform + School Name (EN + AS) + Full Address + Tagline Badge */}
-          <div className="flex items-center gap-[14px] sm:gap-[18px] lg:gap-[24px] min-w-0">
-            <div className="relative shrink-0">
+        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[8px] md:py-0 md:pb-[3px] flex flex-col md:flex-row md:items-start justify-between gap-[10px] md:gap-4">
+          {/* Left: Glassy Logo Platform + 4-Line School Name Text Block */}
+          <div className="flex items-center gap-[12px] sm:gap-[16px] min-w-0">
+            <div className="relative shrink-0 md:self-center">
               <div
-                className="absolute -inset-1.5 rounded-[24px] bg-[#0B1F4A]/20 blur-md pointer-events-none"
+                className="absolute -inset-1 rounded-[20px] bg-[#0B1F4A]/18 blur-md pointer-events-none"
                 aria-hidden="true"
               />
               <a
@@ -511,10 +511,10 @@ export function Header() {
                   e.preventDefault();
                   handleNav('/');
                 }}
-                className="relative block header-logo-float header-3d-shell rounded-[20px]"
+                className="relative block header-logo-float header-3d-shell rounded-[16px]"
                 aria-label={schoolNameEn}
               >
-                <span className="header-3d-inner header-logo-sweep relative flex items-center justify-center rounded-[18.5px] p-[5px] overflow-hidden">
+                <span className="header-3d-inner header-logo-sweep relative flex items-center justify-center rounded-[14.5px] p-[3px] overflow-hidden">
                   <SchoolCrest
                     logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
                     schoolName={SCHOOL_LOGO_ALT}
@@ -524,49 +524,47 @@ export function Header() {
               </a>
             </div>
 
-            <div className="min-w-0 flex-1 pl-0.5">
-              <div className="flex flex-col w-full sm:w-fit max-w-full">
+            <div className="min-w-0 flex-1 md:pt-[6px]">
+              <div className="flex flex-col items-start w-full md:w-fit max-w-full text-left">
                 <a
                   href="/"
                   onClick={(e) => {
                     e.preventDefault();
                     handleNav('/');
                   }}
-                  className="block group"
+                  className="flex flex-col items-start max-w-full group"
                 >
-                  <p className="header-enter-1 font-display text-[20.32px] font-bold leading-[1.25] mb-0 lg:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
+                  <p className="header-enter-1 font-display text-[19px] font-bold leading-[1.25] mb-[4px] md:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
                     {schoolNameEn}
                   </p>
-                  <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[16.86999px] font-semibold mt-[8px] pt-[2px] leading-[1.6] overflow-visible lg:whitespace-nowrap bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
+                  <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[15.5px] font-semibold leading-[1.4] mb-[6px] overflow-visible md:whitespace-nowrap bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
                     {schoolNameAs}
                   </p>
-                  <div className="header-enter-3 mt-[4px] flex items-center gap-2">
-                    <span className="header-gold-rule-grow h-[2px] w-10 sm:w-12 rounded-full bg-gradient-to-r from-[#C9A227] via-[#E2BE4B] to-[#C9A227] inline-block shrink-0" />
+                  <div className="header-enter-3 inline-flex items-center gap-1.5 max-w-full min-w-0">
+                    <span className="text-[12px] text-center leading-[14.4px] font-medium text-slate-700 md:whitespace-nowrap">
+                      {locationText}
+                    </span>
                     <MapPin
                       className="w-3.5 h-3.5 text-[#B08A17] header-pin-pulse shrink-0"
                       aria-hidden="true"
                     />
-                    <span className="text-[12.5px] text-left leading-[1.2] font-medium text-slate-700 lg:whitespace-nowrap">
-                      {locationText}
-                    </span>
                   </div>
                 </a>
 
                 {taglineText && (
-                  <div className="mt-[5px] w-full">
-                    <span className="header-tagline-pill w-full flex items-center gap-2 px-[14px] py-[4px] text-[12.5px] sm:text-[13px] font-semibold tracking-[0.3px] leading-[1.2] text-[#0B1F4A]">
+                  <div className="mt-[8px] w-fit max-w-full">
+                    <span className="header-tagline-pill inline-flex w-fit max-w-full items-center gap-1.5 px-[10px] py-[1.5px] text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2px] leading-[1.15] text-[#0B1F4A]">
                       <BadgeCheck
-                        className="w-4 h-4 text-[#B48712] shrink-0"
+                        className="w-3.5 h-3.5 text-[#B48712] shrink-0"
                         aria-hidden="true"
                       />
                       <span
-                        className={`flex-1 text-center lg:whitespace-nowrap ${
+                        className={`text-[14px] text-left md:whitespace-nowrap ${
                           lang === 'as' ? "font-['Noto_Sans_Assamese',sans-serif]" : ''
                         }`}
                       >
                         {taglineText}
                       </span>
-                      <span className="hidden sm:block w-4 shrink-0" aria-hidden="true" />
                     </span>
                   </div>
                 )}
@@ -575,22 +573,22 @@ export function Header() {
           </div>
 
           {/* Right: Two Stacked Official Affiliation Rows (UDISE+ & ASSEB) */}
-          <div className="w-full md:w-fit shrink-0 m-0 p-0 flex flex-col items-stretch justify-center gap-[4px]">
+          <div className="w-full md:w-fit md:pt-[6px] shrink-0 m-0 p-0 flex flex-col items-stretch justify-center gap-[3px]">
             {/* Row 1: SCHOOL / UDISE CODE + UDISE+ Logo */}
             <div className="header-affil-row flex items-center w-full">
               <div className="header-affil-chip-shell flex-1 min-w-0">
-                <div className="header-affil-chip-inner pl-[20px] pr-[24px] py-[8px] flex flex-col items-center justify-center gap-[2px] text-center">
-                  <p className="m-0 text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-[1.2] whitespace-nowrap">
+                <div className="header-affil-chip-inner pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
+                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.schoolCodeLabel}
                   </p>
-                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12.5px] md:text-[13px] lg:text-[14px] font-bold text-[#0B1F4A] leading-[1.2] whitespace-nowrap">
+                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] md:text-[12.5px] font-bold text-[#0B1F4A] leading-[1.15] whitespace-nowrap">
                     {codeText}
                   </p>
                 </div>
               </div>
-              <div className="header-affil-badge-float relative z-10 -ml-[10px] shrink-0">
-                <div className="header-affil-badge-shell w-[48px] h-[48px] md:w-[54px] md:h-[54px] lg:w-[58px] lg:h-[58px]">
-                  <div className="header-affil-badge-inner p-[4px] flex items-center justify-center">
+              <div className="header-affil-badge-float relative z-10 -ml-[8px] shrink-0">
+                <div className="header-affil-badge-shell w-[36px] h-[36px] md:w-[38px] md:h-[38px]">
+                  <div className="header-affil-badge-inner p-[3px] flex items-center justify-center">
                     <img
                       src={udiseLogoUrl}
                       alt="UDISE+ logo"
@@ -605,18 +603,18 @@ export function Header() {
             {/* Row 2: BOARD AFFILIATION + ASSEB Logo */}
             <div className="header-affil-row flex items-center w-full">
               <div className="header-affil-chip-shell flex-1 min-w-0">
-                <div className="header-affil-chip-inner pl-[20px] pr-[24px] py-[8px] flex flex-col items-center justify-center gap-[2px] text-center">
-                  <p className="m-0 text-[9.5px] lg:text-[10px] font-bold uppercase tracking-wider text-slate-500 leading-[1.2] whitespace-nowrap">
+                <div className="header-affil-chip-inner pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
+                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.affiliationLabel}
                   </p>
-                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] text-[12.5px] md:text-[13px] lg:text-[14px] font-bold text-[#0B1F4A] leading-[1.2] whitespace-nowrap">
+                  <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] text-[12px] md:text-[12.5px] font-bold text-[#0B1F4A] leading-[1.15] whitespace-nowrap">
                     {affiliationText}
                   </p>
                 </div>
               </div>
-              <div className="header-affil-badge-float-offset relative z-10 -ml-[10px] shrink-0">
-                <div className="header-affil-badge-shell header-affil-badge-shell-offset w-[48px] h-[48px] md:w-[54px] md:h-[54px] lg:w-[58px] lg:h-[58px]">
-                  <div className="header-affil-badge-inner header-affil-badge-inner-offset p-[4px] flex items-center justify-center">
+              <div className="header-affil-badge-float-offset relative z-10 -ml-[8px] shrink-0">
+                <div className="header-affil-badge-shell header-affil-badge-shell-offset w-[36px] h-[36px] md:w-[38px] md:h-[38px]">
+                  <div className="header-affil-badge-inner header-affil-badge-inner-offset p-[3px] flex items-center justify-center">
                     <img
                       src={assebLogoUrl}
                       alt="Assam State School Education Board logo"
@@ -634,9 +632,9 @@ export function Header() {
         <div className="header-bottom-line" aria-hidden="true" />
       </div>
 
-      {/* 2. MAIN NAVIGATION BAR (52px, navy gradient, thin gold bottom line) */}
+      {/* 2. MAIN NAVIGATION BAR (44px, navy gradient, thin gold bottom line) */}
       <header className="sticky top-0 z-[80] bg-gradient-to-r from-[#071535] via-[#0B1F4A] to-[#0F2B66] text-white border-b-[2px] border-[#C9A227] shadow-sm">
-        <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-[52px] flex items-center justify-between gap-2">
+        <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-[44px] flex items-center justify-between gap-2">
           {/* Desktop Left Symmetry Spacer (only on ultra-wide so 1366px never squeezes) */}
           <div className="hidden 2xl:block w-[108px] shrink-0" aria-hidden="true" />
 
@@ -687,7 +685,7 @@ export function Header() {
                           }
                     }
                     onKeyDown={(e) => handleTriggerKeyDown(e, item, idx)}
-                    className={`relative h-[38px] px-2 xl:px-2.5 2xl:px-3 rounded-lg inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[13px] xl:text-[14px] 2xl:text-[15px] font-semibold tracking-[0.01em] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] cursor-pointer ${
+                    className={`relative h-[34px] px-2 xl:px-2.5 2xl:px-3 rounded-lg inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[13px] xl:text-[14px] 2xl:text-[14.5px] font-semibold tracking-[0.01em] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] cursor-pointer ${
                       isActive
                         ? 'bg-[#C9A227]/20 text-[#F6DC84]'
                         : isOpen || isHovered
