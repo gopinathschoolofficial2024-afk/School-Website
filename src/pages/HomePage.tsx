@@ -799,7 +799,7 @@ export function HomePage() {
             <span>{t.homeLayout.latestUpdatesLabel}</span>
           </div>
           <div
-            className={`flex-1 min-w-0 px-3 sm:px-4 flex items-center ${
+            className={`flex-1 min-w-0 h-[33px] px-3 sm:px-4 flex items-center ${
               prefersReducedMotion ? 'overflow-x-auto custom-gold-scroll' : 'overflow-hidden'
             }`}
           >

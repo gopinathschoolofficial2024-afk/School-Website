@@ -10,6 +10,7 @@ import {
   writeLocalJson,
 } from './client';
 import { MOCK_ADMISSION_CONFIG, MOCK_INITIAL_APPLICATIONS } from './mockConfig';
+import { getSchoolInfo } from './contentApi';
 import type {
   AdmissionApiAdapter,
   AdmissionConfig,
@@ -153,8 +154,12 @@ const mockAdmissionAdapter: AdmissionApiAdapter = {
       null
     );
 
+    const schoolInfo = await getSchoolInfo().catch(() => null);
+
     return {
       ...MOCK_ADMISSION_CONFIG,
+      addressEn: schoolInfo?.addressEn || MOCK_ADMISSION_CONFIG.addressEn,
+      addressAs: schoolInfo?.addressAs || MOCK_ADMISSION_CONFIG.addressAs,
       status: statusOverride || MOCK_ADMISSION_CONFIG.status,
       classes: MOCK_ADMISSION_CONFIG.classes.map((cls) => {
         const isOpen = (cls.open ?? cls.status === 'Open') && cls.status === 'Open';

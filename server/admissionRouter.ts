@@ -642,7 +642,7 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     const addressEn =
       content.contact?.addressEn ||
       content.school?.locationEn ||
-      'Bahakati, Paglahat, Dhubri (Assam) 783332';
+      'Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332';
     const helplinePhonesList = Array.isArray(content.contact?.helplinePhones)
       ? content.contact.helplinePhones.map((p) => String(p).trim()).filter(Boolean)
       : [];

@@ -170,7 +170,7 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
       className={`w-full px-[10px] sm:px-[12px] lg:px-[16px] my-[14px] ${revealClasses}`.trim()}
     >
       <div
-        className="welcome-banner-shell"
+        className="welcome-banner-shell lg:h-[87.5px]"
         data-anim-paused={isAnimPaused ? 'true' : undefined}
       >
         <div className="relative welcome-banner-surface overflow-hidden">

@@ -599,7 +599,20 @@ export async function getPublishedExamRoutine(className?: string): Promise<{
 export async function getSchoolInfo(): Promise<SchoolInfoRecord> {
   assertMockMode('getSchoolInfo');
   await mockDelay(50);
-  return readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
+  const stored = readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
+  if (
+    stored.isSample &&
+    (!stored.addressEn || stored.addressEn === 'Bahakati, Paglahat, Dhubri (Assam) 783332')
+  ) {
+    const refreshed: SchoolInfoRecord = {
+      ...stored,
+      addressEn: SAMPLE_SCHOOL_INFO.addressEn,
+      addressAs: SAMPLE_SCHOOL_INFO.addressAs,
+    };
+    writeLocalJson(STORAGE_KEYS.schoolInfo, refreshed);
+    return refreshed;
+  }
+  return stored;
 }
 
 export async function getWelcomeMessage(): Promise<WelcomeMessageRecord> {

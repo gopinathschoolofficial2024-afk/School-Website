@@ -1241,7 +1241,7 @@ export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
                 <h2 className="font-display text-2xl">Child Data Protection Notice</h2>
               </div>
               <p>
-                Gopinath Bordoloi Senior Secondary School, Paglahat (Bahakati, Paglahat, Dhubri (Assam) 783332)
+                Gopinath Bordoloi Senior Secondary School, Paglahat (Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332)
                 maintains strict safeguards for the protection of minor students&apos; academic,
                 attendance, and guardian contact records.
               </p>
@@ -1299,7 +1299,7 @@ export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
               </h2>
               <p>
                 Fee payments recorded for Gopinath Bordoloi Senior Secondary School, Paglahat
-                (Bahakati, Paglahat, Dhubri (Assam) 783332) are governed by the institutional accounting norms of the
+                (Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332) are governed by the institutional accounting norms of the
                 school office.
               </p>
               <ul className="list-disc pl-5 space-y-2">

@@ -4,7 +4,7 @@ export const translations = {
   en: {
     schoolName: 'Gopinath Bordoloi Senior Secondary School, Paglahat',
     schoolShort: 'Gopinath Bordoloi S.S. School',
-    location: 'Bahakati, Paglahat, Dhubri (Assam) 783332',
+    location: 'Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332',
     sessionBadge: 'Session 2026-27',
     toBeUpdated: '[To be updated by school]',
     noDataYet: 'No data published yet',
@@ -154,7 +154,7 @@ export const translations = {
     },
     aboutPage: {
       title: 'About Our School',
-      subtitle: 'Gopinath Bordoloi Senior Secondary School, Paglahat · Bahakati, Paglahat, Dhubri (Assam) 783332',
+      subtitle: 'Gopinath Bordoloi Senior Secondary School, Paglahat · Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332',
       historyHeading: 'Institutional History',
       visionHeading: 'Vision',
       missionHeading: 'Mission',
@@ -171,7 +171,7 @@ export const translations = {
     },
     admissionsPage: {
       title: 'Admissions 2026-27',
-      subtitle: 'Guidance for prospective students and guardians in Bahakati, Paglahat, Dhubri (Assam) 783332',
+      subtitle: 'Guidance for prospective students and guardians in Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332',
       processHeading: 'Admission Process',
       processEmpty: 'Step-by-step admission schedule [To be updated by school].',
       docsHeading: 'Required Documents',
@@ -281,7 +281,7 @@ export const translations = {
   as: {
     schoolName: 'গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট',
     schoolShort: 'গোপীনাথ বৰদলৈ উ. মা. বিদ্যালয়',
-    location: 'বাহকাটী, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২',
+    location: 'গাঁও- বাহাকাটি, ডাকঘৰ- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী (অসম) ৭৮৩৩৩২',
     sessionBadge: 'শিক্ষাবৰ্ষ ২০২৬-২৭',
     toBeUpdated: '[বিদ্যালয়ে আপডেট কৰিব]',
     noDataYet: 'এতিয়ালৈকে কোনো তথ্য প্ৰকাশ কৰা হোৱা নাই',
@@ -431,7 +431,7 @@ export const translations = {
     },
     aboutPage: {
       title: 'আমাৰ বিদ্যালয়ৰ বিষয়ে',
-      subtitle: 'গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট · বাহকাটী, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২',
+      subtitle: 'গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট · গাঁও- বাহাকাটি, ডাকঘৰ- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী (অসম) ৭৮৩৩৩২',
       historyHeading: 'বিদ্যালয়ৰ ইতিহাস',
       visionHeading: 'দৃষ্টিভংগী (Vision)',
       missionHeading: 'লক্ষ্য (Mission)',
@@ -448,7 +448,7 @@ export const translations = {
     },
     admissionsPage: {
       title: 'নামভৰ্তি ২০২৬-২৭',
-      subtitle: 'বাহকাটী, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২-ৰ ছাত্ৰ-ছাত্ৰী আৰু অভিভাৱকৰ বাবে নিৰ্দেশনা',
+      subtitle: 'গাঁও- বাহাকাটি, ডাকঘৰ- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী (অসম) ৭৮৩৩৩২-ৰ ছাত্ৰ-ছাত্ৰী আৰু অভিভাৱকৰ বাবে নিৰ্দেশনা',
       processHeading: 'নামভৰ্তিৰ প্ৰক্ৰিয়া',
       processEmpty: 'নামভৰ্তিৰ সময়সূচী [বিদ্যালয়ে আপডেট কৰিব]।',
       docsHeading: 'প্ৰয়োজনীয় নথিপত্ৰ',

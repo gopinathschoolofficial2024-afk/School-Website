@@ -20,6 +20,7 @@ import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from '../config/branding';
 import { DEFAULT_NAV_MENU, renderMenuIcon } from '../config/defaultNavMenu';
 import type { NavMenuChildItem, NavMenuItem } from '../types/school';
 import { SchoolCrest } from './SchoolCrest';
+import { getSchoolInfo, type SchoolInfoRecord } from '../services/api';
 import {
   getErpLoginUrl,
   isErpLoginPath,
@@ -128,6 +129,7 @@ const DROPDOWN_ICON_PALETTE = [
 
 export function Header() {
   const { lang, t, route, routeSearch, navigate, siteContent } = useApp();
+  const [schoolInfo, setSchoolInfo] = useState<SchoolInfoRecord | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedMobileId, setExpandedMobileId] = useState<string | null>(null);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
@@ -167,6 +169,18 @@ export function Header() {
     const syncHash = () => setLocationHash(window.location.hash || '');
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getSchoolInfo()
+      .then((info) => {
+        if (active) setSchoolInfo(info);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -258,13 +272,17 @@ export function Header() {
   }, [siteContent?.navMenu]);
 
   const schoolNameEn =
-    siteContent?.school.nameEn || 'Gopinath Bordoloi Sr. Sec. School, Paglahat';
+    schoolInfo?.schoolNameEn ||
+    siteContent?.school.nameEn ||
+    t.schoolName;
   const schoolNameAs =
-    siteContent?.school.nameAs || 'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট';
+    schoolInfo?.schoolNameAs ||
+    siteContent?.school.nameAs ||
+    'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট';
   const locationText =
     lang === 'as'
-      ? siteContent?.school.locationAs || 'বাহকাটী, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২'
-      : siteContent?.school.locationEn || 'Bahakati, Paglahat, Dhubri (Assam) 783332';
+      ? schoolInfo?.addressAs || siteContent?.school.locationAs || t.location
+      : schoolInfo?.addressEn || siteContent?.school.locationEn || t.location;
 
   const affiliationText =
     siteContent?.school.boardAffiliation?.trim() ||
@@ -484,7 +502,7 @@ export function Header() {
   return (
     <div className="no-print">
       {/* 1. HEADER (art-directed pearl/blue/gold layered header) */}
-      <div className="relative overflow-hidden header-hero-bg">
+      <div className="relative overflow-x-clip overflow-y-visible header-hero-bg">
         {/* Subtle faded diamond lattice echoing the crest */}
         <div className="absolute inset-0 header-diamond-pattern pointer-events-none" aria-hidden="true" />
         {/* Soft colour glows: royal blue left, gold right */}
@@ -497,10 +515,10 @@ export function Header() {
           aria-hidden="true"
         />
 
-        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[8px] md:py-0 md:pb-[3px] flex flex-col md:flex-row md:items-start justify-between gap-[10px] md:gap-4">
+        <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[8px] md:py-0 md:pb-[2px] flex flex-col md:flex-row md:items-start justify-between gap-[10px] md:gap-4 overflow-visible h-auto md:h-[114.344px]">
           {/* Left: Glassy Logo Platform + 4-Line School Name Text Block */}
-          <div className="flex items-center gap-[12px] sm:gap-[16px] min-w-0">
-            <div className="relative shrink-0 md:self-center">
+          <div className="flex items-center gap-[12px] sm:gap-[16px] min-w-0 overflow-visible h-auto">
+            <div className="relative shrink-0 md:self-center mt-0">
               <div
                 className="absolute -inset-1 rounded-[20px] bg-[#0B1F4A]/18 blur-md pointer-events-none"
                 aria-hidden="true"
@@ -524,24 +542,24 @@ export function Header() {
               </a>
             </div>
 
-            <div className="min-w-0 flex-1 md:pt-[6px]">
-              <div className="flex flex-col items-start w-full md:w-fit max-w-full text-left">
+            <div className="min-w-0 flex-1 md:pt-[4px] overflow-visible h-auto">
+              <div className="flex flex-col items-start w-full md:w-fit max-w-full text-left overflow-visible h-auto">
                 <a
                   href="/"
                   onClick={(e) => {
                     e.preventDefault();
                     handleNav('/');
                   }}
-                  className="flex flex-col items-start max-w-full group"
+                  className="flex flex-col items-start max-w-full overflow-visible h-auto group"
                 >
-                  <p className="header-enter-1 font-display text-[19px] font-bold leading-[1.25] mb-[4px] md:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
+                  <p className="header-enter-1 font-display text-[17.5px] sm:text-[18.5px] md:text-[19px] font-bold leading-[1.25] pt-[2px] mt-[2px] mb-[4px] overflow-visible h-auto md:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
                     {schoolNameEn}
                   </p>
-                  <p className="header-enter-2 font-['Noto_Sans_Assamese',sans-serif] text-[15.5px] font-semibold leading-[1.4] mb-[6px] overflow-visible md:whitespace-nowrap bg-gradient-to-r from-[#7D5C09] via-[#B48712] to-[#87640B] bg-clip-text text-transparent drop-shadow-[0_1px_1px_rgba(180,130,20,0.16)]">
+                  <p className="header-enter-2 inline-block font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] text-[18px] font-semibold leading-[1.7] pl-0 pt-0 pb-0 ml-0 mr-0 -mt-[4px] mb-0 overflow-visible h-auto md:whitespace-nowrap text-[#8B6408] drop-shadow-[0_1px_1px_rgba(180,130,20,0.14)]">
                     {schoolNameAs}
                   </p>
-                  <div className="header-enter-3 inline-flex items-center gap-1.5 max-w-full min-w-0">
-                    <span className="text-[12px] text-center leading-[14.4px] font-medium text-slate-700 md:whitespace-nowrap">
+                  <div className="header-enter-3 inline-flex items-center gap-1.5 max-w-full min-w-0 overflow-visible h-auto">
+                    <span className="text-[10.5px] text-[#451f05] font-bold not-italic no-underline text-center leading-[20px] pl-0 mt-[2px] md:whitespace-nowrap md:truncate xl:overflow-visible xl:text-clip">
                       {locationText}
                     </span>
                     <MapPin
@@ -552,15 +570,15 @@ export function Header() {
                 </a>
 
                 {taglineText && (
-                  <div className="mt-[8px] w-fit max-w-full">
-                    <span className="header-tagline-pill inline-flex w-fit max-w-full items-center gap-1.5 px-[10px] py-[1.5px] text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2px] leading-[1.15] text-[#0B1F4A]">
+                  <div className="mt-[5px] w-fit max-w-full overflow-visible h-auto">
+                    <span className="header-tagline-pill mt-0 -ml-[2px] inline-flex w-fit max-w-full items-center gap-1.5 px-[10px] py-[1px] text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2px] leading-[1.15] text-[#0B1F4A]">
                       <BadgeCheck
                         className="w-3.5 h-3.5 text-[#B48712] shrink-0"
                         aria-hidden="true"
                       />
                       <span
-                        className={`text-[14px] text-left md:whitespace-nowrap ${
-                          lang === 'as' ? "font-['Noto_Sans_Assamese',sans-serif]" : ''
+                        className={`text-[13.6px] leading-[13.8px] text-left md:whitespace-nowrap ${
+                          lang === 'as' ? "font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif]" : ''
                         }`}
                       >
                         {taglineText}
@@ -577,7 +595,7 @@ export function Header() {
             {/* Row 1: SCHOOL / UDISE CODE + UDISE+ Logo */}
             <div className="header-affil-row flex items-center w-full">
               <div className="header-affil-chip-shell flex-1 min-w-0">
-                <div className="header-affil-chip-inner pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
+                <div className="header-affil-chip-inner -mt-[1px] pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
                   <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.schoolCodeLabel}
                   </p>
@@ -602,7 +620,7 @@ export function Header() {
 
             {/* Row 2: BOARD AFFILIATION + ASSEB Logo */}
             <div className="header-affil-row flex items-center w-full">
-              <div className="header-affil-chip-shell flex-1 min-w-0">
+              <div className="header-affil-chip-shell h-[37.7188px] flex-1 min-w-0">
                 <div className="header-affil-chip-inner pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
                   <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.affiliationLabel}
@@ -1133,10 +1151,23 @@ export function Footer() {
   const designedByRaw = (siteContent?.school.designedBy || '').trim();
   const designedBy =
     designedByRaw && !/^\[.*to be updated.*\]$/i.test(designedByRaw) ? designedByRaw : '';
+  const [schoolInfo, setSchoolInfo] = useState<SchoolInfoRecord | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSchoolInfo()
+      .then((info) => {
+        if (active) setSchoolInfo(info);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const footerAddress =
     lang === 'as'
-      ? siteContent?.contact.addressAs || siteContent?.school.locationAs || t.location
-      : siteContent?.contact.addressEn || siteContent?.school.locationEn || t.location;
+      ? schoolInfo?.addressAs || siteContent?.contact.addressAs || siteContent?.school.locationAs || t.location
+      : schoolInfo?.addressEn || siteContent?.contact.addressEn || siteContent?.school.locationEn || t.location;
   const footerPhones = (() => {
     const arr = siteContent?.contact.helplinePhones;
     if (Array.isArray(arr) && arr.length > 0) {

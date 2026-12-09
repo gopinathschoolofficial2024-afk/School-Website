@@ -326,7 +326,7 @@ function buildEmailOtpTemplateHeader(): string {
   const addressEn =
     content.contact?.addressEn ||
     content.school?.locationEn ||
-    'Bahakati, Paglahat, Dhubri (Assam) 783332';
+    'Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332';
   const phone = (content.contact?.phone || '').trim();
   const phoneLine = phone ? `<p style="margin:2px 0 0;color:#475569;font-size:11px;">Helpline: ${phone}</p>` : '';
   return `<div style="text-align:center;padding:16px 0;border-bottom:2px solid #C9A227;"><img src="${logoUrl}" alt="${nameEn} logo" width="84" height="78" style="object-fit:contain;display:inline-block;" /><h2 style="margin:8px 0 0;color:#0B1F4A;font-family:Georgia,serif;">${nameEn}</h2><p style="margin:4px 0 0;color:#475569;font-size:12px;">${addressEn}</p>${phoneLine}</div>`;

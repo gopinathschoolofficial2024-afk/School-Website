@@ -1,4 +1,5 @@
 import { SCHOOL_LOGO } from '../../config/branding';
+import { SAMPLE_SCHOOL_INFO } from './mockContentSample';
 import type {
   AdmissionConfig,
   AdmitCardData,
@@ -20,8 +21,8 @@ export const MOCK_ADMISSION_CONFIG: AdmissionConfig = {
   schoolNameEn: 'Gopinath Bordoloi Senior Secondary School',
   schoolNameAs: 'গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল',
   schoolPlaceSuffix: ', PAGLAHAT',
-  addressEn: 'Bahakati, Paglahat, Dhubri (Assam) 783332',
-  addressAs: 'বাহাকাটি, পাগলাহাট, ধুবুৰী (অসম) ৭৮৩৩৩২',
+  addressEn: SAMPLE_SCHOOL_INFO.addressEn,
+  addressAs: SAMPLE_SCHOOL_INFO.addressAs,
   udiseCode: '18020112202',
   affiliationText: 'ASSEB (SEBA & AHSEC)',
   logoUrl: SCHOOL_LOGO,

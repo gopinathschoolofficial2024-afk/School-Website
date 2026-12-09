@@ -59,7 +59,7 @@ function SplashLoadingScreen() {
       <p className="font-display text-lg font-semibold text-[#0B1F4A]">
         Gopinath Bordoloi Sr. Sec. School, Paglahat
       </p>
-      <p className="text-xs text-slate-500">Bahakati, Paglahat, Dhubri (Assam) 783332</p>
+      <p className="text-xs text-slate-500">Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332</p>
     </div>
   );
 }
