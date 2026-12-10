@@ -136,6 +136,9 @@ export function Header() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [alignRightIds, setAlignRightIds] = useState<Record<string, boolean>>({});
   const [locationHash, setLocationHash] = useState<string>(() => window.location.hash || '');
+  const [isTabHidden, setIsTabHidden] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  );
 
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -169,6 +172,14 @@ export function Header() {
     const syncHash = () => setLocationHash(window.location.hash || '');
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      setIsTabHidden(document.visibilityState === 'hidden');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
   useEffect(() => {
@@ -501,26 +512,34 @@ export function Header() {
 
   return (
     <div className="no-print">
-      {/* 1. HEADER (art-directed pearl/blue/gold layered header) */}
-      <div className="relative overflow-x-clip overflow-y-visible header-hero-bg">
-        {/* Subtle faded diamond lattice echoing the crest */}
+      {/* 1. HEADER (ivory-gold-blue layered header with subtle animation) */}
+      <div
+        className="relative overflow-x-clip overflow-y-visible header-hero-bg header-entrance"
+        data-anim-paused={isTabHidden ? 'true' : undefined}
+      >
+        {/* Subtle faded diamond lattice echoing the crest at ~6% opacity */}
         <div className="absolute inset-0 header-diamond-pattern pointer-events-none" aria-hidden="true" />
-        {/* Soft colour glows: royal blue left, gold right */}
+        {/* Very slow drifting soft highlight (14s, transform only) */}
+        <span
+          className="header-soft-highlight absolute -inset-y-8 -left-[12%] -right-[12%] pointer-events-none"
+          aria-hidden="true"
+        />
+        {/* Soft ambient accent glows: pale blue left, light gold right */}
         <div
-          className="absolute -left-24 -top-20 w-80 h-80 rounded-full bg-[#1D4ED8]/[0.11] blur-3xl pointer-events-none"
+          className="absolute -left-24 -top-20 w-80 h-80 rounded-full bg-[#1D4ED8]/[0.08] blur-3xl pointer-events-none"
           aria-hidden="true"
         />
         <div
-          className="absolute -right-24 -bottom-20 w-80 h-80 rounded-full bg-[#C9A227]/[0.15] blur-3xl pointer-events-none"
+          className="absolute -right-24 -bottom-20 w-80 h-80 rounded-full bg-[#C9A227]/[0.14] blur-3xl pointer-events-none"
           aria-hidden="true"
         />
 
         <div className="relative z-10 w-full px-[10px] sm:px-[12px] lg:px-[16px] py-[8px] md:py-0 md:pb-[2px] flex flex-col md:flex-row md:items-start justify-between gap-[10px] md:gap-4 overflow-visible h-auto md:h-[114.344px]">
           {/* Left: Glassy Logo Platform + 4-Line School Name Text Block */}
           <div className="flex items-center gap-[12px] sm:gap-[16px] min-w-0 overflow-visible h-auto">
-            <div className="relative shrink-0 md:self-center mt-0">
+            <div className="relative shrink-0 md:self-center mt-0 group/logo">
               <div
-                className="absolute -inset-1 rounded-[20px] bg-[#0B1F4A]/18 blur-md pointer-events-none"
+                className="header-logo-glow-ring absolute -inset-1.5 rounded-[20px] pointer-events-none"
                 aria-hidden="true"
               />
               <a
@@ -552,18 +571,22 @@ export function Header() {
                   }}
                   className="flex flex-col items-start max-w-full overflow-visible h-auto group"
                 >
-                  <p className="header-enter-1 font-display text-[17.5px] sm:text-[18.5px] md:text-[19px] font-bold leading-[1.25] pt-[2px] mt-[2px] mb-[4px] overflow-visible h-auto md:whitespace-nowrap text-[#0B1F4A] drop-shadow-[0_1px_1px_rgba(11,31,74,0.12)]">
+                  <p className="header-enter-1 header-name-en font-display text-[17.5px] sm:text-[18.5px] md:text-[19px] font-bold leading-[1.25] pt-[2px] mt-[2px] mb-[4px] overflow-visible h-auto md:whitespace-nowrap">
                     {schoolNameEn}
                   </p>
-                  <p className="header-enter-2 inline-block font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] text-[18px] font-semibold leading-[1.7] pl-0 pt-0 pb-0 ml-0 mr-0 -mt-[4px] mb-0 overflow-visible h-auto md:whitespace-nowrap text-[#8B6408] drop-shadow-[0_1px_1px_rgba(180,130,20,0.14)]">
+                  <p className="header-enter-2 header-name-as relative inline-block font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] text-[18px] font-semibold leading-[1.7] pl-0 pt-0 pb-0 ml-0 mr-0 -mt-[4px] mb-0 overflow-visible h-auto md:whitespace-nowrap">
                     {schoolNameAs}
+                    <span
+                      aria-hidden="true"
+                      className="header-as-shimmer-overlay pointer-events-none absolute inset-0 overflow-hidden select-none"
+                    />
                   </p>
                   <div className="header-enter-3 inline-flex items-center gap-1.5 max-w-full min-w-0 overflow-visible h-auto">
-                    <span className="text-[10.5px] text-[#451f05] font-bold not-italic no-underline text-center leading-[20px] pl-0 mt-[2px] md:whitespace-nowrap md:truncate xl:overflow-visible xl:text-clip">
+                    <span className="text-[10.5px] text-[#040b1e] font-bold not-italic no-underline text-center leading-[20px] pl-0 mt-[2px] md:whitespace-nowrap md:truncate xl:overflow-visible xl:text-clip">
                       {locationText}
                     </span>
                     <MapPin
-                      className="w-3.5 h-3.5 text-[#B08A17] header-pin-pulse shrink-0"
+                      className="w-3.5 h-3.5 text-[#C9A227] header-pin-pulse shrink-0"
                       aria-hidden="true"
                     />
                   </div>
@@ -596,7 +619,7 @@ export function Header() {
             <div className="header-affil-row flex items-center w-full">
               <div className="header-affil-chip-shell flex-1 min-w-0">
                 <div className="header-affil-chip-inner -mt-[1px] pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
-                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
+                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-600 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.schoolCodeLabel}
                   </p>
                   <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] tabular-nums text-[12px] md:text-[12.5px] font-bold text-[#0B1F4A] leading-[1.15] whitespace-nowrap">
@@ -622,7 +645,7 @@ export function Header() {
             <div className="header-affil-row flex items-center w-full">
               <div className="header-affil-chip-shell h-[37.7188px] flex-1 min-w-0">
                 <div className="header-affil-chip-inner pl-[14px] pr-[16px] py-[4px] flex flex-col items-center justify-center gap-[1px] text-center">
-                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-500 leading-[1.15] whitespace-nowrap">
+                  <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-600 leading-[1.15] whitespace-nowrap">
                     {t.homeLayout.affiliationLabel}
                   </p>
                   <p className="m-0 font-['Plus_Jakarta_Sans',sans-serif] text-[12px] md:text-[12.5px] font-bold text-[#0B1F4A] leading-[1.15] whitespace-nowrap">
@@ -646,12 +669,12 @@ export function Header() {
           </div>
         </div>
 
-        {/* Bottom Animated Gradient Shimmer Edge */}
+        {/* Bottom Animated Gradient Shift Line (2px, 8s) */}
         <div className="header-bottom-line" aria-hidden="true" />
       </div>
 
-      {/* 2. MAIN NAVIGATION BAR (44px, navy gradient, thin gold bottom line) */}
-      <header className="sticky top-0 z-[80] bg-gradient-to-r from-[#071535] via-[#0B1F4A] to-[#0F2B66] text-white border-b-[2px] border-[#C9A227] shadow-sm">
+      {/* 2. MAIN NAVIGATION BAR (44px, deep-to-lighter navy gradient, gold bottom line) */}
+      <header className="sticky top-0 z-[80] bg-gradient-to-r from-[#06122E] via-[#0B1F4A] to-[#132E6B] text-white border-b-[2px] border-[#C9A227] shadow-[0_4px_14px_-6px_rgba(7,21,53,0.45)]">
         <div className="relative w-full px-[10px] sm:px-[12px] lg:px-[16px] h-[44px] flex items-center justify-between gap-2">
           {/* Desktop Left Symmetry Spacer (only on ultra-wide so 1366px never squeezes) */}
           <div className="hidden 2xl:block w-[108px] shrink-0" aria-hidden="true" />
