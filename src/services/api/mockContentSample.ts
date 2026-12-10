@@ -8,6 +8,7 @@ import type {
   HolidayRecord,
   PublicNoticeRecord,
   SchoolInfoRecord,
+  SchoolMottoRecord,
   SliderImageRecord,
   WeeklyOffSettings,
   WelcomeMessageRecord,
@@ -87,6 +88,9 @@ export const SAMPLE_SCHOOL_INFO: SchoolInfoRecord = {
   addressAs: 'গাঁও- বাহাকাটি, ডাকঘৰ- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী (অসম) ৭৮৩৩৩২',
   udiseCode: '18020112202',
   boardAffiliation: 'ASSEB (SEBA & AHSEC)',
+  classRange: 'Ankur – XII', // Sample — ERP School Settings
+  streams: 'Arts · Sci · Com', // Sample — ERP School Settings
+  board: 'ASSEB', // Sample — ERP School Settings
   establishedYear: 'Sample — To be updated by school',
   session: '2026-27',
   logoUrl: SCHOOL_LOGO,
@@ -1342,6 +1346,22 @@ export const SAMPLE_WELCOME_MESSAGE: WelcomeMessageRecord = {
   isSample: true,
 };
 
-
-
-
+/**
+ * SAMPLE / MOCK SCHOOL MOTTOS (VITE_API_MODE=mock ONLY).
+ * Used in the Home Welcome Banner right zone via getSchoolMottos().
+ * In rest mode, values come from ERP Website Settings.
+ */
+export const SAMPLE_SCHOOL_MOTTOS: SchoolMottoRecord[] = [
+  {
+    as: 'জ্ঞানেৰে আলোকিত হওক জীৱন',
+    en: 'Light up life with knowledge',
+  },
+  {
+    as: 'শিক্ষাই শক্তি, চৰিত্ৰই সম্পদ',
+    en: 'Education is strength, character is wealth',
+  },
+  {
+    as: 'মূল্যবোধেৰে শিকক, গৌৰৱেৰে আগবাঢ়ক',
+    en: 'Learn with values, grow with pride',
+  },
+];

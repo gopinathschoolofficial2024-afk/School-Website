@@ -16,6 +16,7 @@ import {
   SAMPLE_HOLIDAYS,
   SAMPLE_NOTICES,
   SAMPLE_SCHOOL_INFO,
+  SAMPLE_SCHOOL_MOTTOS,
   SAMPLE_SLIDER_IMAGES,
   SAMPLE_WEEKLY_OFF_SETTINGS,
   SAMPLE_WELCOME_MESSAGE,
@@ -201,6 +202,9 @@ export interface SchoolInfoRecord {
   addressAs: string;
   udiseCode: string;
   boardAffiliation: string;
+  classRange?: string;
+  streams?: string;
+  board?: string;
   establishedYear: string;
   session: string;
   logoUrl: string;
@@ -260,6 +264,11 @@ export interface WelcomeMessageRecord {
   isSample?: boolean;
 }
 
+export interface SchoolMottoRecord {
+  as: string;
+  en: string;
+}
+
 export interface ContactEnquiryInput {
   name: string;
   mobile: string;
@@ -287,6 +296,7 @@ const STORAGE_KEYS = {
   holidays: 'gbss_phase3_mock_holidays_v1',
   examRoutines: 'gbss_phase3_mock_exam_routines_v1',
   schoolInfo: 'gbss_phase3_mock_school_info_v1',
+  schoolMottos: 'gbss_phase3_mock_mottos_v1',
   welcomeMessage: 'gbss_phase3_mock_welcome_v1',
   enquiries: 'gbss_phase3_mock_enquiries_v1',
 } as const;
@@ -600,19 +610,48 @@ export async function getSchoolInfo(): Promise<SchoolInfoRecord> {
   assertMockMode('getSchoolInfo');
   await mockDelay(50);
   const stored = readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
-  if (
+  const needsAddressRefresh =
     stored.isSample &&
-    (!stored.addressEn || stored.addressEn === 'Bahakati, Paglahat, Dhubri (Assam) 783332')
-  ) {
+    (!stored.addressEn || stored.addressEn === 'Bahakati, Paglahat, Dhubri (Assam) 783332');
+  const needsBannerChipsHydration =
+    stored.isSample &&
+    (stored.classRange === undefined ||
+      stored.streams === undefined ||
+      stored.board === undefined);
+
+  if (needsAddressRefresh || needsBannerChipsHydration) {
     const refreshed: SchoolInfoRecord = {
       ...stored,
-      addressEn: SAMPLE_SCHOOL_INFO.addressEn,
-      addressAs: SAMPLE_SCHOOL_INFO.addressAs,
+      ...(needsAddressRefresh
+        ? {
+            addressEn: SAMPLE_SCHOOL_INFO.addressEn,
+            addressAs: SAMPLE_SCHOOL_INFO.addressAs,
+          }
+        : {}),
+      classRange: stored.classRange ?? SAMPLE_SCHOOL_INFO.classRange,
+      streams: stored.streams ?? SAMPLE_SCHOOL_INFO.streams,
+      board: stored.board ?? SAMPLE_SCHOOL_INFO.board,
     };
     writeLocalJson(STORAGE_KEYS.schoolInfo, refreshed);
     return refreshed;
   }
   return stored;
+}
+
+export async function getSchoolMottos(): Promise<SchoolMottoRecord[]> {
+  assertMockMode('getSchoolMottos');
+  await mockDelay(50);
+  const raw = readLocalJson<SchoolMottoRecord[] | null>(
+    STORAGE_KEYS.schoolMottos,
+    SAMPLE_SCHOOL_MOTTOS
+  );
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => ({
+      as: sanitizeText(item?.as || '', 200),
+      en: sanitizeText(item?.en || '', 200),
+    }))
+    .filter((item) => Boolean(item.as || item.en));
 }
 
 export async function getWelcomeMessage(): Promise<WelcomeMessageRecord> {

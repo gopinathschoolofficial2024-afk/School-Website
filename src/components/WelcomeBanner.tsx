@@ -1,9 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Pencil, Star } from 'lucide-react';
+import { Award, BookOpen, GraduationCap, Layers, Pencil, Quote, Star } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
+  getSchoolMottos,
   getWelcomeMessage,
   type SchoolInfoRecord,
+  type SchoolMottoRecord,
   type WelcomeMessageRecord,
 } from '../services/api';
 
@@ -45,9 +47,24 @@ function renderMessageWithSchoolHighlight(
   return message;
 }
 
+const CHIP_DELAY_CLASSES = [
+  '[animation-delay:0ms]',
+  '[animation-delay:120ms]',
+  '[animation-delay:240ms]',
+] as const;
+
 export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
   const { lang } = useApp();
   const [welcome, setWelcome] = useState<WelcomeMessageRecord | null>(null);
+  const [mottos, setMottos] = useState<SchoolMottoRecord[]>([]);
+  const [mottoIndex, setMottoIndex] = useState(0);
+  const [hasRotatedMotto, setHasRotatedMotto] = useState(false);
+  const [isMottoHovered, setIsMottoHovered] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
   const sectionRef = useRef<HTMLElement | null>(null);
   const [animReady, setAnimReady] = useState(false);
   const [revealed, setRevealed] = useState(true);
@@ -58,16 +75,30 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
 
   useEffect(() => {
     let active = true;
-    getWelcomeMessage()
-      .then((data) => {
-        if (active) setWelcome(data);
-      })
-      .catch(() => {
-        if (active) setWelcome(null);
-      });
+    Promise.all([
+      getWelcomeMessage().catch(() => null),
+      getSchoolMottos().catch(() => [] as SchoolMottoRecord[]),
+    ]).then(([welcomeData, mottoData]) => {
+      if (!active) return;
+      setWelcome(welcomeData);
+      setMottos(Array.isArray(mottoData) ? mottoData : []);
+    });
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncReduced = () => setPrefersReducedMotion(mq.matches);
+    syncReduced();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', syncReduced);
+      return () => mq.removeEventListener('change', syncReduced);
+    }
+    mq.addListener(syncReduced);
+    return () => mq.removeListener(syncReduced);
   }, []);
 
   useEffect(() => {
@@ -80,6 +111,25 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
+
+  useEffect(() => {
+    if (
+      mottos.length <= 1 ||
+      prefersReducedMotion ||
+      isMottoHovered ||
+      !isInView ||
+      !isTabVisible
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setHasRotatedMotto(true);
+      setMottoIndex((prev) => (prev + 1) % mottos.length);
+    }, 5000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [mottos.length, prefersReducedMotion, isMottoHovered, isInView, isTabVisible]);
 
   const hasContent = Boolean(
     welcome && (welcome.messageEn.trim() || welcome.messageAs.trim())
@@ -142,6 +192,47 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
     return list;
   }, [schoolInfo]);
 
+  const highlightChips = useMemo(() => {
+    const items: Array<{
+      id: string;
+      label: string;
+      icon: React.ReactNode;
+      toneClass: string;
+    }> = [];
+
+    const classRange = schoolInfo?.classRange?.trim();
+    if (classRange) {
+      items.push({
+        id: 'classes',
+        label: classRange,
+        icon: <GraduationCap className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" aria-hidden="true" />,
+        toneClass: 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E3A8A]',
+      });
+    }
+
+    const streams = schoolInfo?.streams?.trim();
+    if (streams) {
+      items.push({
+        id: 'streams',
+        label: streams,
+        icon: <Layers className="w-3.5 h-3.5 shrink-0 text-[#059669]" aria-hidden="true" />,
+        toneClass: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]',
+      });
+    }
+
+    const board = schoolInfo?.board?.trim();
+    if (board) {
+      items.push({
+        id: 'board',
+        label: board,
+        icon: <Award className="w-3.5 h-3.5 shrink-0 text-[#B48712]" aria-hidden="true" />,
+        toneClass: 'bg-[#FEF9E7] border-[#E8C967] text-[#7A4B04]',
+      });
+    }
+
+    return items.slice(0, 3);
+  }, [schoolInfo]);
+
   if (!welcome || !hasContent) {
     return null;
   }
@@ -154,6 +245,22 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
   if (!activeMessage.trim()) {
     return null;
   }
+
+  const safeIndex = prefersReducedMotion || mottos.length === 0 ? 0 : mottoIndex % mottos.length;
+  const activeMotto = mottos[safeIndex] || null;
+  const activeMottoText = activeMotto
+    ? (lang === 'as' ? activeMotto.as || activeMotto.en : activeMotto.en || activeMotto.as).trim()
+    : '';
+  const activeMottoLang: 'as' | 'en' =
+    activeMotto && lang === 'as' && activeMotto.as.trim()
+      ? 'as'
+      : activeMotto && !activeMotto.en.trim() && activeMotto.as.trim()
+        ? 'as'
+        : 'en';
+
+  const hasMottos = Boolean(activeMottoText);
+  const hasChips = highlightChips.length > 0;
+  const hasRightZone = hasMottos || hasChips;
 
   const revealClasses = animReady
     ? `welcome-banner-reveal ${
@@ -173,7 +280,7 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
         className="welcome-banner-shell lg:h-[87.5px]"
         data-anim-paused={isAnimPaused ? 'true' : undefined}
       >
-        <div className="relative welcome-banner-surface overflow-hidden">
+        <div className="relative welcome-banner-surface overflow-hidden lg:h-full lg:flex lg:items-center">
           {/* Three slowly drifting soft colour blobs */}
           <div aria-hidden="true" className="welcome-blob welcome-blob-teal" />
           <div aria-hidden="true" className="welcome-blob welcome-blob-gold" />
@@ -195,7 +302,13 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
             <Star className="welcome-float-icon absolute top-2 right-[8%] w-4 h-4 text-[#B45309]" />
           </div>
 
-          <div className="relative z-10 px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8 lg:py-3 grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4 lg:gap-8 text-center lg:text-left">
+          <div
+            className={`relative z-10 w-full px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8 lg:py-3 grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4 lg:gap-8 text-center lg:text-left ${
+              hasRightZone
+                ? 'min-[1100px]:px-7 min-[1100px]:py-2 min-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto_minmax(300px,29%)] min-[1100px]:gap-5'
+                : ''
+            }`}
+          >
             {/* LEFT: Gold diamond emblem with 3 sparkles + Assamese shimmer heading + small WELCOME caption */}
             <div className="flex flex-col items-center lg:items-start shrink-0">
               <div className="flex items-center justify-center lg:justify-start gap-2.5">
@@ -263,7 +376,7 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
               </p>
             </div>
 
-            {/* RIGHT/CENTRE: Message text filling remaining width, vertically centred, 16-18px, max 2 lines on desktop */}
+            {/* CENTRE: Message text filling flexible width, vertically centred, 16-18px, max 2 lines on desktop */}
             <div className="min-w-0">
               <p
                 lang={lang === 'as' ? 'as' : 'en'}
@@ -272,6 +385,72 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
                 {renderMessageWithSchoolHighlight(activeMessage, schoolNameCandidates)}
               </p>
             </div>
+
+            {/* Thin vertical gold gradient line separating centre and right (>= 1100px only) */}
+            {hasRightZone && (
+              <div
+                aria-hidden="true"
+                className="hidden min-[1100px]:block w-[1.5px] h-[54px] rounded-full bg-gradient-to-b from-transparent via-[#C9A227]/80 to-transparent shrink-0"
+              />
+            )}
+
+            {/* RIGHT ZONE (>= 1100px only): Rotating motto + up to 3 highlight chips */}
+            {hasRightZone && (
+              <div
+                onMouseEnter={() => setIsMottoHovered(true)}
+                onMouseLeave={() => setIsMottoHovered(false)}
+                className={`hidden min-[1100px]:flex flex-col justify-center items-start min-w-0 ${
+                  hasMottos && hasChips ? 'gap-1.5' : ''
+                }`}
+              >
+                {hasMottos && (
+                  <div
+                    aria-live="off"
+                    className="w-full min-w-0 flex items-center gap-1.5"
+                  >
+                    <Quote
+                      className="w-3.5 h-3.5 text-[#B48712] shrink-0 rotate-180"
+                      aria-hidden="true"
+                    />
+                    <p
+                      key={safeIndex}
+                      lang={activeMottoLang}
+                      title={activeMottoText}
+                      className={`min-w-0 truncate text-[15px] text-[#0B1F4A] ${
+                        activeMottoLang === 'as'
+                          ? "font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] not-italic font-medium leading-[1.55]"
+                          : 'font-display italic font-semibold leading-[1.3]'
+                      } ${
+                        hasRotatedMotto && !prefersReducedMotion ? 'welcome-motto-enter' : ''
+                      }`}
+                    >
+                      {activeMottoText}
+                    </p>
+                  </div>
+                )}
+
+                {hasChips && (
+                  <div className="w-full min-w-0 flex items-center flex-nowrap gap-1.5">
+                    {highlightChips.map((chip, idx) => (
+                      <span
+                        key={chip.id}
+                        title={chip.label}
+                        className={`inline-flex items-center gap-1 min-w-0 px-[7px] py-[2.5px] rounded-md border text-[12px] leading-[1.2] font-semibold whitespace-nowrap transition-transform duration-200 ease-out hover:-translate-y-[1px] ${
+                          chip.toneClass
+                        } ${
+                          revealed && !prefersReducedMotion
+                            ? `welcome-chip-enter ${CHIP_DELAY_CLASSES[idx] || ''}`
+                            : ''
+                        }`}
+                      >
+                        {chip.icon}
+                        <span className="truncate">{chip.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
