@@ -1554,7 +1554,7 @@
 @keyframes welcome-motto-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -1564,22 +1564,6 @@
 
 .welcome-motto-enter {
   animation: welcome-motto-enter 500ms ease-out both;
-  will-change: opacity, transform;
-}
-
-@keyframes welcome-chip-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.welcome-chip-enter {
-  animation: welcome-chip-enter 320ms ease-out both;
   will-change: opacity, transform;
 }
 
@@ -1608,7 +1592,6 @@
   .welcome-heading-as,
   .welcome-banner-reveal,
   .welcome-motto-enter,
-  .welcome-chip-enter,
   .section-reveal-transition,
   .header-entrance,
   .header-soft-highlight,

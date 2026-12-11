@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Award, BookOpen, GraduationCap, Layers, Pencil, Quote, Star } from 'lucide-react';
+import { BookOpen, Pencil, Quote, Star } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   getSchoolMottos,
@@ -47,19 +47,13 @@ function renderMessageWithSchoolHighlight(
   return message;
 }
 
-const CHIP_DELAY_CLASSES = [
-  '[animation-delay:0ms]',
-  '[animation-delay:120ms]',
-  '[animation-delay:240ms]',
-] as const;
-
 export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
   const { lang } = useApp();
   const [welcome, setWelcome] = useState<WelcomeMessageRecord | null>(null);
   const [mottos, setMottos] = useState<SchoolMottoRecord[]>([]);
   const [mottoIndex, setMottoIndex] = useState(0);
-  const [hasRotatedMotto, setHasRotatedMotto] = useState(false);
-  const [isMottoHovered, setIsMottoHovered] = useState(false);
+  const [hasAnimatedSlide, setHasAnimatedSlide] = useState(false);
+  const [isSliderPaused, setIsSliderPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -116,20 +110,20 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
     if (
       mottos.length <= 1 ||
       prefersReducedMotion ||
-      isMottoHovered ||
+      isSliderPaused ||
       !isInView ||
       !isTabVisible
     ) {
       return;
     }
     const timer = window.setInterval(() => {
-      setHasRotatedMotto(true);
+      setHasAnimatedSlide(true);
       setMottoIndex((prev) => (prev + 1) % mottos.length);
     }, 5000);
     return () => {
       window.clearInterval(timer);
     };
-  }, [mottos.length, prefersReducedMotion, isMottoHovered, isInView, isTabVisible]);
+  }, [mottos.length, prefersReducedMotion, isSliderPaused, isInView, isTabVisible, mottoIndex]);
 
   const hasContent = Boolean(
     welcome && (welcome.messageEn.trim() || welcome.messageAs.trim())
@@ -192,47 +186,6 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
     return list;
   }, [schoolInfo]);
 
-  const highlightChips = useMemo(() => {
-    const items: Array<{
-      id: string;
-      label: string;
-      icon: React.ReactNode;
-      toneClass: string;
-    }> = [];
-
-    const classRange = schoolInfo?.classRange?.trim();
-    if (classRange) {
-      items.push({
-        id: 'classes',
-        label: classRange,
-        icon: <GraduationCap className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" aria-hidden="true" />,
-        toneClass: 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E3A8A]',
-      });
-    }
-
-    const streams = schoolInfo?.streams?.trim();
-    if (streams) {
-      items.push({
-        id: 'streams',
-        label: streams,
-        icon: <Layers className="w-3.5 h-3.5 shrink-0 text-[#059669]" aria-hidden="true" />,
-        toneClass: 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]',
-      });
-    }
-
-    const board = schoolInfo?.board?.trim();
-    if (board) {
-      items.push({
-        id: 'board',
-        label: board,
-        icon: <Award className="w-3.5 h-3.5 shrink-0 text-[#B48712]" aria-hidden="true" />,
-        toneClass: 'bg-[#FEF9E7] border-[#E8C967] text-[#7A4B04]',
-      });
-    }
-
-    return items.slice(0, 3);
-  }, [schoolInfo]);
-
   if (!welcome || !hasContent) {
     return null;
   }
@@ -246,21 +199,9 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
     return null;
   }
 
-  const safeIndex = prefersReducedMotion || mottos.length === 0 ? 0 : mottoIndex % mottos.length;
-  const activeMotto = mottos[safeIndex] || null;
-  const activeMottoText = activeMotto
-    ? (lang === 'as' ? activeMotto.as || activeMotto.en : activeMotto.en || activeMotto.as).trim()
-    : '';
-  const activeMottoLang: 'as' | 'en' =
-    activeMotto && lang === 'as' && activeMotto.as.trim()
-      ? 'as'
-      : activeMotto && !activeMotto.en.trim() && activeMotto.as.trim()
-        ? 'as'
-        : 'en';
-
-  const hasMottos = Boolean(activeMottoText);
-  const hasChips = highlightChips.length > 0;
-  const hasRightZone = hasMottos || hasChips;
+  const hasMottos = mottos.length > 0;
+  const safeIndex = prefersReducedMotion || !hasMottos ? 0 : mottoIndex % mottos.length;
+  const activeMotto = hasMottos ? mottos[safeIndex] : null;
 
   const revealClasses = animReady
     ? `welcome-banner-reveal ${
@@ -277,10 +218,10 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
       className={`w-full px-[10px] sm:px-[12px] lg:px-[16px] my-[14px] ${revealClasses}`.trim()}
     >
       <div
-        className="welcome-banner-shell lg:h-[87.5px]"
+        className="welcome-banner-shell h-auto min-[1100px]:h-[100px] min-[1100px]:min-h-[96px] min-[1100px]:max-h-[108px]"
         data-anim-paused={isAnimPaused ? 'true' : undefined}
       >
-        <div className="relative welcome-banner-surface overflow-hidden lg:h-full lg:flex lg:items-center">
+        <div className="relative welcome-banner-surface w-full overflow-hidden h-auto min-[1100px]:h-full">
           {/* Three slowly drifting soft colour blobs */}
           <div aria-hidden="true" className="welcome-blob welcome-blob-teal" />
           <div aria-hidden="true" className="welcome-blob welcome-blob-gold" />
@@ -303,150 +244,173 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
           </div>
 
           <div
-            className={`relative z-10 w-full px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8 lg:py-3 grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-4 lg:gap-8 text-center lg:text-left ${
-              hasRightZone
-                ? 'min-[1100px]:px-7 min-[1100px]:py-2 min-[1100px]:grid-cols-[auto_minmax(0,1fr)_auto_minmax(300px,29%)] min-[1100px]:gap-5'
-                : ''
+            className={`relative z-10 w-full px-4 py-3 sm:px-[20px] sm:py-3 min-[1100px]:h-full min-[1100px]:px-[20px] min-[1100px]:py-[10px] grid grid-cols-1 items-center gap-3 min-[1100px]:gap-5 ${
+              hasMottos
+                ? 'min-[1100px]:grid-cols-[minmax(0,1.6fr)_auto_minmax(0,1fr)]'
+                : 'min-[1100px]:grid-cols-[minmax(0,1fr)]'
             }`}
           >
-            {/* LEFT: Gold diamond emblem with 3 sparkles + Assamese shimmer heading + small WELCOME caption */}
-            <div className="flex flex-col items-center lg:items-start shrink-0">
-              <div className="flex items-center justify-center lg:justify-start gap-2.5">
-                <div
-                  className="relative flex items-center justify-center w-8 h-8 shrink-0"
-                  aria-hidden="true"
-                >
-                  <span className="welcome-emblem-halo absolute inset-0 rounded-full" />
-                  <span className="welcome-sparkle-dot welcome-sparkle-1" />
-                  <span className="welcome-sparkle-dot welcome-sparkle-2" />
-                  <span className="welcome-sparkle-dot welcome-sparkle-3" />
-                  <svg
-                    viewBox="0 0 36 36"
-                    className="relative w-7 h-7 drop-shadow-[0_2px_4px_rgba(122,86,10,0.28)]"
-                    fill="none"
+            {/* LEFT ZONE: Flex row, vertically centred, gap 16px: emblem + heading/caption, then welcome message */}
+            <div className="min-w-0 flex flex-col sm:flex-row items-center gap-3 sm:gap-[16px] text-center sm:text-left">
+              <div className="flex flex-col items-center sm:items-start shrink-0">
+                <div className="flex items-center justify-center sm:justify-start gap-2.5">
+                  <div
+                    className="flex items-center justify-center w-7 h-7 shrink-0"
+                    aria-hidden="true"
                   >
-                    <defs>
-                      <linearGradient
-                        id="welcomeDiamondGrad"
-                        x1="4"
-                        y1="4"
-                        x2="32"
-                        y2="32"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop offset="0%" stopColor="#F5D76E" />
-                        <stop offset="50%" stopColor="#D99E1C" />
-                        <stop offset="100%" stopColor="#9A6B0A" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M18 3L33 18L18 33L3 18L18 3Z"
-                      fill="url(#welcomeDiamondGrad)"
-                      stroke="#7A560A"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M18 9L27 18L18 27L9 18L18 9Z"
+                    <svg
+                      viewBox="0 0 36 36"
+                      className="w-7 h-7 drop-shadow-[0_2px_4px_rgba(122,86,10,0.28)]"
                       fill="none"
-                      stroke="#FFFDF7"
-                      strokeOpacity="0.78"
-                      strokeWidth="1.1"
-                    />
-                    <circle cx="18" cy="18" r="2.6" fill="#0B1F4A" />
-                  </svg>
+                    >
+                      <defs>
+                        <linearGradient
+                          id="welcomeDiamondGrad"
+                          x1="4"
+                          y1="4"
+                          x2="32"
+                          y2="32"
+                          gradientUnits="userSpaceOnUse"
+                        >
+                          <stop offset="0%" stopColor="#F5D76E" />
+                          <stop offset="50%" stopColor="#D99E1C" />
+                          <stop offset="100%" stopColor="#9A6B0A" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M18 3L33 18L18 33L3 18L18 3Z"
+                        fill="url(#welcomeDiamondGrad)"
+                        stroke="#7A560A"
+                        strokeWidth="1.2"
+                      />
+                      <path
+                        d="M18 9L27 18L18 27L9 18L18 9Z"
+                        fill="none"
+                        stroke="#FFFDF7"
+                        strokeOpacity="0.78"
+                        strokeWidth="1.1"
+                      />
+                      <circle cx="18" cy="18" r="2.6" fill="#0B1F4A" />
+                    </svg>
+                  </div>
+
+                  {welcome.headingAs && (
+                    <h2
+                      lang="as"
+                      className="welcome-heading-as font-bold leading-[1.3] tracking-tight"
+                    >
+                      {welcome.headingAs}
+                    </h2>
+                  )}
                 </div>
 
-                {welcome.headingAs && (
-                  <h2
-                    lang="as"
-                    className="welcome-heading-as font-bold leading-[1.2] tracking-tight"
-                  >
-                    {welcome.headingAs}
-                  </h2>
-                )}
+                <div
+                  aria-hidden="true"
+                  className="mt-1 h-[2px] w-14 rounded-full bg-gradient-to-r from-[#C9A227] via-[#F59E0B] to-[#9A6B0A]"
+                />
+
+                <p className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#7A560A] leading-none">
+                  {welcome.headingEn || 'WELCOME'}
+                </p>
               </div>
 
-              <div
-                aria-hidden="true"
-                className="mt-1 h-[2px] w-14 rounded-full bg-gradient-to-r from-[#C9A227] via-[#F59E0B] to-[#9A6B0A]"
-              />
-
-              <p className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#7A560A] leading-none">
-                {welcome.headingEn || 'WELCOME'}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p
+                  lang={lang === 'as' ? 'as' : 'en'}
+                  className="text-[16px] sm:text-[16.5px] min-[1100px]:text-[17px] leading-[1.42] font-medium text-[#0B1F4A] min-[1100px]:line-clamp-2"
+                >
+                  {renderMessageWithSchoolHighlight(activeMessage, schoolNameCandidates)}
+                </p>
+              </div>
             </div>
 
-            {/* CENTRE: Message text filling flexible width, vertically centred, 16-18px, max 2 lines on desktop */}
-            <div className="min-w-0">
-              <p
-                lang={lang === 'as' ? 'as' : 'en'}
-                className="text-[16px] sm:text-[17px] lg:text-[17.5px] leading-[1.52] font-medium text-[#0B1F4A] line-clamp-3 lg:line-clamp-2"
-              >
-                {renderMessageWithSchoolHighlight(activeMessage, schoolNameCandidates)}
-              </p>
-            </div>
-
-            {/* Thin vertical gold gradient line separating centre and right (>= 1100px only) */}
-            {hasRightZone && (
+            {/* MIDDLE: Thin vertical gold gradient line (1px, 60% height on desktop; subtle horizontal hairline when stacked) */}
+            {hasMottos && (
               <div
                 aria-hidden="true"
-                className="hidden min-[1100px]:block w-[1.5px] h-[54px] rounded-full bg-gradient-to-b from-transparent via-[#C9A227]/80 to-transparent shrink-0"
+                className="w-28 h-[1px] mx-auto bg-gradient-to-r from-transparent via-[#C9A227]/75 to-transparent min-[1100px]:mx-0 min-[1100px]:w-[1px] min-[1100px]:h-[60%] min-[1100px]:min-h-[46px] min-[1100px]:bg-gradient-to-b shrink-0"
               />
             )}
 
-            {/* RIGHT ZONE (>= 1100px only): Rotating motto + up to 3 highlight chips */}
-            {hasRightZone && (
+            {/* RIGHT ZONE: Bilingual Slogan Slider (Assamese + English together) */}
+            {hasMottos && activeMotto && (
               <div
-                onMouseEnter={() => setIsMottoHovered(true)}
-                onMouseLeave={() => setIsMottoHovered(false)}
-                className={`hidden min-[1100px]:flex flex-col justify-center items-start min-w-0 ${
-                  hasMottos && hasChips ? 'gap-1.5' : ''
-                }`}
+                onMouseEnter={() => setIsSliderPaused(true)}
+                onMouseLeave={() => setIsSliderPaused(false)}
+                onFocus={() => setIsSliderPaused(true)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsSliderPaused(false);
+                  }
+                }}
+                aria-live="off"
+                className="min-w-0 w-full min-[1100px]:min-w-[320px] flex flex-col items-center min-[1100px]:items-start justify-center"
               >
-                {hasMottos && (
+                <div className="w-full min-h-[54px] min-[1100px]:h-[56px] flex items-center justify-center min-[1100px]:justify-start">
                   <div
-                    aria-live="off"
-                    className="w-full min-w-0 flex items-center gap-1.5"
+                    key={safeIndex}
+                    className={`w-full flex items-start justify-center min-[1100px]:justify-start gap-2 ${
+                      hasAnimatedSlide && !prefersReducedMotion ? 'welcome-motto-enter' : ''
+                    }`}
                   >
                     <Quote
-                      className="w-3.5 h-3.5 text-[#B48712] shrink-0 rotate-180"
+                      className="w-4 h-4 text-[#B48712] shrink-0 rotate-180 mt-1"
                       aria-hidden="true"
                     />
-                    <p
-                      key={safeIndex}
-                      lang={activeMottoLang}
-                      title={activeMottoText}
-                      className={`min-w-0 truncate text-[15px] text-[#0B1F4A] ${
-                        activeMottoLang === 'as'
-                          ? "font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] not-italic font-medium leading-[1.55]"
-                          : 'font-display italic font-semibold leading-[1.3]'
-                      } ${
-                        hasRotatedMotto && !prefersReducedMotion ? 'welcome-motto-enter' : ''
-                      }`}
-                    >
-                      {activeMottoText}
-                    </p>
+                    <div className="min-w-0 text-center min-[1100px]:text-left">
+                      {activeMotto.as && (
+                        <p
+                          lang="as"
+                          title={activeMotto.as}
+                          className="font-['Noto_Sans_Assamese','Noto_Sans_Bengali',sans-serif] text-[18px] min-[1100px]:text-[18.5px] font-semibold leading-[1.4] text-[#0B1F4A] line-clamp-2"
+                        >
+                          {activeMotto.as}
+                        </p>
+                      )}
+                      {activeMotto.en && (
+                        <p
+                          lang="en"
+                          title={activeMotto.en}
+                          className="font-display italic text-[14px] min-[1100px]:text-[14.5px] leading-[1.3] text-slate-700 line-clamp-2 mt-0.5"
+                        >
+                          {activeMotto.en}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                )}
+                </div>
 
-                {hasChips && (
-                  <div className="w-full min-w-0 flex items-center flex-nowrap gap-1.5">
-                    {highlightChips.map((chip, idx) => (
-                      <span
-                        key={chip.id}
-                        title={chip.label}
-                        className={`inline-flex items-center gap-1 min-w-0 px-[7px] py-[2.5px] rounded-md border text-[12px] leading-[1.2] font-semibold whitespace-nowrap transition-transform duration-200 ease-out hover:-translate-y-[1px] ${
-                          chip.toneClass
-                        } ${
-                          revealed && !prefersReducedMotion
-                            ? `welcome-chip-enter ${CHIP_DELAY_CLASSES[idx] || ''}`
-                            : ''
-                        }`}
-                      >
-                        {chip.icon}
-                        <span className="truncate">{chip.label}</span>
-                      </span>
-                    ))}
+                {mottos.length > 1 && !prefersReducedMotion && (
+                  <div
+                    className="flex items-center justify-center min-[1100px]:justify-start gap-1.5 mt-1"
+                    role="group"
+                    aria-label="Slogan slides"
+                  >
+                    {mottos.map((_, idx) => {
+                      const isActive = idx === safeIndex;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setHasAnimatedSlide(true);
+                            setMottoIndex(idx);
+                          }}
+                          aria-label={`Show slogan ${idx + 1}`}
+                          aria-pressed={isActive}
+                          className="flex items-center justify-center leading-none p-[2px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`block h-[6px] rounded-full transition-all duration-300 ease-out ${
+                              isActive
+                                ? 'w-4 bg-[#B48712]'
+                                : 'w-[6px] bg-[#0B1F4A]/25 hover:bg-[#0B1F4A]/50'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
