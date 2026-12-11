@@ -1,29 +1,46 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Download,
+  Edit3,
   FileText,
   GraduationCap,
+  Lock,
+  Phone,
+  RefreshCw,
+  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CaptchaBox } from '../components/CaptchaBox';
+import { YearlyFeeCard } from '../components/YearlyFeeCard';
+import { AdmissionSuccessModal } from '../components/AdmissionSuccessModal';
 import {
-  checkDuplicateHint,
+  INDIAN_STATES_AND_UTS,
+  checkDuplicateApplication,
+  createEmptyStructuredAddress,
+  formatFeeUpdatedDate,
+  formatIndianRupees,
+  formatStructuredAddress,
+  getAdmissionClassFee,
   getAdmissionConfig,
-  isSafeHref,
+  normalizeAdmissionClassId,
+  normalizeAdmissionClassName,
+  normalizeStructuredAddress,
   sanitizeMobile,
-  sanitizePin,
-  sanitizeText,
   submitApplication,
-  type AdmissionClassOption,
+  validateAddressTextField,
+  validateOptionalPinCode,
   type AdmissionConfig,
   type AdmissionDraftData,
+  type AdmissionYearlyFeeResponse,
+  type DuplicateMatchSummary,
+  type StructuredAddress,
+  type SubmittedApplication,
 } from '../services/api';
 import {
   formatFileSize,
@@ -74,12 +91,9 @@ function createInitialDraft(): AdmissionDraftData {
     guardianName: '',
     email: '',
     alternateMobile: '',
-    currentAddress: '',
+    current_address: createEmptyStructuredAddress(),
     sameAsCurrent: false,
-    permanentAddress: '',
-    pinCode: '',
-    district: '',
-    state: 'Assam',
+    permanent_address: createEmptyStructuredAddress(),
     previousSchoolName: '',
     previousClass: '',
     tcNumber: '',
@@ -96,9 +110,48 @@ function loadSavedDraft(): { draft: AdmissionDraftData; restored: boolean } {
     const raw = window.localStorage.getItem(DRAFT_KEY);
     if (!raw) return { draft: createInitialDraft(), restored: false };
     const parsed = JSON.parse(raw) as Partial<AdmissionDraftData>;
+    const legacyPin = typeof parsed.pinCode === 'string' ? parsed.pinCode : '';
+    const legacyDistrict = typeof parsed.district === 'string' ? parsed.district : '';
+    const legacyState = typeof parsed.state === 'string' && parsed.state.trim() ? parsed.state : 'Assam';
+
+    const curAddr: StructuredAddress = parsed.current_address
+      ? {
+          ...createEmptyStructuredAddress(),
+          ...parsed.current_address,
+          state: parsed.current_address.state || 'Assam',
+          pin_code: parsed.current_address.pin_code ?? '',
+        }
+      : {
+          ...createEmptyStructuredAddress(),
+          village: typeof parsed.currentAddress === 'string' ? parsed.currentAddress : '',
+          district: legacyDistrict,
+          state: legacyState,
+          pin_code: legacyPin,
+        };
+
+    const permAddr: StructuredAddress = parsed.sameAsCurrent
+      ? { ...curAddr }
+      : parsed.permanent_address
+        ? {
+            ...createEmptyStructuredAddress(),
+            ...parsed.permanent_address,
+            state: parsed.permanent_address.state || 'Assam',
+            pin_code: parsed.permanent_address.pin_code ?? '',
+          }
+        : {
+            ...createEmptyStructuredAddress(),
+            village: typeof parsed.permanentAddress === 'string' ? parsed.permanentAddress : '',
+            district: legacyDistrict,
+            state: legacyState,
+            pin_code: legacyPin,
+          };
+
     const merged: AdmissionDraftData = {
       ...createInitialDraft(),
       ...parsed,
+      classId: normalizeAdmissionClassId(parsed.classId),
+      current_address: curAddr,
+      permanent_address: permAddr,
       step:
         typeof parsed.step === 'number' && parsed.step >= 1 && parsed.step <= 6
           ? parsed.step
@@ -106,7 +159,11 @@ function loadSavedDraft(): { draft: AdmissionDraftData; restored: boolean } {
       documents: parsed.documents && typeof parsed.documents === 'object' ? parsed.documents : {},
     };
     const hasContent = Boolean(
-      merged.classId || merged.studentName || merged.fatherName || merged.currentAddress
+      merged.classId ||
+        merged.studentName ||
+        merged.fatherName ||
+        merged.current_address.village ||
+        merged.current_address.district
     );
     return { draft: merged, restored: hasContent };
   } catch {
@@ -127,55 +184,6 @@ function calculateAgeYears(dob: string): number | null {
   return age >= 0 ? age : null;
 }
 
-function formatRupees(amount: number): string {
-  return `Rs ${Math.round(amount).toLocaleString('en-IN')}`;
-}
-
-interface PublishedFeeSummary {
-  admissionFee: number | null;
-  tuitionFee: number | null;
-  otherFee: number | null;
-  total: number;
-  note: string;
-  noteAs: string;
-  feeFileUrl?: string;
-}
-
-function resolvePublishedFees(cls: AdmissionClassOption | null): PublishedFeeSummary | null {
-  if (!cls?.fees) return null;
-  const f = cls.fees;
-  const admissionFee =
-    typeof f.admissionFee === 'number' && Number.isFinite(f.admissionFee) && f.admissionFee > 0
-      ? Math.round(f.admissionFee)
-      : null;
-  const tuitionFee =
-    typeof f.tuitionFee === 'number' && Number.isFinite(f.tuitionFee) && f.tuitionFee > 0
-      ? Math.round(f.tuitionFee)
-      : null;
-  const otherFee =
-    typeof f.otherFee === 'number' && Number.isFinite(f.otherFee) && f.otherFee > 0
-      ? Math.round(f.otherFee)
-      : null;
-
-  const sum = (admissionFee || 0) + (tuitionFee || 0) + (otherFee || 0);
-  const explicitTotal =
-    typeof f.total === 'number' && Number.isFinite(f.total) && f.total > 0
-      ? Math.round(f.total)
-      : null;
-  const total = explicitTotal ?? sum;
-  if (total <= 0) return null;
-
-  return {
-    admissionFee,
-    tuitionFee,
-    otherFee,
-    total,
-    note: f.note ? sanitizeText(f.note, 240) : '',
-    noteAs: f.noteAs ? sanitizeText(f.noteAs, 240) : '',
-    feeFileUrl: f.feeFileUrl && isSafeHref(f.feeFileUrl) ? f.feeFileUrl : undefined,
-  };
-}
-
 export function OnlineAdmissionApplyPage() {
   const { lang, navigate } = useApp();
 
@@ -191,12 +199,23 @@ export function OnlineAdmissionApplyPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [fileBusyId, setFileBusyId] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [duplicateNos, setDuplicateNos] = useState<string[]>([]);
+  const [duplicateMatch, setDuplicateMatch] = useState<DuplicateMatchSummary | null>(null);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [dupRequiresCaptcha, setDupRequiresCaptcha] = useState(false);
+  const [dupCaptchaToken, setDupCaptchaToken] = useState<string | null>(null);
+  const [duplicateCheckError, setDuplicateCheckError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [successModalRecord, setSuccessModalRecord] = useState<SubmittedApplication | null>(null);
   const [showLeavePrompt, setShowLeavePrompt] = useState<string | null>(null);
   const submitLockRef = useRef(false);
   const submittedRef = useRef(false);
+  const [feeState, setFeeState] = useState<{
+    status: 'idle' | 'loading' | 'loaded' | 'error';
+    classId: string;
+    data: AdmissionYearlyFeeResponse | null;
+  }>({ status: 'idle', classId: '', data: null });
+  const [feeRetryNonce, setFeeRetryNonce] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -247,23 +266,93 @@ export function OnlineAdmissionApplyPage() {
     return () => window.removeEventListener('beforeunload', handler);
   }, [isDirty]);
 
-  // Check duplicate hint when arriving at Step 6 (Review)
+  const runDuplicateCheck = useCallback(
+    async (
+      source: 'parents_step' | 'review_step',
+      overrideToken?: string | null
+    ): Promise<boolean> => {
+      setCheckingDuplicate(true);
+      setDuplicateCheckError(null);
+      try {
+        const res = await checkDuplicateApplication({
+          studentName: draft.studentName,
+          dob: draft.dob,
+          fatherMobile: draft.fatherMobile,
+          session: config?.session,
+          source,
+          captchaToken: overrideToken ?? dupCaptchaToken ?? captchaToken,
+        });
+        if (res.requiresCaptcha) {
+          setDupRequiresCaptcha(true);
+          setDuplicateMatch(null);
+          return true;
+        }
+        setDupRequiresCaptcha(false);
+        if (res.duplicate && res.match) {
+          setDuplicateMatch(res.match);
+          return true;
+        }
+        setDuplicateMatch(null);
+        return false;
+      } catch (err) {
+        setDuplicateCheckError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to verify duplicate applications right now.'
+        );
+        return true;
+      } finally {
+        setCheckingDuplicate(false);
+      }
+    },
+    [draft.studentName, draft.dob, draft.fatherMobile, config?.session, dupCaptchaToken, captchaToken]
+  );
+
+  // Check duplicate when arriving at Step 6 (Review)
   useEffect(() => {
     if (draft.step !== 6) return;
     let active = true;
-    checkDuplicateHint(draft.studentName, draft.dob, draft.fatherMobile)
+    setCheckingDuplicate(true);
+    setDuplicateCheckError(null);
+    checkDuplicateApplication({
+      studentName: draft.studentName,
+      dob: draft.dob,
+      fatherMobile: draft.fatherMobile,
+      session: config?.session,
+      source: 'review_step',
+      captchaToken: dupCaptchaToken ?? captchaToken,
+    })
       .then((res) => {
-        if (active) {
-          setDuplicateNos(res.possibleDuplicate ? res.matchingApplicationNos : []);
+        if (!active) return;
+        if (res.requiresCaptcha) {
+          setDupRequiresCaptcha(true);
+          setDuplicateMatch(null);
+          return;
         }
+        setDupRequiresCaptcha(false);
+        setDuplicateMatch(res.duplicate && res.match ? res.match : null);
       })
-      .catch(() => {
-        if (active) setDuplicateNos([]);
+      .catch((err) => {
+        if (!active) return;
+        setDuplicateCheckError(
+          err instanceof Error ? err.message : 'Unable to verify duplicate applications right now.'
+        );
+      })
+      .finally(() => {
+        if (active) setCheckingDuplicate(false);
       });
     return () => {
       active = false;
     };
-  }, [draft.step, draft.studentName, draft.dob, draft.fatherMobile]);
+  }, [
+    draft.step,
+    draft.studentName,
+    draft.dob,
+    draft.fatherMobile,
+    config?.session,
+    dupCaptchaToken,
+    captchaToken,
+  ]);
 
   const dropdownClasses = useMemo(
     () =>
@@ -286,19 +375,53 @@ export function OnlineAdmissionApplyPage() {
     [openClasses, draft.classId]
   );
 
-  const publishedFee = useMemo(() => resolvePublishedFees(selectedClass), [selectedClass]);
+  useEffect(() => {
+    if (!selectedClass) {
+      setFeeState({ status: 'idle', classId: '', data: null });
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    const targetClassId = selectedClass.id;
+    setFeeState({ status: 'loading', classId: targetClassId, data: null });
+
+    getAdmissionClassFee(targetClassId, controller.signal)
+      .then((res) => {
+        if (!active) return;
+        setFeeState({ status: 'loaded', classId: targetClassId, data: res });
+      })
+      .catch((err) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        setFeeState({ status: 'error', classId: targetClassId, data: null });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selectedClass, feeRetryNonce]);
+
+  const effectiveFeeStatus: 'idle' | 'loading' | 'loaded' | 'error' = !selectedClass
+    ? 'idle'
+    : feeState.classId !== selectedClass.id
+      ? 'loading'
+      : feeState.status;
+  const activeYearlyFee =
+    selectedClass && feeState.classId === selectedClass.id ? feeState.data : null;
 
   const computedAge = useMemo(() => calculateAgeYears(draft.dob), [draft.dob]);
 
   const ageHint = useMemo(() => {
     if (!selectedClass || computedAge === null) return null;
+    const classLabelEn = selectedClass.name || selectedClass.nameEn;
     if (
       typeof selectedClass.minAgeYears === 'number' &&
       computedAge < selectedClass.minAgeYears
     ) {
       return lang === 'as'
         ? `ইংগিত: ${selectedClass.nameAs} ৰ বাবে সাধাৰণ বয়স ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} বছৰ (বৰ্তমান বয়স: ${computedAge} বছৰ)।`
-        : `Hint: Typical age for ${selectedClass.nameEn} is ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} years (entered DOB is ${computedAge} yrs).`;
+        : `Hint: Typical age for ${classLabelEn} is ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} years (entered DOB is ${computedAge} yrs).`;
     }
     if (
       typeof selectedClass.maxAgeYears === 'number' &&
@@ -306,20 +429,49 @@ export function OnlineAdmissionApplyPage() {
     ) {
       return lang === 'as'
         ? `ইংগিত: ${selectedClass.nameAs} ৰ বাবে সাধাৰণ বয়স ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} বছৰ (বৰ্তমান বয়স: ${computedAge} বছৰ)।`
-        : `Hint: Typical age for ${selectedClass.nameEn} is ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} years (entered DOB is ${computedAge} yrs).`;
+        : `Hint: Typical age for ${classLabelEn} is ${selectedClass.minAgeYears}–${selectedClass.maxAgeYears} years (entered DOB is ${computedAge} yrs).`;
     }
     return null;
   }, [selectedClass, computedAge, lang]);
 
   const patchDraft = (patch: Partial<AdmissionDraftData>) => {
     setIsDirty(true);
+    if ('studentName' in patch || 'dob' in patch || 'fatherMobile' in patch) {
+      setDuplicateMatch(null);
+      setDuplicateCheckError(null);
+      setDupRequiresCaptcha(false);
+    }
     setDraft((prev) => {
       const next = { ...prev, ...patch };
-      if (next.sameAsCurrent && 'currentAddress' in patch) {
-        next.permanentAddress = next.currentAddress;
+      if (next.sameAsCurrent) {
+        next.permanent_address = { ...next.current_address };
       }
       return next;
     });
+  };
+
+  const updateAddressField = (
+    target: 'current_address' | 'permanent_address',
+    field: keyof StructuredAddress,
+    value: string
+  ) => {
+    setIsDirty(true);
+    setDraft((prev) => {
+      const updatedBlock: StructuredAddress = {
+        ...prev[target],
+        [field]: value,
+      };
+      const next: AdmissionDraftData = {
+        ...prev,
+        [target]: updatedBlock,
+      };
+      if (target === 'current_address' && prev.sameAsCurrent) {
+        next.permanent_address = { ...updatedBlock };
+      }
+      return next;
+    });
+    const prefix = target === 'current_address' ? 'cur' : 'perm';
+    clearFieldError(`${prefix}_${field}`);
   };
 
   const clearFieldError = (key: string) => {
@@ -329,6 +481,55 @@ export function OnlineAdmissionApplyPage() {
       delete copy[key];
       return copy;
     });
+  };
+
+  const validateAddressBlock = (
+    addr: StructuredAddress,
+    prefix: 'cur' | 'perm',
+    errs: Record<string, string>
+  ) => {
+    const vErr = validateAddressTextField(
+      addr.village || '',
+      'Village / Town / Ward',
+      'গাঁও / চহৰ / ৱাৰ্ড',
+      lang
+    );
+    if (vErr) errs[`${prefix}_village`] = vErr;
+
+    const poErr = validateAddressTextField(
+      addr.post_office || '',
+      'Post Office',
+      'ডাকঘৰ',
+      lang
+    );
+    if (poErr) errs[`${prefix}_post_office`] = poErr;
+
+    const psErr = validateAddressTextField(
+      addr.police_station || '',
+      'Police Station',
+      'থানা',
+      lang
+    );
+    if (psErr) errs[`${prefix}_police_station`] = psErr;
+
+    const distErr = validateAddressTextField(
+      addr.district || '',
+      'District',
+      'জিলা',
+      lang
+    );
+    if (distErr) errs[`${prefix}_district`] = distErr;
+
+    const stateErr = validateAddressTextField(
+      addr.state || '',
+      'State',
+      'ৰাজ্য',
+      lang
+    );
+    if (stateErr) errs[`${prefix}_state`] = stateErr;
+
+    const pinErr = validateOptionalPinCode(addr.pin_code, lang);
+    if (pinErr) errs[`${prefix}_pin_code`] = pinErr;
   };
 
   const validateStep = (step: number): Record<string, string> => {
@@ -412,27 +613,9 @@ export function OnlineAdmissionApplyPage() {
     }
 
     if (step === 4) {
-      if (draft.currentAddress.trim().length < 5) {
-        errs.currentAddress =
-          lang === 'as' ? 'বৰ্তমানৰ ঠিকনা লিখক।' : 'Please enter current address.';
-      }
-      if (!draft.sameAsCurrent && draft.permanentAddress.trim().length < 5) {
-        errs.permanentAddress =
-          lang === 'as' ? 'স্থায়ী ঠিকনা লিখক।' : 'Please enter permanent address.';
-      }
-      if (sanitizePin(draft.pinCode).length !== 6) {
-        errs.pinCode =
-          lang === 'as'
-            ? '৬টা সংখ্যাৰ বৈধ PIN ক’ড লিখক।'
-            : 'Please enter a valid 6-digit PIN code.';
-      }
-      if (draft.district.trim().length < 2) {
-        errs.district =
-          lang === 'as' ? 'জিলাৰ নাম লিখক।' : 'Please enter district name.';
-      }
-      if (draft.state.trim().length < 2) {
-        errs.state =
-          lang === 'as' ? 'ৰাজ্যৰ নাম লিখক।' : 'Please enter state name.';
+      validateAddressBlock(draft.current_address, 'cur', errs);
+      if (!draft.sameAsCurrent) {
+        validateAddressBlock(draft.permanent_address, 'perm', errs);
       }
     }
 
@@ -465,10 +648,32 @@ export function OnlineAdmissionApplyPage() {
     return errs;
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     const errs = validateStep(draft.step);
     setFieldErrors(errs);
     if (Object.keys(errs).length > 0) return;
+
+    if (draft.step === 3) {
+      const blocked = await runDuplicateCheck('parents_step');
+      if (blocked) return;
+    }
+
+    // Trim address inputs cleanly when advancing from Step 4
+    if (draft.step === 4) {
+      const cleanCur = normalizeStructuredAddress(draft.current_address);
+      const cleanPerm = draft.sameAsCurrent
+        ? { ...cleanCur }
+        : normalizeStructuredAddress(draft.permanent_address);
+      setDraft((prev) => ({
+        ...prev,
+        current_address: { ...cleanCur, pin_code: cleanCur.pin_code || '' },
+        permanent_address: { ...cleanPerm, pin_code: cleanPerm.pin_code || '' },
+        step: 5,
+      }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setDraft((prev) => ({ ...prev, step: Math.min(6, prev.step + 1) }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -554,7 +759,10 @@ export function OnlineAdmissionApplyPage() {
     setDraft(createInitialDraft());
     setFieldErrors({});
     setCaptchaToken(null);
-    setDuplicateNos([]);
+    setDuplicateMatch(null);
+    setDupRequiresCaptcha(false);
+    setDupCaptchaToken(null);
+    setDuplicateCheckError(null);
     setDraftRestoredBanner(false);
     setIsDirty(false);
   };
@@ -568,7 +776,17 @@ export function OnlineAdmissionApplyPage() {
   };
 
   const handleSubmit = async () => {
-    if (submitLockRef.current || submitting || !config || !selectedClass) return;
+    if (
+      submitLockRef.current ||
+      submitting ||
+      checkingDuplicate ||
+      duplicateMatch ||
+      successModalRecord ||
+      !config ||
+      !selectedClass
+    ) {
+      return;
+    }
 
     // Validate all steps before submitting
     for (let s = 1; s <= 6; s++) {
@@ -584,6 +802,11 @@ export function OnlineAdmissionApplyPage() {
 
     if (!draft.photo || !draft.gender || !captchaToken) return;
 
+    const cleanCurrent = normalizeStructuredAddress(draft.current_address);
+    const cleanPermanent = draft.sameAsCurrent
+      ? { ...cleanCurrent }
+      : normalizeStructuredAddress(draft.permanent_address);
+
     submitLockRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
@@ -591,7 +814,7 @@ export function OnlineAdmissionApplyPage() {
       const res = await submitApplication({
         session: config.session,
         classId: selectedClass.id,
-        className: selectedClass.nameEn,
+        className: selectedClass.name || selectedClass.nameEn,
         stream: selectedClass.requiresStream ? draft.stream : undefined,
         studentName: draft.studentName,
         gender: draft.gender,
@@ -609,13 +832,14 @@ export function OnlineAdmissionApplyPage() {
         guardianName: draft.guardianName || undefined,
         email: draft.email || undefined,
         alternateMobile: sanitizeMobile(draft.alternateMobile) || undefined,
-        currentAddress: draft.currentAddress,
-        permanentAddress: draft.sameAsCurrent
-          ? draft.currentAddress
-          : draft.permanentAddress,
-        pinCode: sanitizePin(draft.pinCode),
-        district: draft.district,
-        state: draft.state,
+        current_address: cleanCurrent,
+        permanent_address: cleanPermanent,
+        sameAsCurrent: draft.sameAsCurrent,
+        currentAddress: formatStructuredAddress(cleanCurrent),
+        permanentAddress: formatStructuredAddress(cleanPermanent),
+        pinCode: cleanCurrent.pin_code,
+        district: cleanCurrent.district,
+        state: cleanCurrent.state,
         previousSchoolName: draft.previousSchoolName || undefined,
         previousClass: draft.previousClass || undefined,
         tcNumber: draft.tcNumber || undefined,
@@ -624,6 +848,10 @@ export function OnlineAdmissionApplyPage() {
         captchaToken,
       });
 
+      if (!res?.applicationNo) {
+        throw new Error('Server did not return a confirmed application number. Please retry.');
+      }
+
       submittedRef.current = true;
       setIsDirty(false);
       try {
@@ -631,11 +859,14 @@ export function OnlineAdmissionApplyPage() {
       } catch {
         // Ignore
       }
-      navigate(`/admission/success?appNo=${encodeURIComponent(res.applicationNo)}`);
+      setSuccessModalRecord(res.acknowledgement);
     } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : 'Unable to submit application. Please retry.'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Unable to submit application. Please retry.';
+      setSubmitError(msg);
+      if (msg.toLowerCase().includes('already been submitted')) {
+        void runDuplicateCheck('review_step', captchaToken);
+      }
     } finally {
       setSubmitting(false);
       submitLockRef.current = false;
@@ -853,7 +1084,7 @@ export function OnlineAdmissionApplyPage() {
                     {lang === 'as' ? '-- শ্ৰেণী বাছনি কৰক --' : '-- Select a Class --'}
                   </option>
                   {dropdownClasses.map((cls) => {
-                    const clsLabel = lang === 'as' ? cls.nameAs : cls.nameEn;
+                    const clsLabel = lang === 'as' ? cls.nameAs : cls.name || cls.nameEn;
                     if (cls.seatsFull) {
                       return (
                         <option key={cls.id} value="" disabled>
@@ -911,100 +1142,15 @@ export function OnlineAdmissionApplyPage() {
 
               {selectedClass && (
                 <div key={selectedClass.id} className="space-y-2.5 fee-card-fade-in">
-                  {publishedFee ? (
-                    <div className="rounded-xl border border-[#C9D6F2] bg-white overflow-hidden shadow-xs">
-                      <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#1B428A] to-[#C9A227]" />
-                      <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
-                        <h3 className="text-[15px] sm:text-base font-bold text-[#0B1F4A]">
-                          {lang === 'as'
-                            ? `${selectedClass.nameAs} ৰ বাবে মাচুলৰ বিৱৰণ`
-                            : `Fee Details for ${selectedClass.nameEn}`}
-                        </h3>
-                      </div>
-
-                      <div className="divide-y divide-slate-100 px-4 text-sm sm:text-[15px]">
-                        {publishedFee.admissionFee !== null && (
-                          <div className="py-2.5 flex items-center justify-between gap-4">
-                            <span className="text-slate-700">
-                              {lang === 'as' ? 'নামভৰ্তি মাচুল' : 'Admission Fee'}
-                            </span>
-                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
-                              {formatRupees(publishedFee.admissionFee)}
-                            </span>
-                          </div>
-                        )}
-                        {publishedFee.tuitionFee !== null && (
-                          <div className="py-2.5 flex items-center justify-between gap-4">
-                            <span className="text-slate-700">
-                              {lang === 'as' ? 'টিউচন মাচুল' : 'Tuition Fee'}
-                            </span>
-                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
-                              {formatRupees(publishedFee.tuitionFee)}
-                            </span>
-                          </div>
-                        )}
-                        {publishedFee.otherFee !== null && (
-                          <div className="py-2.5 flex items-center justify-between gap-4">
-                            <span className="text-slate-700">
-                              {lang === 'as' ? 'অন্যান্য মাচুল' : 'Other Charges'}
-                            </span>
-                            <span className="font-mono-tabular font-semibold text-[#0B1F4A] shrink-0">
-                              {formatRupees(publishedFee.otherFee)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="px-4 py-3 bg-[#FEF9E7] border-t border-[#C9A227]/45 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm sm:text-[15px] font-bold text-[#0B1F4A]">
-                          {lang === 'as'
-                            ? 'নামভৰ্তিৰ সময়ত মুঠ দেয়'
-                            : 'Total payable at admission'}
-                        </span>
-                        <span className="font-mono-tabular text-base sm:text-lg font-extrabold text-[#0B1F4A]">
-                          {formatRupees(publishedFee.total)}
-                        </span>
-                      </div>
-
-                      {((lang === 'as' ? publishedFee.noteAs || publishedFee.note : publishedFee.note) ||
-                        publishedFee.feeFileUrl) && (
-                        <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-600">
-                          {(lang === 'as'
-                            ? publishedFee.noteAs || publishedFee.note
-                            : publishedFee.note) ? (
-                            <p className="leading-relaxed">
-                              {lang === 'as'
-                                ? publishedFee.noteAs || publishedFee.note
-                                : publishedFee.note}
-                            </p>
-                          ) : (
-                            <span />
-                          )}
-                          {publishedFee.feeFileUrl && (
-                            <a
-                              href={publishedFee.feeFileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1F4A] hover:text-[#9A7A16] underline shrink-0"
-                            >
-                              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                              <span>
-                                {lang === 'as'
-                                  ? 'মাচুল গাঁথনি ডাউনলোড কৰক'
-                                  : 'Download Fee Structure'}
-                              </span>
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 px-4 py-3.5 text-sm sm:text-[15px] text-slate-700">
-                      {lang === 'as'
-                        ? 'মাচুলৰ বিৱৰণ বিদ্যালয়ৰ কাৰ্যালয়ৰ পৰা জনোৱা হ’ব'
-                        : 'Fee details will be shared by the school office'}
-                    </div>
-                  )}
+                  <YearlyFeeCard
+                    lang={lang}
+                    classNameEn={selectedClass.name || selectedClass.nameEn}
+                    classNameAs={selectedClass.nameAs}
+                    session={config.session}
+                    status={effectiveFeeStatus}
+                    fee={activeYearlyFee}
+                    onRetry={() => setFeeRetryNonce((n) => n + 1)}
+                  />
 
                   <p className="text-sm text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 px-0.5">
                     <span>
@@ -1489,170 +1635,544 @@ export function OnlineAdmissionApplyPage() {
                   )}
                 </div>
               </div>
+
+              {/* Duplicate check CAPTCHA prompt when rate threshold reached */}
+              {dupRequiresCaptcha && (
+                <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-4">
+                  <p className="text-sm font-semibold text-[#0B1F4A]">
+                    {lang === 'as'
+                      ? 'আগবাঢ়িবলৈ অনুগ্ৰহ কৰি তলৰ সত্যাপন সম্পূৰ্ণ কৰক।'
+                      : 'Please complete verification to continue checking your application details.'}
+                  </p>
+                  <CaptchaBox
+                    verified={Boolean(dupCaptchaToken)}
+                    onVerifyChange={(tok) => {
+                      setDupCaptchaToken(tok);
+                      if (tok) {
+                        void runDuplicateCheck('parents_step', tok);
+                      }
+                    }}
+                    lang={lang}
+                  />
+                </div>
+              )}
+
+              {duplicateCheckError && (
+                <div
+                  className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 font-medium"
+                  role="alert"
+                >
+                  {duplicateCheckError}
+                </div>
+              )}
+
+              {duplicateMatch && (
+                <div
+                  className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-red-50 via-amber-50/90 to-amber-50 p-5 space-y-4 text-sm text-red-950"
+                  role="alert"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-base text-red-900">
+                        {lang === 'as'
+                          ? 'আবেদন ইতিমধ্যে দাখিল কৰা হৈছে'
+                          : 'Application already exists'}
+                      </h3>
+                      <p className="text-red-900/90">
+                        {lang === 'as'
+                          ? 'এই ছাত্ৰ-ছাত্ৰীৰ বাবে ইতিমধ্যে এখন আবেদন দাখিল কৰা হৈছে। দ্বিতীয়বাৰ আবেদন দাখিল কৰিব নোৱাৰিব।'
+                          : 'An application for this student has already been submitted. A second application cannot be submitted.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 rounded-xl bg-white/85 border border-red-200/80 p-3.5 text-xs sm:text-sm">
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'আবেদন নম্বৰ' : 'Application No.'}
+                      </dt>
+                      <dd className="font-mono-tabular font-bold text-[#0B1F4A]">
+                        {duplicateMatch.applicationNo}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'ছাত্ৰ-ছাত্ৰীৰ নাম' : 'Student Name'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {duplicateMatch.studentName}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'শ্ৰেণী' : 'Class'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {normalizeAdmissionClassName(duplicateMatch.className)} (Session{' '}
+                        {duplicateMatch.session})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'দাখিলৰ তাৰিখ' : 'Date submitted'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {formatFeeUpdatedDate(duplicateMatch.submittedAt) || duplicateMatch.submittedAt}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/admission/track?appNo=${encodeURIComponent(
+                            duplicateMatch.applicationNo
+                          )}`
+                        )
+                      }
+                      className="btn-pro btn-pro-navy px-4 py-2 text-xs sm:text-sm"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'as' ? 'এই আবেদন ট্ৰেক কৰক' : 'Track this application'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDuplicateMatch(null);
+                        setDuplicateCheckError(null);
+                        jumpToStep(2);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-[#0B1F4A] hover:bg-slate-50"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>{lang === 'as' ? 'তথ্য সম্পাদনা কৰক' : 'Edit details'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/contact')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm font-semibold text-[#0B1F4A] hover:bg-amber-50"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'as'
+                          ? 'বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক'
+                          : 'Contact school office'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* STEP 4: ADDRESS */}
+          {/* STEP 4: ADDRESS DETAILS (STRUCTURED) */}
           {draft.step === 4 && (
             <div className="space-y-5">
               <h2 className="font-display text-xl font-bold text-[#0B1F4A]">
                 {lang === 'as' ? '৪. ঠিকনাৰ বিৱৰণ' : 'Step 4: Address Details'}
               </h2>
 
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="current-address"
-                    className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
-                  >
-                    {lang === 'as' ? 'বৰ্তমানৰ ঠিকনা *' : 'Current Address *'}
-                  </label>
-                  <textarea
-                    id="current-address"
-                    rows={3}
-                    value={draft.currentAddress}
-                    onChange={(e) => {
-                      patchDraft({ currentAddress: e.target.value });
-                      clearFieldError('currentAddress');
-                    }}
-                    placeholder="Village / Ward, P.O., P.S."
-                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
-                  />
-                  {fieldErrors.currentAddress && (
-                    <p className="text-sm text-red-700 mt-1" role="alert">
-                      {fieldErrors.currentAddress}
-                    </p>
-                  )}
+              <datalist id="admission-district-suggestions">
+                {(config.districtSuggestions || []).map((dist) => (
+                  <option key={dist} value={dist} />
+                ))}
+              </datalist>
+
+              {/* CURRENT ADDRESS CARD */}
+              <div className="rounded-2xl border border-[#C9D6F2] bg-white overflow-hidden shadow-xs">
+                <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#1B428A] to-[#C9A227]" />
+                <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
+                  <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-[#0B1F4A]">
+                    {lang === 'as' ? 'বৰ্তমানৰ ঠিকনা (Current Address)' : 'Current Address'}
+                  </h3>
                 </div>
-
-                <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#0B1F4A] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.sameAsCurrent}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      patchDraft({
-                        sameAsCurrent: checked,
-                        permanentAddress: checked
-                          ? draft.currentAddress
-                          : draft.permanentAddress,
-                      });
-                      clearFieldError('permanentAddress');
-                    }}
-                    className="w-4 h-4 rounded border-slate-400 text-[#0B1F4A] focus:ring-2 focus:ring-[#C9A227]"
-                  />
-                  <span>
-                    {lang === 'as'
-                      ? 'স্থায়ী ঠিকনা বৰ্তমানৰ ঠিকনাৰ সৈতে একে'
-                      : 'Permanent address is same as current address'}
-                  </span>
-                </label>
-
-                <div>
-                  <label
-                    htmlFor="permanent-address"
-                    className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
-                  >
-                    {lang === 'as' ? 'স্থায়ী ঠিকনা *' : 'Permanent Address *'}
-                  </label>
-                  <textarea
-                    id="permanent-address"
-                    rows={3}
-                    disabled={draft.sameAsCurrent}
-                    value={
-                      draft.sameAsCurrent ? draft.currentAddress : draft.permanentAddress
-                    }
-                    onChange={(e) => {
-                      patchDraft({ permanentAddress: e.target.value });
-                      clearFieldError('permanentAddress');
-                    }}
-                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base disabled:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
-                  />
-                  {fieldErrors.permanentAddress && (
-                    <p className="text-sm text-red-700 mt-1" role="alert">
-                      {fieldErrors.permanentAddress}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
-                      htmlFor="pin-code"
+                      htmlFor="cur-village"
                       className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
                     >
-                      {lang === 'as' ? 'PIN ক’ড (৬টা সংখ্যা) *' : 'PIN Code (6 digits) *'}
+                      {lang === 'as'
+                        ? 'গাঁও / চহৰ / ৱাৰ্ড *'
+                        : 'Village / Town / Ward *'}
                     </label>
                     <input
-                      id="pin-code"
+                      id="cur-village"
                       type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="783332"
-                      value={draft.pinCode}
-                      onChange={(e) => {
-                        patchDraft({ pinCode: e.target.value.replace(/\D/g, '').slice(0, 6) });
-                        clearFieldError('pinCode');
-                      }}
-                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      maxLength={80}
+                      value={draft.current_address.village}
+                      onChange={(e) =>
+                        updateAddressField('current_address', 'village', e.target.value)
+                      }
+                      placeholder={
+                        lang === 'as' ? 'যেনে: বহাকাটি' : 'e.g. Bahakati'
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                     />
-                    {fieldErrors.pinCode && (
+                    {fieldErrors.cur_village && (
                       <p className="text-sm text-red-700 mt-1" role="alert">
-                        {fieldErrors.pinCode}
+                        {fieldErrors.cur_village}
                       </p>
                     )}
                   </div>
 
                   <div>
                     <label
-                      htmlFor="addr-district"
+                      htmlFor="cur-po"
+                      className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                    >
+                      {lang === 'as' ? 'ডাকঘৰ *' : 'Post Office *'}
+                    </label>
+                    <input
+                      id="cur-po"
+                      type="text"
+                      maxLength={80}
+                      value={draft.current_address.post_office}
+                      onChange={(e) =>
+                        updateAddressField('current_address', 'post_office', e.target.value)
+                      }
+                      placeholder={
+                        lang === 'as' ? 'যেনে: পাগলাহাট' : 'e.g. Paglahat'
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                    />
+                    {fieldErrors.cur_post_office && (
+                      <p className="text-sm text-red-700 mt-1" role="alert">
+                        {fieldErrors.cur_post_office}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cur-ps"
+                      className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                    >
+                      {lang === 'as' ? 'থানা *' : 'Police Station *'}
+                    </label>
+                    <input
+                      id="cur-ps"
+                      type="text"
+                      maxLength={80}
+                      value={draft.current_address.police_station}
+                      onChange={(e) =>
+                        updateAddressField('current_address', 'police_station', e.target.value)
+                      }
+                      placeholder={
+                        lang === 'as' ? 'যেনে: তামাৰহাট' : 'e.g. Tamarhat'
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                    />
+                    {fieldErrors.cur_police_station && (
+                      <p className="text-sm text-red-700 mt-1" role="alert">
+                        {fieldErrors.cur_police_station}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cur-district"
                       className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
                     >
                       {lang === 'as' ? 'জিলা *' : 'District *'}
                     </label>
                     <input
-                      id="addr-district"
+                      id="cur-district"
                       type="text"
-                      value={draft.district}
-                      onChange={(e) => {
-                        patchDraft({ district: e.target.value });
-                        clearFieldError('district');
-                      }}
-                      placeholder="e.g. Dhubri"
+                      list="admission-district-suggestions"
+                      maxLength={80}
+                      value={draft.current_address.district}
+                      onChange={(e) =>
+                        updateAddressField('current_address', 'district', e.target.value)
+                      }
+                      placeholder={lang === 'as' ? 'যেনে: ধুবুৰী' : 'e.g. Dhubri'}
                       className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                     />
-                    {fieldErrors.district && (
+                    {fieldErrors.cur_district && (
                       <p className="text-sm text-red-700 mt-1" role="alert">
-                        {fieldErrors.district}
+                        {fieldErrors.cur_district}
                       </p>
                     )}
                   </div>
 
                   <div>
                     <label
-                      htmlFor="addr-state"
+                      htmlFor="cur-state"
                       className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
                     >
                       {lang === 'as' ? 'ৰাজ্য *' : 'State *'}
                     </label>
-                    <input
-                      id="addr-state"
-                      type="text"
-                      value={draft.state}
-                      onChange={(e) => {
-                        patchDraft({ state: e.target.value });
-                        clearFieldError('state');
-                      }}
-                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
-                    />
-                    {fieldErrors.state && (
+                    <select
+                      id="cur-state"
+                      value={draft.current_address.state}
+                      onChange={(e) =>
+                        updateAddressField('current_address', 'state', e.target.value)
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                    >
+                      {INDIAN_STATES_AND_UTS.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.cur_state && (
                       <p className="text-sm text-red-700 mt-1" role="alert">
-                        {fieldErrors.state}
+                        {fieldErrors.cur_state}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cur-pin"
+                      className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                    >
+                      {lang === 'as' ? 'পিন কোড' : 'PIN Code'}
+                    </label>
+                    <input
+                      id="cur-pin"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit PIN code (optional)"
+                      value={draft.current_address.pin_code || ''}
+                      onChange={(e) =>
+                        updateAddressField(
+                          'current_address',
+                          'pin_code',
+                          e.target.value.replace(/\s+/g, '').slice(0, 6)
+                        )
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                    />
+                    {fieldErrors.cur_pin_code && (
+                      <p className="text-sm text-red-700 mt-1" role="alert">
+                        {fieldErrors.cur_pin_code}
                       </p>
                     )}
                   </div>
                 </div>
               </div>
+
+              {/* SAME AS CURRENT CHECKBOX */}
+              <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#0B1F4A] cursor-pointer px-1">
+                <input
+                  type="checkbox"
+                  checked={draft.sameAsCurrent}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    patchDraft({
+                      sameAsCurrent: checked,
+                      permanent_address: checked
+                        ? { ...draft.current_address }
+                        : draft.permanent_address,
+                    });
+                    if (checked) {
+                      setFieldErrors((prev) => {
+                        const copy = { ...prev };
+                        delete copy.perm_village;
+                        delete copy.perm_post_office;
+                        delete copy.perm_police_station;
+                        delete copy.perm_district;
+                        delete copy.perm_state;
+                        delete copy.perm_pin_code;
+                        return copy;
+                      });
+                    }
+                  }}
+                  className="w-4 h-4 rounded border-slate-400 text-[#0B1F4A] focus:ring-2 focus:ring-[#C9A227]"
+                />
+                <span>
+                  {lang === 'as'
+                    ? 'স্থায়ী ঠিকনা বৰ্তমানৰ ঠিকনাৰ সৈতে একে'
+                    : 'Permanent address is same as current address'}
+                </span>
+              </label>
+
+              {/* PERMANENT ADDRESS CARD (HIDDEN WHEN CHECKED) */}
+              {!draft.sameAsCurrent && (
+                <div className="rounded-2xl border border-[#C9D6F2] bg-white overflow-hidden shadow-xs">
+                  <div className="h-[3px] bg-gradient-to-r from-[#C9A227] via-[#1B428A] to-[#0B1F4A]" />
+                  <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
+                    <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-[#0B1F4A]">
+                      {lang === 'as' ? 'স্থায়ী ঠিকনা (Permanent Address)' : 'Permanent Address'}
+                    </h3>
+                  </div>
+                  <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="perm-village"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as'
+                          ? 'গাঁও / চহৰ / ৱাৰ্ড *'
+                          : 'Village / Town / Ward *'}
+                      </label>
+                      <input
+                        id="perm-village"
+                        type="text"
+                        maxLength={80}
+                        value={draft.permanent_address.village}
+                        onChange={(e) =>
+                          updateAddressField('permanent_address', 'village', e.target.value)
+                        }
+                        placeholder={lang === 'as' ? 'যেনে: বহাকাটি' : 'e.g. Bahakati'}
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      />
+                      {fieldErrors.perm_village && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_village}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="perm-po"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as' ? 'ডাকঘৰ *' : 'Post Office *'}
+                      </label>
+                      <input
+                        id="perm-po"
+                        type="text"
+                        maxLength={80}
+                        value={draft.permanent_address.post_office}
+                        onChange={(e) =>
+                          updateAddressField('permanent_address', 'post_office', e.target.value)
+                        }
+                        placeholder={lang === 'as' ? 'যেনে: পাগলাহাট' : 'e.g. Paglahat'}
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      />
+                      {fieldErrors.perm_post_office && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_post_office}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="perm-ps"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as' ? 'থানা *' : 'Police Station *'}
+                      </label>
+                      <input
+                        id="perm-ps"
+                        type="text"
+                        maxLength={80}
+                        value={draft.permanent_address.police_station}
+                        onChange={(e) =>
+                          updateAddressField(
+                            'permanent_address',
+                            'police_station',
+                            e.target.value
+                          )
+                        }
+                        placeholder={lang === 'as' ? 'যেনে: তামাৰহাট' : 'e.g. Tamarhat'}
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      />
+                      {fieldErrors.perm_police_station && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_police_station}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="perm-district"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as' ? 'জিলা *' : 'District *'}
+                      </label>
+                      <input
+                        id="perm-district"
+                        type="text"
+                        list="admission-district-suggestions"
+                        maxLength={80}
+                        value={draft.permanent_address.district}
+                        onChange={(e) =>
+                          updateAddressField('permanent_address', 'district', e.target.value)
+                        }
+                        placeholder={lang === 'as' ? 'যেনে: ধুবুৰী' : 'e.g. Dhubri'}
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      />
+                      {fieldErrors.perm_district && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_district}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="perm-state"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as' ? 'ৰাজ্য *' : 'State *'}
+                      </label>
+                      <select
+                        id="perm-state"
+                        value={draft.permanent_address.state}
+                        onChange={(e) =>
+                          updateAddressField('permanent_address', 'state', e.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      >
+                        {INDIAN_STATES_AND_UTS.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.perm_state && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_state}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="perm-pin"
+                        className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
+                      >
+                        {lang === 'as' ? 'পিন কোড' : 'PIN Code'}
+                      </label>
+                      <input
+                        id="perm-pin"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="6-digit PIN code (optional)"
+                        value={draft.permanent_address.pin_code || ''}
+                        onChange={(e) =>
+                          updateAddressField(
+                            'permanent_address',
+                            'pin_code',
+                            e.target.value.replace(/\s+/g, '').slice(0, 6)
+                          )
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
+                      />
+                      {fieldErrors.perm_pin_code && (
+                        <p className="text-sm text-red-700 mt-1" role="alert">
+                          {fieldErrors.perm_pin_code}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1868,24 +2388,121 @@ export function OnlineAdmissionApplyPage() {
                 </p>
               </div>
 
-              {/* Duplicate Hint Warning (allows submit) */}
-              {duplicateNos.length > 0 && (
+              {dupRequiresCaptcha && !captchaToken && !dupCaptchaToken && (
                 <div
-                  className="rounded-xl bg-amber-50 border border-amber-300 p-4 flex items-start gap-3 text-sm text-amber-900"
+                  className="rounded-xl border border-amber-300 bg-amber-50/80 p-4 text-sm font-medium text-[#0B1F4A]"
                   role="status"
                 >
-                  <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold">
-                      {lang === 'as'
-                        ? 'সম্ভাব্য নকল আবেদনৰ সতৰ্কবাণী'
-                        : 'Possible Duplicate Application Detected'}
-                    </p>
-                    <p className="mt-0.5">
-                      {lang === 'as'
-                        ? `একে নাম, জন্মৰ তাৰিখ আৰু ম’বাইল নম্বৰৰ সৈতে ইতিমধ্যে আবেদন পোৱা গৈছে (${duplicateNos.join(', ')})। তথাপিও যদি প্ৰয়োজন হয় আপুনি দাখিল কৰিব পাৰে।`
-                        : `An application with the same student name, date of birth, and mobile number already exists (${duplicateNos.join(', ')}). You may still submit if this is intentional.`}
-                    </p>
+                  {lang === 'as'
+                    ? 'আবেদন পৰীক্ষা সম্পূৰ্ণ কৰিবলৈ অনুগ্ৰহ কৰি তলৰ সত্যাপন বক্সত টিক দিয়ক।'
+                    : 'Please complete the human verification checkbox below to finish checking your application details.'}
+                </div>
+              )}
+
+              {duplicateCheckError && (
+                <div
+                  className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 font-medium"
+                  role="alert"
+                >
+                  {duplicateCheckError}
+                </div>
+              )}
+
+              {/* Duplicate Application Block Card */}
+              {duplicateMatch && (
+                <div
+                  className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-red-50 via-amber-50/90 to-amber-50 p-5 space-y-4 text-sm text-red-950"
+                  role="alert"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-base text-red-900">
+                        {lang === 'as'
+                          ? 'আবেদন ইতিমধ্যে দাখিল কৰা হৈছে'
+                          : 'Application already exists'}
+                      </h3>
+                      <p className="text-red-900/90">
+                        {lang === 'as'
+                          ? 'এই ছাত্ৰ-ছাত্ৰীৰ বাবে ইতিমধ্যে এখন আবেদন দাখিল কৰা হৈছে। দ্বিতীয়বাৰ আবেদন দাখিল কৰিব নোৱাৰিব।'
+                          : 'An application for this student has already been submitted. A second application cannot be submitted.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 rounded-xl bg-white/85 border border-red-200/80 p-3.5 text-xs sm:text-sm">
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'আবেদন নম্বৰ' : 'Application No.'}
+                      </dt>
+                      <dd className="font-mono-tabular font-bold text-[#0B1F4A]">
+                        {duplicateMatch.applicationNo}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'ছাত্ৰ-ছাত্ৰীৰ নাম' : 'Student Name'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {duplicateMatch.studentName}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'শ্ৰেণী' : 'Class'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {normalizeAdmissionClassName(duplicateMatch.className)} (Session{' '}
+                        {duplicateMatch.session})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 font-medium">
+                        {lang === 'as' ? 'দাখিলৰ তাৰিখ' : 'Date submitted'}
+                      </dt>
+                      <dd className="font-semibold text-slate-900">
+                        {formatFeeUpdatedDate(duplicateMatch.submittedAt) || duplicateMatch.submittedAt}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/admission/track?appNo=${encodeURIComponent(
+                            duplicateMatch.applicationNo
+                          )}`
+                        )
+                      }
+                      className="btn-pro btn-pro-navy px-4 py-2 text-xs sm:text-sm"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'as' ? 'এই আবেদন ট্ৰেক কৰক' : 'Track this application'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jumpToStep(2)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-[#0B1F4A] hover:bg-slate-50"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>{lang === 'as' ? 'তথ্য সম্পাদনা কৰক' : 'Edit details'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/contact')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm font-semibold text-[#0B1F4A] hover:bg-amber-50"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'as'
+                          ? 'বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক'
+                          : 'Contact school office'}
+                      </span>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1920,46 +2537,99 @@ export function OnlineAdmissionApplyPage() {
                       {selectedClass
                         ? lang === 'as'
                           ? selectedClass.nameAs
-                          : selectedClass.nameEn
-                        : draft.classId}
+                          : selectedClass.name || selectedClass.nameEn
+                        : normalizeAdmissionClassName(draft.classId)}
                     </strong>
                     {draft.stream ? ` (${draft.stream})` : ''}
                   </p>
                   {selectedClass && (
-                    <div className="pt-2 mt-2 border-t border-slate-100 text-sm text-slate-700 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-slate-600 font-medium">
-                          {lang === 'as'
-                            ? 'নামভৰ্তিৰ সময়ত মাচুল (তথ্যৰ বাবে):'
-                            : 'Fee at admission (for information):'}
-                        </span>
-                        {publishedFee ? (
-                          <strong className="font-mono-tabular font-bold text-[#0B1F4A] text-[15px]">
-                            {formatRupees(publishedFee.total)}
-                          </strong>
-                        ) : (
+                    <div className="pt-2.5 mt-2.5 border-t border-slate-100 text-sm text-slate-700 space-y-1.5">
+                      {effectiveFeeStatus === 'loading' ? (
+                        <p className="text-slate-500">
+                          {lang === 'as' ? 'মাচুলৰ তথ্য লোড হৈ আছে...' : 'Loading yearly fee...'}
+                        </p>
+                      ) : effectiveFeeStatus === 'error' ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-slate-600">
                             {lang === 'as'
-                              ? 'মাচুলৰ বিৱৰণ বিদ্যালয়ৰ কাৰ্যালয়ৰ পৰা জনোৱা হ’ব'
-                              : 'Fee details will be shared by the school office'}
+                              ? 'এই মুহূৰ্তত মাচুলৰ তথ্য লোড কৰিব পৰা নগ’ল'
+                              : 'Could not load the fee right now'}
                           </span>
-                        )}
-                      </div>
-                      {publishedFee && (
-                        <p className="text-sm text-slate-500 font-mono-tabular">
-                          {[
-                            publishedFee.admissionFee !== null
-                              ? `${lang === 'as' ? 'নামভৰ্তি' : 'Admission'}: ${formatRupees(publishedFee.admissionFee)}`
-                              : null,
-                            publishedFee.tuitionFee !== null
-                              ? `${lang === 'as' ? 'টিউচন' : 'Tuition'}: ${formatRupees(publishedFee.tuitionFee)}`
-                              : null,
-                            publishedFee.otherFee !== null
-                              ? `${lang === 'as' ? 'অন্যান্য' : 'Other'}: ${formatRupees(publishedFee.otherFee)}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
+                          <button
+                            type="button"
+                            onClick={() => setFeeRetryNonce((n) => n + 1)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B1F4A]/25 bg-[#F8FAFE] px-2.5 py-1 text-xs font-semibold text-[#0B1F4A] hover:bg-[#EDF2FC]"
+                          >
+                            <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                            <span>{lang === 'as' ? 'পুনৰ চেষ্টা কৰক' : 'Retry'}</span>
+                          </button>
+                        </div>
+                      ) : activeYearlyFee?.feeSet ? (
+                        <div className="space-y-1.5">
+                          {activeYearlyFee.heads.length > 0 && (
+                            <div className="space-y-1">
+                              {activeYearlyFee.heads.map((head, idx) => (
+                                <div
+                                  key={head.id || `${head.name}-${idx}`}
+                                  className="flex items-start justify-between gap-4 text-sm"
+                                >
+                                  <span className="text-slate-600 min-w-0 break-words">
+                                    {head.name}
+                                  </span>
+                                  <span className="shrink-0 text-right font-medium text-[#0B1F4A] tabular-nums">
+                                    {formatIndianRupees(head.amount)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-start justify-between gap-4 pt-1 border-t border-slate-100">
+                            <span className="font-bold text-[#0B1F4A] min-w-0">
+                              {lang === 'as'
+                                ? `${selectedClass.nameAs} ৰ বাৰ্ষিক মাচুল`
+                                : `Yearly Fee for ${
+                                    activeYearlyFee.className ||
+                                    selectedClass.name ||
+                                    selectedClass.nameEn
+                                  }`}
+                            </span>
+                            <strong className="shrink-0 text-right font-bold text-[#0B1F4A] text-[15px] tabular-nums">
+                              {activeYearlyFee.totalYearlyFee !== null
+                                ? formatIndianRupees(activeYearlyFee.totalYearlyFee)
+                                : '—'}
+                            </strong>
+                          </div>
+                          {activeYearlyFee.payableAtAdmission !== null &&
+                            activeYearlyFee.payableAtAdmission !== undefined && (
+                              <div className="flex items-start justify-between gap-4 text-sm">
+                                <span className="font-medium text-slate-600 min-w-0">
+                                  {lang === 'as'
+                                    ? 'নামভৰ্তিৰ সময়ত দেয় ধন'
+                                    : 'Amount payable at admission'}
+                                </span>
+                                <span className="shrink-0 text-right font-semibold text-[#0B1F4A] tabular-nums">
+                                  {formatIndianRupees(activeYearlyFee.payableAtAdmission)}
+                                </span>
+                              </div>
+                            )}
+                          <p className="text-xs text-slate-500">
+                            {(() => {
+                              const dtText = formatFeeUpdatedDate(activeYearlyFee.updatedAt);
+                              return lang === 'as'
+                                ? dtText
+                                  ? `বিদ্যালয়ে নিৰ্ধাৰণ কৰা মাচুল (আপডেট: ${dtText})`
+                                  : 'বিদ্যালয়ে নিৰ্ধাৰণ কৰা মাচুল'
+                                : dtText
+                                  ? `Fee as set by the school (updated ${dtText})`
+                                  : 'Fee as set by the school';
+                            })()}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-slate-600 font-medium">
+                          {lang === 'as'
+                            ? 'মাচুল এতিয়াও নিৰ্ধাৰণ কৰা হোৱা নাই'
+                            : 'Fee not set yet'}
                         </p>
                       )}
                     </div>
@@ -2096,19 +2766,20 @@ export function OnlineAdmissionApplyPage() {
                   </div>
                   <p className="text-slate-700">
                     <span className="text-slate-500">Current:</span>{' '}
-                    <strong>{draft.currentAddress}</strong>
+                    <strong>{formatStructuredAddress(draft.current_address)}</strong>
                   </p>
                   <p className="text-slate-700">
                     <span className="text-slate-500">Permanent:</span>{' '}
                     <strong>
-                      {draft.sameAsCurrent ? draft.currentAddress : draft.permanentAddress}
+                      {formatStructuredAddress(
+                        draft.sameAsCurrent ? draft.current_address : draft.permanent_address
+                      )}
                     </strong>
-                  </p>
-                  <p className="text-slate-700">
-                    {draft.district}, {draft.state} –{' '}
-                    <span className="font-mono-tabular font-semibold">
-                      {draft.pinCode}
-                    </span>
+                    {draft.sameAsCurrent && (
+                      <span className="ml-2 text-xs text-slate-500">
+                        ({lang === 'as' ? 'বৰ্তমানৰ সৈতে একে' : 'Same as current'})
+                      </span>
+                    )}
                   </p>
                 </section>
 
@@ -2196,7 +2867,7 @@ export function OnlineAdmissionApplyPage() {
               <button
                 type="button"
                 onClick={handleBack}
-                disabled={submitting}
+                disabled={submitting || checkingDuplicate}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-[#0B1F4A] hover:bg-slate-50 disabled:opacity-50"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -2209,20 +2880,33 @@ export function OnlineAdmissionApplyPage() {
             {draft.step < 6 ? (
               <button
                 type="button"
-                onClick={handleNext}
-                disabled={Boolean(fileBusyId)}
+                onClick={() => void handleNext()}
+                disabled={Boolean(fileBusyId) || checkingDuplicate}
                 className="btn-pro btn-pro-navy px-6 py-2.5 text-sm disabled:opacity-50"
               >
-                <span>{lang === 'as' ? 'পৰৱৰ্তী' : 'Next'}</span>
+                <span>
+                  {checkingDuplicate
+                    ? lang === 'as'
+                      ? 'পৰীক্ষা হৈ আছে...'
+                      : 'Checking...'
+                    : lang === 'as'
+                      ? 'পৰৱৰ্তী'
+                      : 'Next'}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => void handleSubmit()}
-                disabled={submitting}
-                className="btn-pro btn-pro-gold px-7 py-3 text-sm sm:text-base font-bold disabled:opacity-60"
+                disabled={submitting || checkingDuplicate || Boolean(duplicateMatch)}
+                className={
+                  duplicateMatch
+                    ? 'inline-flex items-center gap-2 rounded-xl bg-slate-200 text-slate-500 border border-slate-300 px-7 py-3 text-sm sm:text-base font-bold cursor-not-allowed'
+                    : 'btn-pro btn-pro-gold px-7 py-3 text-sm sm:text-base font-bold disabled:opacity-60'
+                }
               >
+                {duplicateMatch && <Lock className="w-4 h-4" aria-hidden="true" />}
                 <span>
                   {submitting
                     ? lang === 'as'
@@ -2280,6 +2964,29 @@ export function OnlineAdmissionApplyPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Bilingual Server-Confirmed Submission Success Modal */}
+      {config && (
+        <AdmissionSuccessModal
+          isOpen={Boolean(successModalRecord)}
+          config={config}
+          record={successModalRecord}
+          onPrintReceipt={(rec) => {
+            try {
+              window.sessionStorage.setItem('gbss_autoprint_receipt', rec.applicationNo);
+            } catch {
+              // Ignore
+            }
+            setSuccessModalRecord(null);
+            navigate(`/admission/success?appNo=${encodeURIComponent(rec.applicationNo)}`);
+          }}
+          onClose={() => {
+            handleResetDraft();
+            setSuccessModalRecord(null);
+            navigate('/admission');
+          }}
+        />
       )}
     </div>
   );

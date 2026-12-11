@@ -16,6 +16,7 @@ import { PrintableAdmissionForm } from '../components/PrintableAdmissionForm';
 import {
   getAdmissionConfig,
   getApplicationForPrint,
+  normalizeAdmissionClassName,
   trackApplication,
   type AdmissionConfig,
   type SubmittedApplication,
@@ -34,8 +35,13 @@ function formatDate(iso?: string): string {
 }
 
 export function OnlineAdmissionTrackPage() {
-  const { lang, navigate } = useApp();
-  const [applicationNo, setApplicationNo] = useState('');
+  const { lang, navigate, routeSearch } = useApp();
+  const [applicationNo, setApplicationNo] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return (
+      new URLSearchParams(window.location.search).get('appNo')?.trim().toUpperCase() || ''
+    );
+  });
   const [mobile, setMobile] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +56,15 @@ export function OnlineAdmissionTrackPage() {
   const [printRecord, setPrintRecord] = useState<SubmittedApplication | null>(null);
   const [printConfig, setPrintConfig] = useState<AdmissionConfig | null>(null);
   const [pendingPrint, setPendingPrint] = useState(false);
+
+  useEffect(() => {
+    const rawSearch =
+      routeSearch || (typeof window !== 'undefined' ? window.location.search : '');
+    const prefill = new URLSearchParams(rawSearch).get('appNo')?.trim().toUpperCase();
+    if (prefill) {
+      setApplicationNo(prefill);
+    }
+  }, [routeSearch]);
 
   useEffect(() => {
     if (!pendingPrint || !printRecord || !printConfig) return;
@@ -296,7 +311,7 @@ export function OnlineAdmissionTrackPage() {
                   <p className="text-sm text-slate-600">
                     {lang === 'as' ? 'আবেদন কৰা শ্ৰেণী: ' : 'Applied Class: '}
                     <strong className="text-[#0B1F4A]">
-                      {result.appliedClass}
+                      {normalizeAdmissionClassName(result.appliedClass)}
                       {result.stream ? ` (${result.stream})` : ''}
                     </strong>
                   </p>
@@ -379,7 +394,7 @@ export function OnlineAdmissionTrackPage() {
                     {lang === 'as' ? 'নামভৰ্তি অনুমোদিত হৈছে' : 'Admission Approved'}
                   </p>
                   <p>
-                    Class: <strong>{result.approvedClass || result.appliedClass}</strong>
+                    Class: <strong>{normalizeAdmissionClassName(result.approvedClass || result.appliedClass)}</strong>
                     {result.approvedSection ? ` · Section: ${result.approvedSection}` : ''}
                   </p>
                   {result.approvedAdmissionNo && (

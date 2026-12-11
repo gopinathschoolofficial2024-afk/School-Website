@@ -7,12 +7,15 @@ import {
   Eye,
   FileText,
   GraduationCap,
+  Link2,
+  MapPin,
   Plus,
   Printer,
   RefreshCw,
   Save,
   Search,
   Settings2,
+  ShieldAlert,
   Trash2,
   X,
 } from 'lucide-react';
@@ -21,7 +24,10 @@ import {
   type AdmissionClassSetting,
   type AdmissionRequiredDocSetting,
   type AdmissionSettings,
+  type DuplicateAttemptAdminRecord,
+  type TwinOverrideAdminRecord,
 } from '../../services/admission';
+import { formatStructuredAddress } from '../../services/api/admissionApi';
 import type {
   AdmissionApplicationRecord,
   AdmissionApplicationStatus,
@@ -174,10 +180,26 @@ export function AdmissionSettingsManager({
     );
   };
 
+  const [districtText, setDistrictText] = useState('');
+
+  useEffect(() => {
+    if (settings?.districtSuggestions) {
+      setDistrictText(settings.districtSuggestions.join(', '));
+    }
+  }, [settings?.districtSuggestions]);
+
   const handleSave = async () => {
     if (!settings || !canEdit) return;
     setSaving(true);
     try {
+      const parsedDistricts = Array.from(
+        new Set(
+          districtText
+            .split(/[\n,]+/)
+            .map((d) => d.trim())
+            .filter(Boolean)
+        )
+      );
       const res = await admissionService.saveAdminSettings({
         activeSession: settings.activeSession,
         lastDate: settings.lastDate,
@@ -187,6 +209,7 @@ export function AdmissionSettingsManager({
         requiredDocuments: settings.requiredDocuments.filter(
           (d) => d.titleEn.trim() || d.titleAs.trim()
         ),
+        districtSuggestions: parsedDistricts,
       });
       setSettings(res.settings);
       onFeedback('Admission settings saved successfully.');
@@ -535,6 +558,29 @@ export function AdmissionSettingsManager({
           </div>
         )}
       </div>
+
+      {/* District Suggestions Editor (Step 4 Address Details) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
+        <div className="flex items-start gap-2.5">
+          <MapPin className="w-4 h-4 text-[#0B1F4A] mt-0.5 shrink-0" />
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#0B1F4A]">
+              District Suggestions List (Step 4 Address)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Comma- or newline-separated district names suggested in the online admission form&apos;s District field (applicants can still type any custom district).
+            </p>
+          </div>
+        </div>
+        <textarea
+          rows={3}
+          disabled={!canEdit}
+          value={districtText}
+          onChange={(e) => setDistrictText(e.target.value)}
+          placeholder="Dhubri, South Salmara-Mankachar, Kokrajhar, Bongaigaon, Goalpara..."
+          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm disabled:bg-slate-50"
+        />
+      </div>
     </div>
   );
 }
@@ -563,6 +609,27 @@ export function AdmissionApplicationsManager({
   const [editStatus, setEditStatus] = useState<AdmissionApplicationStatus>('Submitted');
   const [editRemarks, setEditRemarks] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  const [dupAttempts, setDupAttempts] = useState<DuplicateAttemptAdminRecord[]>([]);
+  const [twinOverrides, setTwinOverrides] = useState<TwinOverrideAdminRecord[]>([]);
+  const [loadingDuplicates, setLoadingDuplicates] = useState(false);
+  const [authorizingTwinAppNo, setAuthorizingTwinAppNo] = useState<string | null>(null);
+  const [linkTwinAppNo, setLinkTwinAppNo] = useState('');
+  const [linkTwinNote, setLinkTwinNote] = useState('');
+  const [linkingTwin, setLinkingTwin] = useState(false);
+
+  const loadDuplicateLogs = useCallback(async () => {
+    setLoadingDuplicates(true);
+    try {
+      const res = await admissionService.getDuplicateLogs();
+      setDupAttempts(res.attempts || []);
+      setTwinOverrides(res.twinOverrides || []);
+    } catch {
+      // Ignore if endpoint unavailable
+    } finally {
+      setLoadingDuplicates(false);
+    }
+  }, []);
 
   const loadApplications = useCallback(async () => {
     setLoading(true);
@@ -593,6 +660,10 @@ export function AdmissionApplicationsManager({
     return () => window.clearTimeout(timer);
   }, [loadApplications]);
 
+  useEffect(() => {
+    void loadDuplicateLogs();
+  }, [loadDuplicateLogs]);
+
   const classOptions = useMemo(() => {
     const set = new Set<string>();
     for (const a of applications) {
@@ -605,6 +676,8 @@ export function AdmissionApplicationsManager({
     setSelected(app);
     setEditStatus(app.status);
     setEditRemarks(app.remarks || '');
+    setLinkTwinAppNo(app.linkedTwinApplicationNo || '');
+    setLinkTwinNote(app.twinNote || '');
   };
 
   const handleUpdateStatus = async () => {
@@ -628,6 +701,48 @@ export function AdmissionApplicationsManager({
       );
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleAuthorizeTwin = async (primaryApplicationNo: string) => {
+    if (!canEdit) return;
+    setAuthorizingTwinAppNo(primaryApplicationNo);
+    try {
+      await admissionService.authorizeTwinException({
+        primaryApplicationNo,
+        note: 'Twin exception approved by staff',
+      });
+      onFeedback(`Twin exception authorized for ${primaryApplicationNo}. One additional application can now be submitted.`);
+      await loadDuplicateLogs();
+    } catch (err) {
+      onFeedback(
+        err instanceof Error ? err.message : 'Unable to authorize twin exception.',
+        true
+      );
+    } finally {
+      setAuthorizingTwinAppNo(null);
+    }
+  };
+
+  const handleLinkTwin = async () => {
+    if (!selected || !canEdit || !linkTwinAppNo.trim()) return;
+    setLinkingTwin(true);
+    try {
+      const res = await admissionService.linkTwinApplications(
+        selected.applicationNo,
+        linkTwinAppNo.trim().toUpperCase(),
+        linkTwinNote.trim() || 'Linked twin application'
+      );
+      setSelected(res.application);
+      onFeedback(`Linked twin application ${linkTwinAppNo.trim().toUpperCase()} to ${selected.applicationNo}.`);
+      await loadApplications();
+    } catch (err) {
+      onFeedback(
+        err instanceof Error ? err.message : 'Unable to link twin applications.',
+        true
+      );
+    } finally {
+      setLinkingTwin(false);
     }
   };
 
@@ -803,6 +918,11 @@ export function AdmissionApplicationsManager({
                       <span className="block text-[10px] font-normal text-slate-500">
                         {app.session}
                       </span>
+                      {app.linkedTwinApplicationNo && (
+                        <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">
+                          Twin: {app.linkedTwinApplicationNo}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">{app.studentName}</p>
@@ -860,6 +980,121 @@ export function AdmissionApplicationsManager({
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* Staff Duplicate Attempts Log & Twin Exception Tools */}
+      <div className="no-print bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#0B1F4A]">
+                Duplicate Attempts Log &amp; Twin Exceptions ({dupAttempts.length})
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Blocked repeat submission attempts are logged automatically. Only authorized school staff can grant a rare twin exception.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDuplicateLogs()}
+            disabled={loadingDuplicates}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingDuplicates ? 'animate-spin' : ''}`} />
+            <span>Refresh Logs</span>
+          </button>
+        </div>
+
+        {dupAttempts.length === 0 ? (
+          <p className="text-xs text-slate-500 bg-[#F8FAFE] border border-slate-200 rounded-xl p-4">
+            No duplicate submission attempts recorded yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F4F7FB] text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th className="px-3.5 py-2.5">Attempted At</th>
+                  <th className="px-3.5 py-2.5">Student Name &amp; DOB</th>
+                  <th className="px-3.5 py-2.5">Matched App No.</th>
+                  <th className="px-3.5 py-2.5">Mobile</th>
+                  <th className="px-3.5 py-2.5">Step</th>
+                  {canEdit && <th className="px-3.5 py-2.5 text-right">Twin Override</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {dupAttempts.slice(0, 25).map((log) => (
+                  <tr key={log.id}>
+                    <td className="px-3.5 py-2.5 text-slate-500 whitespace-nowrap">
+                      {formatDateTime(log.attemptedAt)}
+                    </td>
+                    <td className="px-3.5 py-2.5">
+                      <span className="font-semibold text-[#0B1F4A]">{log.studentName}</span>
+                      <span className="block text-[11px] font-mono-tabular text-slate-500">
+                        DOB: {log.dob} · {log.session}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2.5 font-mono-tabular font-bold text-[#0B1F4A]">
+                      {log.matchedApplicationNo}
+                    </td>
+                    <td className="px-3.5 py-2.5 font-mono-tabular text-slate-600">
+                      {log.maskedMobile}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600">
+                      {log.source.replace('_', ' ')}
+                    </td>
+                    {canEdit && (
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                        {log.twinAuthorized ? (
+                          <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                            Twin Authorized
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={authorizingTwinAppNo === log.matchedApplicationNo}
+                            onClick={() => void handleAuthorizeTwin(log.matchedApplicationNo)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B1F4A] text-white text-[11px] font-semibold hover:bg-[#071535] disabled:opacity-50"
+                          >
+                            <Link2 className="w-3 h-3" />
+                            <span>
+                              {authorizingTwinAppNo === log.matchedApplicationNo
+                                ? 'Allowing...'
+                                : 'Allow Twin App'}
+                            </span>
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {twinOverrides.length > 0 && (
+          <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3.5 text-xs space-y-1.5">
+            <p className="font-bold text-indigo-900">
+              Authorized Twin Exceptions ({twinOverrides.length})
+            </p>
+            <div className="space-y-1">
+              {twinOverrides.slice(0, 8).map((ov) => (
+                <p key={ov.id} className="text-indigo-800">
+                  <span className="font-mono-tabular font-semibold">{ov.primaryApplicationNo}</span> —{' '}
+                  {ov.studentName} ({ov.dob}) ·{' '}
+                  {ov.usedApplicationNo
+                    ? `Used by ${ov.usedApplicationNo}`
+                    : 'Pending 2nd submission'}
+                </p>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -941,13 +1176,24 @@ export function AdmissionApplicationsManager({
                   </div>
                 )}
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500">Present Address:</span>{' '}
-                  <strong>{selected.presentAddress}</strong>
+                  <span className="text-slate-500">Current Address:</span>{' '}
+                  <strong>
+                    {formatStructuredAddress(selected.current_address, selected.presentAddress)}
+                  </strong>
                 </div>
                 <div className="sm:col-span-2">
                   <span className="text-slate-500">Permanent Address:</span>{' '}
-                  <strong>{selected.permanentAddress}</strong>
+                  <strong>
+                    {formatStructuredAddress(selected.permanent_address, selected.permanentAddress)}
+                  </strong>
                 </div>
+                {selected.linkedTwinApplicationNo && (
+                  <div className="sm:col-span-2 text-indigo-800">
+                    <span className="font-semibold">Linked Twin Application:</span>{' '}
+                    <strong className="font-mono-tabular">{selected.linkedTwinApplicationNo}</strong>
+                    {selected.twinNote ? ` (${selected.twinNote})` : ''}
+                  </div>
+                )}
               </div>
 
               {/* Parent / Guardian */}
@@ -1098,6 +1344,53 @@ export function AdmissionApplicationsManager({
                   </div>
                 )}
               </div>
+
+              {/* Staff Twin Link / Merge Tool */}
+              {canEdit && (
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Link2 className="w-4 h-4 text-[#0B1F4A]" />
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
+                      Staff Twin Link / Merge
+                    </h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Twin Application No.
+                      </label>
+                      <input
+                        type="text"
+                        value={linkTwinAppNo}
+                        onChange={(e) => setLinkTwinAppNo(e.target.value)}
+                        placeholder="GBSS-APP-2026-0002"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono-tabular"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Staff Note
+                      </label>
+                      <input
+                        type="text"
+                        value={linkTwinNote}
+                        onChange={(e) => setLinkTwinNote(e.target.value)}
+                        placeholder="Verified twin / merged record"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={linkingTwin || !linkTwinAppNo.trim()}
+                      onClick={() => void handleLinkTwin()}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B1F4A] text-white text-xs font-semibold hover:bg-[#071535] disabled:opacity-50"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>{linkingTwin ? 'Linking...' : 'Link Twin App'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

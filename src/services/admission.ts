@@ -52,6 +52,7 @@ export interface AdmissionSettings {
   introAs: string;
   classes: AdmissionClassSetting[];
   requiredDocuments: AdmissionRequiredDocSetting[];
+  districtSuggestions?: string[];
   updatedAt?: string;
 }
 
@@ -63,6 +64,33 @@ export interface PublicAdmissionSettings {
   erpConnected: boolean;
   classes: PublicAdmissionClassItem[];
   requiredDocuments: AdmissionRequiredDocSetting[];
+  districtSuggestions?: string[];
+}
+
+export interface DuplicateAttemptAdminRecord {
+  id: string;
+  attemptedAt: string;
+  studentName: string;
+  dob: string;
+  maskedMobile: string;
+  session: string;
+  matchedApplicationNo: string;
+  source: 'parents_step' | 'review_step' | 'submit';
+  ipAddress?: string;
+  twinAuthorized?: boolean;
+}
+
+export interface TwinOverrideAdminRecord {
+  id: string;
+  studentName: string;
+  dob: string;
+  maskedMobile: string;
+  session: string;
+  primaryApplicationNo: string;
+  note: string;
+  createdAt: string;
+  createdBy: string;
+  usedApplicationNo?: string;
 }
 
 export interface AdminApplicationsFilter {
@@ -287,6 +315,44 @@ export const admissionService = {
       {
         method: 'PATCH',
         body: JSON.stringify({ status, remarks }),
+      }
+    );
+  },
+
+  async getDuplicateLogs(): Promise<{
+    attempts: DuplicateAttemptAdminRecord[];
+    twinOverrides: TwinOverrideAdminRecord[];
+  }> {
+    return adminRequest<{
+      attempts: DuplicateAttemptAdminRecord[];
+      twinOverrides: TwinOverrideAdminRecord[];
+    }>('/api/admin/admissions/duplicates', { method: 'GET' });
+  },
+
+  async authorizeTwinException(payload: {
+    attemptId?: string;
+    primaryApplicationNo: string;
+    note?: string;
+  }): Promise<{ success: boolean; override: TwinOverrideAdminRecord }> {
+    return adminRequest<{ success: boolean; override: TwinOverrideAdminRecord }>(
+      '/api/admin/admissions/duplicates/allow-twin',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async linkTwinApplications(
+    applicationNo: string,
+    linkedTwinApplicationNo: string,
+    twinNote?: string
+  ): Promise<{ success: boolean; application: AdmissionApplicationRecord }> {
+    return adminRequest<{ success: boolean; application: AdmissionApplicationRecord }>(
+      `/api/admin/admissions/applications/${encodeURIComponent(applicationNo)}/link-twin`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ linkedTwinApplicationNo, twinNote }),
       }
     );
   },

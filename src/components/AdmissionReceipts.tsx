@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, Download, Printer } from 'lucide-react';
 import type { AdmissionReceiptData, FeePaymentReceiptData } from '../types/school';
 import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from '../config/branding';
 import { useApp } from '../context/AppContext';
+import { formatIndianRupees } from '../services/api';
 
 const DOC_TYPE_LABELS: Record<string, string> = {
   photo: 'Passport Photograph',
@@ -434,7 +435,7 @@ export function FeePaymentReceiptView({
       pdf.setTextColor(255, 255, 255);
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(11);
-      pdf.text('ADMISSION FEE PAYMENT RECEIPT', 105, 52, { align: 'center' });
+      pdf.text('YEARLY FEE PAYMENT RECEIPT', 105, 52, { align: 'center' });
 
       pdf.setTextColor(15, 23, 42);
       pdf.setFontSize(10);
@@ -469,11 +470,16 @@ export function FeePaymentReceiptView({
 
       pdf.setFont('helvetica', 'normal');
       pdf.setTextColor(15, 23, 42);
-      const heads = receipt.heads.length > 0 ? receipt.heads : [{ name: 'Admission Fee', amount: receipt.totalAmount ?? 0 }];
+      const heads =
+        receipt.heads.length > 0
+          ? receipt.heads
+          : receipt.totalAmount !== null
+            ? [{ name: 'Yearly Fee', amount: receipt.totalAmount }]
+            : [];
       for (const h of heads) {
         pdf.text(h.name, 24, y);
         pdf.text(
-          receipt.totalAmount !== null ? `INR ${h.amount.toLocaleString('en-IN')}` : 'Fee not set',
+          `INR ${h.amount.toLocaleString('en-IN')}`,
           186,
           y,
           { align: 'right' }
@@ -485,13 +491,24 @@ export function FeePaymentReceiptView({
       pdf.line(20, y, 190, y);
       y += 7;
       pdf.setFont('helvetica', 'bold');
-      pdf.text('Total Amount', 24, y);
+      pdf.text('Total Yearly Fee', 24, y);
       pdf.text(
         receipt.totalAmount !== null ? `INR ${receipt.totalAmount.toLocaleString('en-IN')}` : 'Fee not set',
         186,
         y,
         { align: 'right' }
       );
+      if (receipt.payableAtAdmission !== null && receipt.payableAtAdmission !== undefined) {
+        y += 7;
+        pdf.setFont('helvetica', 'normal');
+        pdf.text('Amount payable at admission', 24, y);
+        pdf.text(
+          `INR ${receipt.payableAtAdmission.toLocaleString('en-IN')}`,
+          186,
+          y,
+          { align: 'right' }
+        );
+      }
       y += 8;
       pdf.setFont('helvetica', 'italic');
       pdf.setFontSize(9.5);
@@ -652,31 +669,42 @@ export function FeePaymentReceiptView({
                   receipt.heads.map((h, i) => (
                     <tr key={`${h.name}-${i}`}>
                       <td className="px-4 py-2.5 text-slate-700">{h.name}</td>
-                      <td className="px-4 py-2.5 text-right font-mono-tabular font-semibold text-[#0B1F4A]">
-                        ₹{h.amount.toLocaleString('en-IN')}
+                      <td className="px-4 py-2.5 text-right font-semibold text-[#0B1F4A] tabular-nums">
+                        {formatIndianRupees(h.amount)}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td className="px-4 py-2.5 text-slate-700">Admission / Registration Fee</td>
-                    <td className="px-4 py-2.5 text-right font-mono-tabular font-semibold text-[#0B1F4A]">
+                    <td className="px-4 py-2.5 text-slate-700">Yearly Fee</td>
+                    <td className="px-4 py-2.5 text-right font-semibold text-[#0B1F4A] tabular-nums">
                       {receipt.totalAmount !== null
-                        ? `₹${receipt.totalAmount.toLocaleString('en-IN')}`
-                        : t.admissionPortal.feeNotSet}
+                        ? formatIndianRupees(receipt.totalAmount)
+                        : 'Fee for this class has not been set yet. Please contact the school office.'}
                     </td>
                   </tr>
                 )}
               </tbody>
-              <tfoot className="bg-[#F8FAFD] border-t-2 border-[#0B1F4A]/20">
+              <tfoot className="bg-[#FEF9E7] border-t-2 border-[#C9A227]/50">
                 <tr>
-                  <td className="px-4 py-3 font-bold text-[#0B1F4A]">Total Amount</td>
-                  <td className="px-4 py-3 text-right font-mono-tabular text-base font-bold text-[#0B1F4A]">
+                  <td className="px-4 py-3 font-bold text-[#0B1F4A]">Total Yearly Fee</td>
+                  <td className="px-4 py-3 text-right text-base font-bold text-[#0B1F4A] tabular-nums">
                     {receipt.totalAmount !== null
-                      ? `₹${receipt.totalAmount.toLocaleString('en-IN')}`
-                      : t.admissionPortal.feeNotSet}
+                      ? formatIndianRupees(receipt.totalAmount)
+                      : 'Fee not set'}
                   </td>
                 </tr>
+                {receipt.payableAtAdmission !== null &&
+                  receipt.payableAtAdmission !== undefined && (
+                    <tr className="border-t border-[#C9A227]/30 text-xs">
+                      <td className="px-4 py-2 font-semibold text-[#0B1F4A]">
+                        Amount payable at admission
+                      </td>
+                      <td className="px-4 py-2 text-right font-bold text-[#0B1F4A] tabular-nums">
+                        {formatIndianRupees(receipt.payableAtAdmission)}
+                      </td>
+                    </tr>
+                  )}
               </tfoot>
             </table>
           </div>

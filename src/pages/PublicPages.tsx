@@ -26,6 +26,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { erpService } from '../services/erp';
 import { admissionService, type PublicAdmissionSettings } from '../services/admission';
+import { normalizeAdmissionClassName } from '../services/api';
 import type { NoticeItem } from '../types/school';
 import { EmptyState } from '../components/SchoolCrest';
 import { SafeRichText } from '../utils/richText';
@@ -737,7 +738,7 @@ export function AdmissionsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-bold text-[#0B1F4A]">
-                            {lang === 'as' ? cls.nameAs || cls.nameEn : cls.nameEn}
+                            {lang === 'as' ? cls.nameAs || cls.nameEn : normalizeAdmissionClassName(cls.nameEn)}
                           </h3>
                           <p className="text-[11px] text-slate-500">{cls.stage}</p>
                         </div>

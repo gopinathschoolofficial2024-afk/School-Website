@@ -10,8 +10,12 @@ import {
 import { useApp } from '../context/AppContext';
 import { PrintableAdmissionForm } from '../components/PrintableAdmissionForm';
 import {
+  formatFeeUpdatedDate,
+  formatIndianRupees,
+  formatStructuredAddress,
   getAdmissionConfig,
   getSubmittedAcknowledgement,
+  normalizeAdmissionClassName,
   type AdmissionConfig,
   type SubmittedApplication,
 } from '../services/api';
@@ -75,6 +79,20 @@ export function OnlineAdmissionSuccessPage() {
       active = false;
     };
   }, [appNo]);
+
+  useEffect(() => {
+    if (!record || !config) return;
+    try {
+      const autoPrintAppNo = window.sessionStorage.getItem('gbss_autoprint_receipt');
+      if (autoPrintAppNo === record.applicationNo) {
+        window.sessionStorage.removeItem('gbss_autoprint_receipt');
+        setPrintView('acknowledgement');
+        setPendingPrint(true);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [record, config]);
 
   if (loading) {
     return (
@@ -283,7 +301,7 @@ export function OnlineAdmissionSuccessPage() {
                     Applied Class
                   </th>
                   <td className="px-3 py-2 font-bold">
-                    {record.data.className}
+                    {normalizeAdmissionClassName(record.data.className)}
                     {record.data.stream ? ` (${record.data.stream})` : ''}
                   </td>
                 </tr>
@@ -374,7 +392,10 @@ export function OnlineAdmissionSuccessPage() {
                   Current Address
                 </th>
                 <td colSpan={3} className="px-3 py-2">
-                  {record.data.currentAddress}
+                  {formatStructuredAddress(
+                    record.data.current_address,
+                    record.data.currentAddress
+                  )}
                 </td>
               </tr>
               <tr className="border-b border-slate-200">
@@ -382,8 +403,10 @@ export function OnlineAdmissionSuccessPage() {
                   Permanent Address
                 </th>
                 <td colSpan={3} className="px-3 py-2">
-                  {record.data.permanentAddress}, {record.data.district},{' '}
-                  {record.data.state} – {record.data.pinCode}
+                  {formatStructuredAddress(
+                    record.data.permanent_address,
+                    record.data.permanentAddress
+                  )}
                 </td>
               </tr>
               <tr>
@@ -416,6 +439,66 @@ export function OnlineAdmissionSuccessPage() {
               </ul>
             )}
           </div>
+
+          {/* Yearly Fee Summary (when returned by ERP) */}
+          {record.yearlyFee && (
+            <div className="border border-slate-300 overflow-hidden text-xs print:text-[9.5pt]">
+              <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 font-bold text-[#0B1F4A]">
+                Yearly Fee for {normalizeAdmissionClassName(record.data.className)} (Session{' '}
+                {record.yearlyFee.session || record.data.session})
+              </div>
+              {record.yearlyFee.feeSet ? (
+                <div>
+                  {record.yearlyFee.heads.length > 0 && (
+                    <div className="divide-y divide-slate-100">
+                      {record.yearlyFee.heads.map((h, idx) => (
+                        <div
+                          key={h.id || `${h.name}-${idx}`}
+                          className="px-3 py-2 flex items-start justify-between gap-4"
+                        >
+                          <span className="text-slate-700 min-w-0 break-words">{h.name}</span>
+                          <span className="shrink-0 text-right font-semibold text-[#0B1F4A] tabular-nums">
+                            {formatIndianRupees(h.amount)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="px-3 py-2 bg-[#FEF9E7] border-t border-[#C9A227]/45 space-y-1">
+                    <div className="flex items-center justify-between gap-4 font-bold text-[#0B1F4A]">
+                      <span>Total Yearly Fee</span>
+                      <span className="tabular-nums">
+                        {record.yearlyFee.totalYearlyFee !== null
+                          ? formatIndianRupees(record.yearlyFee.totalYearlyFee)
+                          : '—'}
+                      </span>
+                    </div>
+                    {record.yearlyFee.payableAtAdmission !== null &&
+                      record.yearlyFee.payableAtAdmission !== undefined && (
+                        <div className="flex items-center justify-between gap-4 text-slate-800">
+                          <span>Amount payable at admission</span>
+                          <span className="font-semibold tabular-nums">
+                            {formatIndianRupees(record.yearlyFee.payableAtAdmission)}
+                          </span>
+                        </div>
+                      )}
+                  </div>
+                  <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] print:text-[9pt] text-slate-600">
+                    {(() => {
+                      const updated = formatFeeUpdatedDate(record.yearlyFee.updatedAt);
+                      return updated
+                        ? `Fee as set by the school (updated ${updated})`
+                        : 'Fee as set by the school';
+                    })()}
+                  </div>
+                </div>
+              ) : (
+                <p className="px-3 py-2.5 text-slate-700">
+                  Fee for this class has not been set yet. Please contact the school office.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Keep Application No. Instructions */}
           <div className="border-t border-slate-300 pt-3 text-xs print:text-[9pt] text-slate-700 space-y-1.5">

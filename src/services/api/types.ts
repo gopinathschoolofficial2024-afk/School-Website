@@ -14,19 +14,26 @@ export interface BilingualText {
   as: string;
 }
 
-export interface AdmissionClassFees {
-  admissionFee?: number | null;
-  tuitionFee?: number | null;
-  otherFee?: number | null;
-  total?: number | null;
-  note?: string;
-  noteAs?: string;
-  feeFileUrl?: string;
-  isSample?: boolean;
+export interface AdmissionYearlyFeeHead {
+  id?: string;
+  name: string;
+  amount: number;
+}
+
+export interface AdmissionYearlyFeeResponse {
+  feeSet: boolean;
+  session: string;
+  classId: string;
+  className?: string;
+  heads: AdmissionYearlyFeeHead[];
+  totalYearlyFee: number | null;
+  payableAtAdmission: number | null;
+  updatedAt: string | null;
 }
 
 export interface AdmissionClassOption {
   id: string;
+  name: string;
   nameEn: string;
   nameAs: string;
   stageEn: string;
@@ -40,7 +47,6 @@ export interface AdmissionClassOption {
   streams?: string[];
   minAgeYears?: number;
   maxAgeYears?: number;
-  fees?: AdmissionClassFees | null;
 }
 
 export interface RequiredDocConfig {
@@ -60,6 +66,15 @@ export interface AdmissionHelplineConfig {
   timingsAs: string;
 }
 
+export interface StructuredAddress {
+  village: string;
+  post_office: string;
+  police_station: string;
+  district: string;
+  state: string;
+  pin_code: string | null;
+}
+
 export interface AdmissionConfig {
   schoolNameEn: string;
   schoolNameAs: string;
@@ -77,6 +92,7 @@ export interface AdmissionConfig {
   instructions: BilingualText[];
   classes: AdmissionClassOption[];
   requiredDocuments: RequiredDocConfig[];
+  districtSuggestions?: string[];
   helpline: AdmissionHelplineConfig;
   fileLimits: {
     photoMaxBytes: number;
@@ -117,13 +133,16 @@ export interface AdmissionDraftData {
   guardianName: string;
   email: string;
   alternateMobile: string;
-  // Step 4: Address
-  currentAddress: string;
+  // Step 4: Address (structured)
+  current_address: StructuredAddress;
   sameAsCurrent: boolean;
-  permanentAddress: string;
-  pinCode: string;
-  district: string;
-  state: string;
+  permanent_address: StructuredAddress;
+  // Legacy string fields retained optional for backward-compatible localStorage migration
+  currentAddress?: string;
+  permanentAddress?: string;
+  pinCode?: string;
+  district?: string;
+  state?: string;
   // Step 5: Previous School & Documents
   previousSchoolName: string;
   previousClass: string;
@@ -154,9 +173,12 @@ export interface SubmitApplicationInput {
   guardianName?: string;
   email?: string;
   alternateMobile?: string;
+  current_address: StructuredAddress;
+  permanent_address: StructuredAddress;
+  sameAsCurrent?: boolean;
   currentAddress: string;
   permanentAddress: string;
-  pinCode: string;
+  pinCode: string | null;
   district: string;
   state: string;
   previousSchoolName?: string;
@@ -178,6 +200,9 @@ export interface SubmittedApplication {
   approvedSection?: string;
   approvedAdmissionNo?: string;
   duplicateWarning?: boolean;
+  linkedTwinApplicationNo?: string;
+  twinNote?: string;
+  yearlyFee?: AdmissionYearlyFeeResponse | null;
   data: Omit<SubmitApplicationInput, 'captchaToken'>;
 }
 
@@ -189,9 +214,58 @@ export interface SubmitApplicationResult {
   acknowledgement: SubmittedApplication;
 }
 
+export interface DuplicateMatchSummary {
+  applicationNo: string;
+  studentName: string;
+  className: string;
+  session: string;
+  submittedAt: string;
+}
+
+export interface DuplicateCheckInput {
+  studentName: string;
+  dob: string;
+  fatherMobile: string;
+  session?: string;
+  source?: 'parents_step' | 'review_step';
+  captchaToken?: string | null;
+}
+
+export interface DuplicateCheckResult {
+  duplicate: boolean;
+  match?: DuplicateMatchSummary;
+  requiresCaptcha?: boolean;
+  staffTwinOverrideActive?: boolean;
+}
+
+export interface DuplicateAttemptLog {
+  id: string;
+  attemptedAt: string;
+  studentName: string;
+  dob: string;
+  maskedMobile: string;
+  session: string;
+  matchedApplicationNo: string;
+  source: 'parents_step' | 'review_step' | 'submit';
+  ipAddress?: string;
+}
+
+export interface StaffTwinException {
+  id: string;
+  studentNameNormalized: string;
+  dob: string;
+  fatherMobile: string;
+  session: string;
+  primaryApplicationNo: string;
+  note: string;
+  createdAt: string;
+  usedApplicationNo?: string;
+}
+
 export interface DuplicateHintResult {
   possibleDuplicate: boolean;
   matchingApplicationNos: string[];
+  match?: DuplicateMatchSummary;
 }
 
 export interface TrackApplicationInput {
@@ -378,6 +452,7 @@ export interface ChangePasswordResult {
 
 export interface AdmissionApiAdapter {
   getAdmissionConfig(): Promise<AdmissionConfig>;
+  checkDuplicate(input: DuplicateCheckInput): Promise<DuplicateCheckResult>;
   checkDuplicateHint(
     studentName: string,
     dob: string,

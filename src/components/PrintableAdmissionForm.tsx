@@ -1,5 +1,12 @@
 import React from 'react';
-import type { AdmissionConfig, SubmittedApplication } from '../services/api';
+import {
+  formatFeeUpdatedDate,
+  formatIndianRupees,
+  formatStructuredAddress,
+  normalizeAdmissionClassName,
+  type AdmissionConfig,
+  type SubmittedApplication,
+} from '../services/api';
 
 function formatReadableDateTime(iso: string): string {
   const d = new Date(iso);
@@ -104,7 +111,7 @@ export function PrintableAdmissionForm({
             <div className="px-2.5 py-1.5 border-b border-slate-200">
               <span className="text-slate-500 font-semibold">Applied Class: </span>
               <strong className="text-[#0B1F4A]">
-                {record.data.className}
+                {normalizeAdmissionClassName(record.data.className)}
                 {record.data.stream ? ` (${record.data.stream})` : ''}
               </strong>
             </div>
@@ -205,13 +212,20 @@ export function PrintableAdmissionForm({
           <div className="divide-y divide-slate-200 text-[11.5px] print:text-[9pt]">
             <div className="px-2.5 py-1.5">
               <span className="text-slate-500 font-semibold">Current Address: </span>
-              <span>{record.data.currentAddress}</span>
+              <span>
+                {formatStructuredAddress(
+                  record.data.current_address,
+                  record.data.currentAddress
+                )}
+              </span>
             </div>
             <div className="px-2.5 py-1.5">
               <span className="text-slate-500 font-semibold">Permanent Address: </span>
               <span>
-                {record.data.permanentAddress}, {record.data.district},{' '}
-                {record.data.state} – {record.data.pinCode}
+                {formatStructuredAddress(
+                  record.data.permanent_address,
+                  record.data.permanentAddress
+                )}
               </span>
             </div>
             <div className="px-2.5 py-1.5">
@@ -252,6 +266,66 @@ export function PrintableAdmissionForm({
           )}
         </div>
       </div>
+
+      {/* Section 5: Yearly Fee (when returned by ERP) */}
+      {record.yearlyFee && (
+        <div className="border border-slate-300">
+          <div className="bg-[#0B1F4A]/8 border-b border-slate-300 px-2.5 py-1 text-[11px] print:text-[9pt] font-bold uppercase tracking-wider text-[#0B1F4A]">
+            5. Yearly Fee for {normalizeAdmissionClassName(record.data.className)} (Session{' '}
+            {record.yearlyFee.session || record.data.session})
+          </div>
+          {record.yearlyFee.feeSet ? (
+            <div className="text-[11.5px] print:text-[9pt]">
+              {record.yearlyFee.heads.length > 0 && (
+                <div className="divide-y divide-slate-200">
+                  {record.yearlyFee.heads.map((h, idx) => (
+                    <div
+                      key={h.id || `${h.name}-${idx}`}
+                      className="px-2.5 py-1.5 flex items-start justify-between gap-4"
+                    >
+                      <span className="text-slate-700 min-w-0 break-words">{h.name}</span>
+                      <span className="shrink-0 text-right font-semibold text-[#0B1F4A] tabular-nums">
+                        {formatIndianRupees(h.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="px-2.5 py-1.5 bg-[#FEF9E7] border-t border-[#C9A227]/45 space-y-1">
+                <div className="flex items-center justify-between gap-4 font-bold text-[#0B1F4A]">
+                  <span>Total Yearly Fee</span>
+                  <span className="tabular-nums">
+                    {record.yearlyFee.totalYearlyFee !== null
+                      ? formatIndianRupees(record.yearlyFee.totalYearlyFee)
+                      : '—'}
+                  </span>
+                </div>
+                {record.yearlyFee.payableAtAdmission !== null &&
+                  record.yearlyFee.payableAtAdmission !== undefined && (
+                    <div className="flex items-center justify-between gap-4 text-slate-800">
+                      <span>Amount payable at admission</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatIndianRupees(record.yearlyFee.payableAtAdmission)}
+                      </span>
+                    </div>
+                  )}
+              </div>
+              <div className="px-2.5 py-1 bg-slate-50 border-t border-slate-200 text-[10.5px] print:text-[8.5pt] text-slate-600">
+                {(() => {
+                  const updated = formatFeeUpdatedDate(record.yearlyFee.updatedAt);
+                  return updated
+                    ? `Fee as set by the school (updated ${updated})`
+                    : 'Fee as set by the school';
+                })()}
+              </div>
+            </div>
+          ) : (
+            <p className="px-2.5 py-1.5 text-[11.5px] print:text-[9pt] text-slate-700">
+              Fee for this class has not been set yet. Please contact the school office.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Declaration & Signature Lines */}
       {showDeclaration && (

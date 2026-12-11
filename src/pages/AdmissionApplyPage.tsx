@@ -19,11 +19,15 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { erpService, type AdmissionCaptchaChallenge } from '../services/erp';
+import {
+  formatIndianRupees,
+  getAdmissionClassFee,
+  type AdmissionYearlyFeeResponse,
+} from '../services/api';
 import type {
   AdmissionApplicationRecord,
   AdmissionDocumentRecord,
   AdmissionDocumentType,
-  AdmissionFeeStructureResponse,
   AdmissionReceiptData,
   FeePaymentReceiptData,
   OpenAdmissionClass,
@@ -32,6 +36,7 @@ import {
   AdmissionApplicationReceiptView,
   FeePaymentReceiptView,
 } from '../components/AdmissionReceipts';
+import { YearlyFeeCard } from '../components/YearlyFeeCard';
 
 const DRAFT_STORAGE_KEY = 'gbss_admission_draft_v1';
 
@@ -186,9 +191,13 @@ export function AdmissionApplyPage() {
   const [aadhaar, setAadhaar] = useState('');
   const [showAadhaar, setShowAadhaar] = useState(false);
 
-  // Fee Structure from ERP
-  const [feeInfo, setFeeInfo] = useState<AdmissionFeeStructureResponse | null>(null);
-  const [loadingFee, setLoadingFee] = useState(false);
+  // Yearly Fee from ERP
+  const [feeState, setFeeState] = useState<{
+    status: 'idle' | 'loading' | 'loaded' | 'error';
+    classId: string;
+    data: AdmissionYearlyFeeResponse | null;
+  }>({ status: 'idle', classId: '', data: null });
+  const [feeRetryNonce, setFeeRetryNonce] = useState(0);
 
   // OTP state (Step 3)
   const [otpChallengeId, setOtpChallengeId] = useState<string | null>(null);
@@ -260,29 +269,39 @@ export function AdmissionApplyPage() {
     [openClasses, draft.classId, draft.className]
   );
 
-  // Fetch ERP fee structure when class/stream changes
+  // Fetch ERP yearly fee when class changes
   useEffect(() => {
-    if (!draft.session || !draft.className) {
-      setFeeInfo(null);
+    if (!draft.classId) {
+      setFeeState({ status: 'idle', classId: '', data: null });
       return;
     }
+    const controller = new AbortController();
     let active = true;
-    setLoadingFee(true);
-    erpService
-      .getFeeStructure(draft.session, draft.className, draft.stream || undefined)
+    const targetId = draft.classId;
+    setFeeState({ status: 'loading', classId: targetId, data: null });
+
+    getAdmissionClassFee(targetId, controller.signal)
       .then((res) => {
-        if (active) setFeeInfo(res);
+        if (active) setFeeState({ status: 'loaded', classId: targetId, data: res });
       })
-      .catch(() => {
-        if (active) setFeeInfo(null);
-      })
-      .finally(() => {
-        if (active) setLoadingFee(false);
+      .catch((err) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
+        setFeeState({ status: 'error', classId: targetId, data: null });
       });
+
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [draft.session, draft.className, draft.stream]);
+  }, [draft.classId, feeRetryNonce]);
+
+  const effectiveFeeStatus: 'idle' | 'loading' | 'loaded' | 'error' = !draft.classId
+    ? 'idle'
+    : feeState.classId !== draft.classId
+      ? 'loading'
+      : feeState.status;
+  const activeYearlyFee =
+    draft.classId && feeState.classId === draft.classId ? feeState.data : null;
 
   const loadCaptcha = async () => {
     try {
@@ -558,7 +577,7 @@ export function AdmissionApplyPage() {
             amount: res.amountPaise,
             currency: res.currency || 'INR',
             name: 'Gopinath Bordoloi Sr. Sec. School, Paglahat',
-            description: `Admission Fee - ${submittedApp.applicationNo}`,
+            description: `Yearly Fee - ${submittedApp.applicationNo}`,
             order_id: res.orderId,
             prefill: {
               name: submittedApp.guardianName,
@@ -791,37 +810,17 @@ export function AdmissionApplyPage() {
               </div>
             )}
 
-            {/* Live ERP Admission Fee Preview */}
-            {draft.className && (
-              <div className="rounded-xl bg-[#F4F7FB] border border-[#0B1F4A]/15 p-4 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
-                  {lang === 'as' ? 'নামভৰ্তি / পঞ্জীয়ন মাচুল' : 'Admission / Registration Fee (ERP)'}
-                </p>
-                {loadingFee ? (
-                  <p className="text-xs text-slate-500">{t.common.loading}</p>
-                ) : feeInfo && feeInfo.configured && feeInfo.totalAmount !== null ? (
-                  <div className="space-y-1.5 text-xs">
-                    {feeInfo.heads.map((h, i) => (
-                      <div key={i} className="flex justify-between text-slate-700">
-                        <span>{h.name}</span>
-                        <span className="font-mono-tabular font-semibold">
-                          ₹{h.amount.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    ))}
-                    <div className="pt-1.5 border-t border-slate-200 flex justify-between font-bold text-[#0B1F4A]">
-                      <span>Total Admission Fee</span>
-                      <span className="font-mono-tabular">
-                        ₹{feeInfo.totalAmount.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs font-medium text-amber-800">
-                    {t.admissionPortal.feeNotSet}
-                  </p>
-                )}
-              </div>
+            {/* Live ERP Yearly Fee Preview */}
+            {draft.classId && (
+              <YearlyFeeCard
+                lang={lang}
+                classNameEn={selectedClassObj?.nameEn || draft.className}
+                classNameAs={selectedClassObj?.nameAs}
+                session={draft.session || activeSession}
+                status={effectiveFeeStatus}
+                fee={activeYearlyFee}
+                onRetry={() => setFeeRetryNonce((n) => n + 1)}
+              />
             )}
 
             <div className="flex justify-end">
@@ -1408,6 +1407,27 @@ export function AdmissionApplyPage() {
                   {draft.session} · <strong>{draft.className}</strong>
                   {draft.stream ? ` (${draft.stream})` : ''}
                 </p>
+                {activeYearlyFee?.feeSet && (
+                  <div className="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-700">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-bold text-[#0B1F4A]">Total Yearly Fee</span>
+                      <span className="font-bold text-[#0B1F4A] tabular-nums">
+                        {activeYearlyFee.totalYearlyFee !== null
+                          ? formatIndianRupees(activeYearlyFee.totalYearlyFee)
+                          : '—'}
+                      </span>
+                    </div>
+                    {activeYearlyFee.payableAtAdmission !== null &&
+                      activeYearlyFee.payableAtAdmission !== undefined && (
+                        <div className="flex items-center justify-between gap-4">
+                          <span>Amount payable at admission</span>
+                          <span className="font-semibold text-[#0B1F4A] tabular-nums">
+                            {formatIndianRupees(activeYearlyFee.payableAtAdmission)}
+                          </span>
+                        </div>
+                      )}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-200 p-4 space-y-2">
@@ -1578,10 +1598,15 @@ export function AdmissionApplyPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
-                          Admission / Registration Fee Payment
+                          Yearly Fee Payment
                         </p>
-                        <p className="text-sm font-semibold text-slate-800 mt-0.5">
-                          {`Total Payable: ₹${submittedApp.feeAmount.toLocaleString('en-IN')}`}
+                        <p className="text-sm font-semibold text-slate-800 mt-0.5 tabular-nums">
+                          {`Total Payable: ${formatIndianRupees(
+                            submittedApp.payableAtAdmission !== null &&
+                              submittedApp.payableAtAdmission !== undefined
+                              ? submittedApp.payableAtAdmission
+                              : submittedApp.feeAmount
+                          )}`}
                         </p>
                       </div>
 
@@ -1618,8 +1643,8 @@ export function AdmissionApplyPage() {
               {(submittedApp.feeAmount === null || submittedApp.feeAmount <= 0) && (
                 <p className="text-xs text-slate-600 bg-[#F4F7FB] border border-slate-200 rounded-xl px-4 py-3">
                   {lang === 'as'
-                    ? 'এই শ্ৰেণীৰ বাবে অনলাইন মাচুল এতিয়া নিৰ্ধাৰিত হোৱা নাই। বিদ্যালয়ৰ কাৰ্যালয়ে পৰৱৰ্তী নিৰ্দেশনা জনাব। তলৰ আবেদন ৰচিদখন প্ৰিণ্ট বা সংৰক্ষণ কৰক।'
-                    : 'No online admission fee is currently required for this class. The school office will inform you about applicable fees during verification. Please print or save your Application Receipt below.'}
+                    ? 'এই শ্ৰেণীৰ বাবে মাচুল এতিয়াও নিৰ্ধাৰণ কৰা হোৱা নাই। অনুগ্ৰহ কৰি বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক।'
+                    : 'Fee for this class has not been set yet. Please contact the school office.'}
                 </p>
               )}
 

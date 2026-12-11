@@ -35,6 +35,15 @@ export interface EncryptedAadhaar {
   cipher: string;
 }
 
+export interface StructuredAddressRecord {
+  village: string;
+  post_office: string;
+  police_station: string;
+  district: string;
+  state: string;
+  pin_code: string | null;
+}
+
 export interface StoredAdmissionApplication {
   applicationNo: string;
   session: string;
@@ -49,6 +58,8 @@ export interface StoredAdmissionApplication {
   nationality: string;
   aadhaarEncrypted?: EncryptedAadhaar;
   aadhaarMasked?: string;
+  current_address?: StructuredAddressRecord;
+  permanent_address?: StructuredAddressRecord;
   presentAddress: string;
   permanentAddress: string;
   previousSchool?: string;
@@ -64,9 +75,13 @@ export interface StoredAdmissionApplication {
   documents: StoredAdmissionDoc[];
   status: AdmissionApplicationStatus;
   remarks?: string;
+  linkedTwinApplicationNo?: string;
+  twinNote?: string;
   paymentStatus: AdmissionPaymentStatus;
   feeHeads: AdmissionFeeHead[];
   feeAmount: number | null;
+  payableAtAdmission?: number | null;
+  feeUpdatedAt?: string | null;
   paymentMode?: 'Online' | 'School Office' | null;
   gatewayOrderId?: string | null;
   transactionRef?: string | null;
@@ -78,12 +93,42 @@ export interface StoredAdmissionApplication {
   updatedAt: string;
 }
 
+export interface DuplicateAttemptLogRecord {
+  id: string;
+  attemptedAt: string;
+  studentName: string;
+  dob: string;
+  guardianMobile: string;
+  maskedMobile: string;
+  session: string;
+  matchedApplicationNo: string;
+  source: 'parents_step' | 'review_step' | 'submit';
+  ipAddress?: string;
+}
+
+export interface TwinOverrideRecord {
+  id: string;
+  studentNameNormalized: string;
+  studentName: string;
+  dob: string;
+  guardianMobile: string;
+  maskedMobile: string;
+  session: string;
+  primaryApplicationNo: string;
+  note: string;
+  createdAt: string;
+  createdBy: string;
+  usedApplicationNo?: string;
+}
+
 interface AdmissionStore {
   appSequence: number;
   receiptSequence: number;
   officeRefSequence: number;
   pendingDocs: StoredAdmissionDoc[];
   applications: StoredAdmissionApplication[];
+  duplicateAttempts: DuplicateAttemptLogRecord[];
+  twinOverrides: TwinOverrideRecord[];
 }
 
 interface CaptchaChallenge {
@@ -129,6 +174,7 @@ export interface AdmissionSettingsStore {
   introAs: string;
   classes: AdmissionClassSetting[];
   requiredDocuments: AdmissionRequiredDocSetting[];
+  districtSuggestions: string[];
   updatedAt: string;
 }
 
@@ -194,10 +240,131 @@ function sanitizeText(val: unknown, maxLen = 200): string {
     .slice(0, maxLen);
 }
 
+const DEFAULT_DISTRICT_SUGGESTIONS = [
+  'Dhubri',
+  'South Salmara-Mankachar',
+  'Kokrajhar',
+  'Chirang',
+  'Bongaigaon',
+  'Goalpara',
+  'Barpeta',
+  'Bajali',
+  'Baksa',
+  'Nalbari',
+  'Tamulpur',
+  'Kamrup',
+  'Kamrup Metro',
+  'Darrang',
+  'Udalguri',
+  'Morigaon',
+  'Nagaon',
+  'Hojai',
+  'Sonitpur',
+  'Biswanath',
+  'Lakhimpur',
+  'Dhemaji',
+  'Golaghat',
+  'Jorhat',
+  'Majuli',
+  'Sivasagar',
+  'Charaideo',
+  'Dibrugarh',
+  'Tinsukia',
+  'Karbi Anglong',
+  'West Karbi Anglong',
+  'Dima Hasao',
+  'Cachar',
+  'Hailakandi',
+  'Sribhumi (Karimganj)',
+  'Cooch Behar',
+  'Alipurduar',
+];
+
+const ADDRESS_FIELD_MAX_LENGTH = 80;
+const ADDRESS_ALLOWED_REGEX = /^[\p{L}\p{M}\d\s.,\-\/()'&]+$/u;
+
+function sanitizeAddressField(val: unknown): string {
+  return sanitizeText(val, ADDRESS_FIELD_MAX_LENGTH);
+}
+
+function parseStructuredAddress(
+  raw: unknown,
+  sectionLabel: string
+): { value?: StructuredAddressRecord; error?: string } {
+  if (!raw || typeof raw !== 'object') {
+    return { error: `${sectionLabel} details are required.` };
+  }
+  const obj = raw as Record<string, unknown>;
+  const village = sanitizeAddressField(obj.village);
+  const post_office = sanitizeAddressField(obj.post_office);
+  const police_station = sanitizeAddressField(obj.police_station);
+  const district = sanitizeAddressField(obj.district);
+  const state = sanitizeAddressField(obj.state) || 'Assam';
+  const rawPin = typeof obj.pin_code === 'string' ? obj.pin_code.trim() : '';
+
+  const checks: Array<[string, string]> = [
+    ['Village / Town / Ward', village],
+    ['Post Office', post_office],
+    ['Police Station', police_station],
+    ['District', district],
+    ['State', state],
+  ];
+  for (const [label, val] of checks) {
+    if (!val) {
+      return { error: `${label} is required in ${sectionLabel}.` };
+    }
+    if (val.length > ADDRESS_FIELD_MAX_LENGTH) {
+      return { error: `${label} must be at most ${ADDRESS_FIELD_MAX_LENGTH} characters.` };
+    }
+    if (!ADDRESS_ALLOWED_REGEX.test(val)) {
+      return { error: `${label} contains unsupported special characters.` };
+    }
+  }
+
+  let pin_code: string | null = null;
+  if (rawPin.length > 0) {
+    if (!/^\d{6}$/.test(rawPin)) {
+      return { error: 'PIN Code must be 6 digits' };
+    }
+    pin_code = rawPin;
+  }
+
+  return {
+    value: {
+      village,
+      post_office,
+      police_station,
+      district,
+      state,
+      pin_code,
+    },
+  };
+}
+
+function formatStructuredAddressRecord(addr: StructuredAddressRecord): string {
+  const parts = [
+    `Vill: ${addr.village}`,
+    `P.O.: ${addr.post_office}`,
+    `P.S.: ${addr.police_station}`,
+    `Dist.: ${addr.district}`,
+    `State: ${addr.state}`,
+  ];
+  if (addr.pin_code) {
+    parts.push(`PIN: ${addr.pin_code}`);
+  }
+  return parts.join(', ');
+}
+
 function normalizeMobile(mobile: unknown): string {
   if (typeof mobile !== 'string') return '';
   const digits = mobile.replace(/\D/g, '');
   return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function maskMobileNumber(mobile: string): string {
+  const clean = normalizeMobile(mobile);
+  if (clean.length < 4) return '******';
+  return `${'*'.repeat(Math.max(0, clean.length - 4))}${clean.slice(-4)}`;
 }
 
 function normalizeName(name: string): string {
@@ -415,6 +582,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         officeRefSequence: 0,
         pendingDocs: [],
         applications: [],
+        duplicateAttempts: [],
+        twinOverrides: [],
       };
       fs.writeFileSync(STORE_PATH, JSON.stringify(init, null, 2), 'utf8');
       return init;
@@ -426,7 +595,23 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       officeRefSequence: raw.officeRefSequence || 0,
       pendingDocs: Array.isArray(raw.pendingDocs) ? raw.pendingDocs : [],
       applications: Array.isArray(raw.applications) ? raw.applications : [],
+      duplicateAttempts: Array.isArray(raw.duplicateAttempts) ? raw.duplicateAttempts : [],
+      twinOverrides: Array.isArray(raw.twinOverrides) ? raw.twinOverrides : [],
     };
+  }
+
+  function appendDuplicateAttemptLog(
+    store: AdmissionStore,
+    entry: Omit<DuplicateAttemptLogRecord, 'id' | 'attemptedAt'>
+  ) {
+    store.duplicateAttempts.unshift({
+      ...entry,
+      id: `DUP-${crypto.randomBytes(8).toString('hex')}`,
+      attemptedAt: new Date().toISOString(),
+    });
+    if (store.duplicateAttempts.length > 250) {
+      store.duplicateAttempts = store.duplicateAttempts.slice(0, 250);
+    }
   }
 
   const SETTINGS_PATH = path.resolve(deps.dataDir, 'admissionSettings.json');
@@ -496,6 +681,7 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       introAs: sanitizeText(site?.admissions?.statusNoteAs, 300),
       classes: defaultClasses,
       requiredDocuments: existingDocs,
+      districtSuggestions: [...DEFAULT_DISTRICT_SUGGESTIONS],
       updatedAt: new Date().toISOString(),
     };
   }
@@ -509,6 +695,11 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     try {
       const raw = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf8')) as Partial<AdmissionSettingsStore>;
       const fallback = buildDefaultAdmissionSettings();
+      const rawDistricts = Array.isArray(raw.districtSuggestions)
+        ? raw.districtSuggestions
+            .map((d) => sanitizeAddressField(d))
+            .filter(Boolean)
+        : [];
       return {
         activeSession: sanitizeText(raw.activeSession, 30) || fallback.activeSession,
         lastDate: sanitizeText(raw.lastDate, 30),
@@ -518,6 +709,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         requiredDocuments: Array.isArray(raw.requiredDocuments)
           ? raw.requiredDocuments
           : fallback.requiredDocuments,
+        districtSuggestions:
+          rawDistricts.length > 0 ? rawDistricts : fallback.districtSuggestions,
         updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : fallback.updatedAt,
       };
     } catch {
@@ -588,6 +781,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       religionOrCategory: app.religionOrCategory,
       nationality: app.nationality,
       aadhaarMasked: app.aadhaarMasked,
+      current_address: app.current_address,
+      permanent_address: app.permanent_address,
       presentAddress: app.presentAddress,
       permanentAddress: app.permanentAddress,
       previousSchool: app.previousSchool,
@@ -603,9 +798,13 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       documents: (app.documents || []).map(toPublicDoc),
       status: app.status,
       remarks: app.remarks,
+      linkedTwinApplicationNo: app.linkedTwinApplicationNo,
+      twinNote: app.twinNote,
       paymentStatus: app.paymentStatus,
       feeHeads: app.feeHeads || [],
       feeAmount: app.feeAmount,
+      payableAtAdmission: app.payableAtAdmission ?? null,
+      feeUpdatedAt: app.feeUpdatedAt ?? null,
       paymentMode: app.paymentMode ?? null,
       transactionRef: app.transactionRef ?? null,
       receiptNo: app.paymentStatus === 'Paid' ? (app.receiptNo ?? null) : null,
@@ -675,7 +874,13 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         guardianName: app.guardianName,
         heads: app.feeHeads || [],
         totalAmount: app.feeAmount,
-        amountInWords: numberToWordsIndian(app.feeAmount),
+        payableAtAdmission: app.payableAtAdmission ?? null,
+        feeUpdatedAt: app.feeUpdatedAt ?? null,
+        amountInWords: numberToWordsIndian(
+          app.payableAtAdmission !== null && app.payableAtAdmission !== undefined
+            ? app.payableAtAdmission
+            : app.feeAmount
+        ),
         paymentMode: app.paymentMode || 'School Office',
         transactionRef: app.transactionRef || 'Pending',
         verifyUrl:
@@ -980,7 +1185,162 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
           };
         }),
       requiredDocuments: settings.requiredDocuments,
+      districtSuggestions: settings.districtSuggestions,
     });
+  });
+
+  // ---------------- DUPLICATE APPLICATION CHECK (STRICT PRIVACY + RATE LIMITED) ----------------
+  const dupCaptchaCountMap = new Map<string, number[]>();
+  router.post('/api/admission/check-duplicate', async (req, res) => {
+    const ip = getClientIp(req);
+    const mobile = normalizeMobile(req.body?.fatherMobile ?? req.body?.guardianMobile);
+    const rlKey = `adm_dup:${ip}:${mobile || 'anon'}`;
+    const rl = hitRateLimit(rlKey, 10, 60 * 60 * 1000);
+    if (!rl.allowed) {
+      res.status(429).json({
+        error: `Too many duplicate checks. Please try again in ${rl.retryAfterSeconds} seconds.`,
+      });
+      return;
+    }
+    const ipRl = hitRateLimit(`adm_dup_ip:${ip}`, 25, 60 * 60 * 1000);
+    if (!ipRl.allowed) {
+      res.status(429).json({
+        error: `Too many duplicate checks from this network. Please try again in ${ipRl.retryAfterSeconds} seconds.`,
+      });
+      return;
+    }
+
+    const now = Date.now();
+    const recentChecks = (dupCaptchaCountMap.get(rlKey) || []).filter((ts) => ts > now - 60 * 60 * 1000);
+    recentChecks.push(now);
+    dupCaptchaCountMap.set(rlKey, recentChecks);
+
+    if (recentChecks.length > 3) {
+      const captchaId = typeof req.body?.captchaId === 'string' ? req.body.captchaId : '';
+      const captchaAnswer = typeof req.body?.captchaAnswer === 'string' ? req.body.captchaAnswer.trim() : '';
+      const captchaToken = typeof req.body?.captchaToken === 'string' ? req.body.captchaToken.trim() : '';
+      if (captchaId && captchaAnswer) {
+        const challenge = captchaMap.get(captchaId);
+        if (!challenge || now > challenge.expiresAt || !timingSafeStr(captchaAnswer, challenge.answer)) {
+          res.status(400).json({
+            error: 'CAPTCHA verification failed. Please complete the challenge.',
+            requiresCaptcha: true,
+          });
+          return;
+        }
+        captchaMap.delete(captchaId);
+      } else if (!captchaToken) {
+        res.json({ duplicate: false, requiresCaptcha: true });
+        return;
+      }
+    }
+
+    const studentName = sanitizeText(req.body?.studentName, 120);
+    const dob = sanitizeText(req.body?.dob, 20);
+    const settings = readSettings();
+    const session = sanitizeText(req.body?.session, 30) || settings.activeSession;
+    const source: 'parents_step' | 'review_step' =
+      req.body?.source === 'review_step' ? 'review_step' : 'parents_step';
+
+    if (studentName.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{10}$/.test(mobile)) {
+      res.json({ duplicate: false });
+      return;
+    }
+
+    const normalizedStudent = normalizeName(studentName);
+    const store = readStore();
+
+    const matchedTwinOverride = store.twinOverrides.find(
+      (o) =>
+        o.studentNameNormalized === normalizedStudent &&
+        o.dob === dob &&
+        o.guardianMobile === mobile &&
+        o.session === session &&
+        !o.usedApplicationNo
+    );
+    if (matchedTwinOverride) {
+      res.json({ duplicate: false, staffTwinOverrideActive: true });
+      return;
+    }
+
+    const duplicate = store.applications.find(
+      (a) =>
+        normalizeName(a.studentName) === normalizedStudent &&
+        a.dob === dob &&
+        a.guardianMobile === mobile &&
+        a.session === session
+    );
+
+    if (duplicate) {
+      appendDuplicateAttemptLog(store, {
+        studentName,
+        dob,
+        guardianMobile: mobile,
+        maskedMobile: maskMobileNumber(mobile),
+        session,
+        matchedApplicationNo: duplicate.applicationNo,
+        source,
+        ipAddress: ip,
+      });
+      saveStore(store);
+
+      res.json({
+        duplicate: true,
+        match: {
+          applicationNo: duplicate.applicationNo,
+          studentName: duplicate.studentName,
+          className: duplicate.className,
+          session: duplicate.session,
+          submittedAt: duplicate.createdAt,
+        },
+      });
+      return;
+    }
+
+    if (deps.isErpConnected()) {
+      const erpDup = await deps.callErp<{
+        duplicate?: boolean;
+        match?: {
+          applicationNo?: string;
+          studentName?: string;
+          className?: string;
+          session?: string;
+          submittedAt?: string;
+        };
+      }>('/admission/check-duplicate', {
+        method: 'POST',
+        body: JSON.stringify({ studentName, dob, fatherMobile: mobile, session }),
+      });
+
+      if (erpDup.connected && erpDup.ok && erpDup.data?.duplicate && erpDup.data.match) {
+        const matchedAppNo = sanitizeText(erpDup.data.match.applicationNo, 50) || 'EXISTING';
+        appendDuplicateAttemptLog(store, {
+          studentName,
+          dob,
+          guardianMobile: mobile,
+          maskedMobile: maskMobileNumber(mobile),
+          session,
+          matchedApplicationNo: matchedAppNo,
+          source,
+          ipAddress: ip,
+        });
+        saveStore(store);
+
+        res.json({
+          duplicate: true,
+          match: {
+            applicationNo: matchedAppNo,
+            studentName: sanitizeText(erpDup.data.match.studentName, 120) || studentName,
+            className: sanitizeText(erpDup.data.match.className, 80) || '',
+            session: sanitizeText(erpDup.data.match.session, 30) || session,
+            submittedAt: sanitizeText(erpDup.data.match.submittedAt, 40) || '',
+          },
+        });
+        return;
+      }
+    }
+
+    res.json({ duplicate: false });
   });
 
   // ---------------- OPEN CLASSES & FEE STRUCTURE (ERP OR LOCAL DB) ----------------
@@ -1050,6 +1410,32 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     });
   });
 
+  router.get('/api/public/admission/fee', async (req, res) => {
+    const classId = sanitizeText(req.query.classId, 80);
+    if (!classId) {
+      res.status(400).json({ error: 'classId is required.' });
+      return;
+    }
+
+    if (!deps.isErpConnected()) {
+      res.status(503).json({ error: 'Could not load the fee right now' });
+      return;
+    }
+
+    const erpRes = await deps.callErp<Record<string, unknown>>(
+      `/public/admission/fee?classId=${encodeURIComponent(classId)}`
+    );
+
+    if (!erpRes.connected || !erpRes.ok || !erpRes.data) {
+      res.status(erpRes.status >= 400 ? erpRes.status : 502).json({
+        error: 'Could not load the fee right now',
+      });
+      return;
+    }
+
+    res.json(erpRes.data);
+  });
+
   router.get('/api/erp/admissions/fee-structure', async (req, res) => {
     const session = sanitizeText(req.query.session, 40);
     const className = sanitizeText(req.query.className, 80);
@@ -1109,7 +1495,7 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         session,
         className,
         stream: stream || undefined,
-        heads: [{ name: 'Admission Fee', amount: localClass.feeAmount }],
+        heads: [{ name: 'Yearly Fee', amount: localClass.feeAmount }],
         totalAmount: localClass.feeAmount,
       });
       return;
@@ -1125,7 +1511,7 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       stream: stream || undefined,
       heads: [],
       totalAmount: null,
-      message: 'No admission fee set for this class.',
+      message: 'Fee for this class has not been set yet. Please contact the school office.',
     });
   });
 
@@ -1306,8 +1692,41 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     const religionOrCategory = sanitizeText(body.religionOrCategory, 40);
     const nationality = sanitizeText(body.nationality, 60) || 'Indian';
     const aadhaarDigits = typeof body.aadhaar === 'string' ? body.aadhaar.replace(/\D/g, '') : '';
-    const presentAddress = sanitizeText(body.presentAddress, 300);
-    const permanentAddress = sanitizeText(body.permanentAddress, 300);
+
+    let current_address: StructuredAddressRecord | undefined;
+    let permanent_address: StructuredAddressRecord | undefined;
+    let presentAddress = '';
+    let permanentAddress = '';
+
+    if (body.current_address && typeof body.current_address === 'object') {
+      const curParsed = parseStructuredAddress(body.current_address, 'Current Address');
+      if (!curParsed.value) {
+        res.status(400).json({ error: curParsed.error || 'Current Address is required.' });
+        return;
+      }
+      current_address = curParsed.value;
+      presentAddress = formatStructuredAddressRecord(current_address);
+
+      if (body.sameAsCurrent === true) {
+        permanent_address = { ...current_address };
+        permanentAddress = presentAddress;
+      } else {
+        const permParsed = parseStructuredAddress(
+          body.permanent_address ?? body.current_address,
+          'Permanent Address'
+        );
+        if (!permParsed.value) {
+          res.status(400).json({ error: permParsed.error || 'Permanent Address is required.' });
+          return;
+        }
+        permanent_address = permParsed.value;
+        permanentAddress = formatStructuredAddressRecord(permanent_address);
+      }
+    } else {
+      presentAddress = sanitizeText(body.presentAddress, 300);
+      permanentAddress = sanitizeText(body.permanentAddress, 300);
+    }
+
     const previousSchool = sanitizeText(body.previousSchool, 150);
     const previousClass = sanitizeText(body.previousClass, 60);
     const previousMarks = sanitizeText(body.previousMarks, 40);
@@ -1390,6 +1809,14 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
 
     // 7. Duplicate submission guard (same student name + DOB + guardian mobile + session)
     const normalizedStudent = normalizeName(studentName);
+    const matchedTwinOverride = store.twinOverrides.find(
+      (o) =>
+        o.studentNameNormalized === normalizedStudent &&
+        o.dob === dob &&
+        o.guardianMobile === guardianMobile &&
+        o.session === session &&
+        !o.usedApplicationNo
+    );
     const duplicate = store.applications.find(
       (a) =>
         normalizeName(a.studentName) === normalizedStudent &&
@@ -1397,9 +1824,30 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         a.guardianMobile === guardianMobile &&
         a.session === session
     );
-    if (duplicate) {
+    if (duplicate && !matchedTwinOverride) {
+      appendDuplicateAttemptLog(store, {
+        studentName,
+        dob,
+        guardianMobile,
+        maskedMobile: maskMobileNumber(guardianMobile),
+        session,
+        matchedApplicationNo: duplicate.applicationNo,
+        source: 'submit',
+        ipAddress: getClientIp(req),
+      });
+      saveStore(store);
+
       res.status(409).json({
-        error: `An application (${duplicate.applicationNo}) already exists for this student and guardian mobile in ${session}. Use Track Application to view status.`,
+        error:
+          'An application for this student has already been submitted. A second application cannot be submitted.',
+        code: 'DUPLICATE_APPLICATION',
+        match: {
+          applicationNo: duplicate.applicationNo,
+          studentName: duplicate.studentName,
+          className: duplicate.className,
+          session: duplicate.session,
+          submittedAt: duplicate.createdAt,
+        },
       });
       return;
     }
@@ -1407,32 +1855,58 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     // Consume CAPTCHA only after validations succeed
     captchaMap.delete(captchaId);
 
-    // 8. Fetch authoritative fee structure from ERP or local Admission Settings
+    // 8. Fetch authoritative yearly fee from ERP (never trust browser-sent amounts)
     let feeHeads: AdmissionFeeHead[] = [];
     let feeAmount: number | null = null;
-    if (deps.isErpConnected()) {
-      const feeParams = new URLSearchParams({ session, className });
-      if (stream) feeParams.set('stream', stream);
-      const feeRes = await deps.callErp<{
-        heads?: AdmissionFeeHead[];
-        totalAmount?: number | null;
-      }>(`/admissions/fee-structure?${feeParams.toString()}`);
+    let payableAtAdmission: number | null = null;
+    let feeUpdatedAt: string | null = null;
 
-      if (
-        feeRes.connected &&
-        feeRes.ok &&
-        feeRes.data?.totalAmount !== null &&
-        feeRes.data?.totalAmount !== undefined
-      ) {
-        feeHeads = Array.isArray(feeRes.data.heads) ? feeRes.data.heads : [];
-        feeAmount = Number(feeRes.data.totalAmount);
+    if (deps.isErpConnected()) {
+      const publicFeeRes = await deps.callErp<{
+        feeSet?: boolean;
+        heads?: AdmissionFeeHead[];
+        totalYearlyFee?: number | null;
+        payableAtAdmission?: number | null;
+        updatedAt?: string | null;
+      }>(`/public/admission/fee?classId=${encodeURIComponent(classId)}`);
+
+      if (publicFeeRes.connected && publicFeeRes.ok && publicFeeRes.data) {
+        if (publicFeeRes.data.feeSet && typeof publicFeeRes.data.totalYearlyFee === 'number') {
+          feeHeads = Array.isArray(publicFeeRes.data.heads) ? publicFeeRes.data.heads : [];
+          feeAmount = Number(publicFeeRes.data.totalYearlyFee);
+          payableAtAdmission =
+            typeof publicFeeRes.data.payableAtAdmission === 'number'
+              ? Number(publicFeeRes.data.payableAtAdmission)
+              : null;
+          feeUpdatedAt =
+            typeof publicFeeRes.data.updatedAt === 'string'
+              ? publicFeeRes.data.updatedAt
+              : null;
+        }
+      } else {
+        const feeParams = new URLSearchParams({ session, className });
+        if (stream) feeParams.set('stream', stream);
+        const feeRes = await deps.callErp<{
+          heads?: AdmissionFeeHead[];
+          totalAmount?: number | null;
+        }>(`/admissions/fee-structure?${feeParams.toString()}`);
+
+        if (
+          feeRes.connected &&
+          feeRes.ok &&
+          feeRes.data?.totalAmount !== null &&
+          feeRes.data?.totalAmount !== undefined
+        ) {
+          feeHeads = Array.isArray(feeRes.data.heads) ? feeRes.data.heads : [];
+          feeAmount = Number(feeRes.data.totalAmount);
+        }
       }
     }
     if (feeAmount === null) {
       const localCls = findLocalClassSetting(classId) || findLocalClassSetting(className);
       if (localCls && typeof localCls.feeAmount === 'number' && localCls.feeAmount > 0) {
         feeAmount = localCls.feeAmount;
-        feeHeads = [{ name: 'Admission Fee', amount: localCls.feeAmount }];
+        feeHeads = [{ name: 'Yearly Fee', amount: localCls.feeAmount }];
       }
     }
 
@@ -1458,6 +1932,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         ? encryptSensitive(aadhaarDigits, deps.signingSecret)
         : undefined,
       aadhaarMasked: aadhaarDigits ? maskAadhaar(aadhaarDigits) : undefined,
+      current_address,
+      permanent_address,
       presentAddress,
       permanentAddress,
       previousSchool: previousSchool || undefined,
@@ -1472,9 +1948,13 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       guardianRelation,
       documents: verifiedDocs,
       status: 'Submitted',
+      linkedTwinApplicationNo: matchedTwinOverride?.primaryApplicationNo,
+      twinNote: matchedTwinOverride?.note,
       paymentStatus: 'Pending',
       feeHeads,
       feeAmount,
+      payableAtAdmission,
+      feeUpdatedAt,
       paymentMode: null,
       transactionRef: null,
       receiptNo: null,
@@ -1500,6 +1980,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         religionOrCategory: religionOrCategory || undefined,
         nationality,
         aadhaarMasked: newApp.aadhaarMasked,
+        current_address,
+        permanent_address,
         presentAddress,
         permanentAddress,
         previousSchool: previousSchool || undefined,
@@ -1519,12 +2001,26 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
 
     if (erpCreate.status === 409) {
       res.status(409).json({
-        error: 'Duplicate application detected in School ERP records for this session.',
+        error:
+          'An application for this student has already been submitted. A second application cannot be submitted.',
+        code: 'DUPLICATE_APPLICATION',
       });
       return;
     }
 
     newApp.syncedToErp = Boolean(erpCreate.connected && erpCreate.ok);
+
+    if (matchedTwinOverride) {
+      matchedTwinOverride.usedApplicationNo = applicationNo;
+      const primaryApp = store.applications.find(
+        (a) => a.applicationNo.toUpperCase() === matchedTwinOverride.primaryApplicationNo.toUpperCase()
+      );
+      if (primaryApp) {
+        primaryApp.linkedTwinApplicationNo = applicationNo;
+        primaryApp.twinNote = matchedTwinOverride.note || primaryApp.twinNote;
+        primaryApp.updatedAt = nowIso;
+      }
+    }
 
     // Move claimed docs out of pendingDocs
     const claimedIds = new Set(verifiedDocs.map((d) => d.docId));
@@ -1622,10 +2118,45 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       return;
     }
 
-    // Online payment path — amount must come strictly from server/ERP fee structure
-    if (app.feeAmount === null || app.feeAmount <= 0) {
+    // Online payment path — re-check authoritative amount from ERP at payment time
+    if (deps.isErpConnected()) {
+      const freshFeeRes = await deps.callErp<{
+        feeSet?: boolean;
+        heads?: AdmissionFeeHead[];
+        totalYearlyFee?: number | null;
+        payableAtAdmission?: number | null;
+        updatedAt?: string | null;
+      }>(`/public/admission/fee?classId=${encodeURIComponent(app.classId)}`);
+      if (freshFeeRes.connected && freshFeeRes.ok && freshFeeRes.data) {
+        if (freshFeeRes.data.feeSet && typeof freshFeeRes.data.totalYearlyFee === 'number') {
+          app.feeHeads = Array.isArray(freshFeeRes.data.heads) ? freshFeeRes.data.heads : [];
+          app.feeAmount = Number(freshFeeRes.data.totalYearlyFee);
+          app.payableAtAdmission =
+            typeof freshFeeRes.data.payableAtAdmission === 'number'
+              ? Number(freshFeeRes.data.payableAtAdmission)
+              : null;
+          app.feeUpdatedAt =
+            typeof freshFeeRes.data.updatedAt === 'string'
+              ? freshFeeRes.data.updatedAt
+              : app.feeUpdatedAt;
+          saveStore(store);
+        } else if (freshFeeRes.data.feeSet === false) {
+          app.feeHeads = [];
+          app.feeAmount = null;
+          app.payableAtAdmission = null;
+          saveStore(store);
+        }
+      }
+    }
+
+    const authoritativePayable =
+      app.payableAtAdmission !== null && app.payableAtAdmission !== undefined
+        ? app.payableAtAdmission
+        : app.feeAmount;
+
+    if (authoritativePayable === null || authoritativePayable <= 0) {
       res.status(400).json({
-        error: 'Fee not set. Contact school office',
+        error: 'Fee for this class has not been set yet. Please contact the school office.',
       });
       return;
     }
@@ -1642,7 +2173,7 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       return;
     }
 
-    const amountPaise = Math.round(app.feeAmount * 100);
+    const amountPaise = Math.round(authoritativePayable * 100);
 
     if (provider === 'razorpay') {
       try {
@@ -1831,9 +2362,9 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
     await dispatchAdmissionNotification({
       mobile: app.guardianMobile,
       email: app.guardianEmail,
-      subject: `Admission Fee Receipt (${app.receiptNo}) - ${siteSchoolName}`,
+      subject: `Yearly Fee Receipt (${app.receiptNo}) - ${siteSchoolName}`,
       smsMessage: `${siteSchoolName}: Payment received for ${app.applicationNo}. Receipt No: ${app.receiptNo}.${helplineSuffix}`,
-      emailMessage: `Dear ${app.guardianName}, admission fee payment of INR ${app.feeAmount ?? 0} for ${app.studentName} (${app.applicationNo}) is confirmed. Receipt No: ${app.receiptNo}.${helplineSuffix}`,
+      emailMessage: `Dear ${app.guardianName}, yearly fee payment of INR ${(app.payableAtAdmission ?? app.feeAmount) ?? 0} for ${app.studentName} (${app.applicationNo}) is confirmed. Receipt No: ${app.receiptNo}.${helplineSuffix}`,
     });
 
     res.json({
@@ -2140,6 +2671,20 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         }))
         .filter((d: AdmissionRequiredDocSetting) => Boolean(d.titleEn || d.titleAs));
 
+      const rawDistricts = Array.isArray(body.districtSuggestions)
+        ? body.districtSuggestions
+        : typeof body.districtSuggestions === 'string'
+          ? body.districtSuggestions.split(/[\n,]+/)
+          : current.districtSuggestions;
+      const districtSuggestions = Array.from(
+        new Set(
+          (rawDistricts as unknown[])
+            .map((d) => sanitizeAddressField(d))
+            .filter(Boolean)
+            .slice(0, 80)
+        )
+      );
+
       const next: AdmissionSettingsStore = {
         activeSession,
         lastDate,
@@ -2147,6 +2692,8 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
         introAs,
         classes: classes.length > 0 ? classes : current.classes,
         requiredDocuments,
+        districtSuggestions:
+          districtSuggestions.length > 0 ? districtSuggestions : current.districtSuggestions,
         updatedAt: new Date().toISOString(),
       };
       saveSettings(next);
@@ -2368,6 +2915,130 @@ export function createAdmissionRouter(deps: AdmissionDeps) {
       });
 
       res.json({ success: true, application: toPublicApplication(app) });
+    }
+  );
+
+  // ---------------- STAFF ADMIN: DUPLICATE ATTEMPTS & TWIN EXCEPTIONS ----------------
+  router.get(
+    '/api/admin/admissions/duplicates',
+    deps.requireStaffRole(['super_admin', 'content_editor', 'notice_writer']),
+    (_req, res) => {
+      const store = readStore();
+      const attempts = store.duplicateAttempts.map((a) => ({
+        id: a.id,
+        attemptedAt: a.attemptedAt,
+        studentName: a.studentName,
+        dob: a.dob,
+        maskedMobile: a.maskedMobile,
+        session: a.session,
+        matchedApplicationNo: a.matchedApplicationNo,
+        source: a.source,
+        ipAddress: a.ipAddress,
+        twinAuthorized: store.twinOverrides.some(
+          (o) =>
+            o.primaryApplicationNo.toUpperCase() === a.matchedApplicationNo.toUpperCase() &&
+            o.studentNameNormalized === normalizeName(a.studentName) &&
+            o.dob === a.dob
+        ),
+      }));
+      const twinOverrides = store.twinOverrides.map((o) => ({
+        id: o.id,
+        studentName: o.studentName,
+        dob: o.dob,
+        maskedMobile: o.maskedMobile,
+        session: o.session,
+        primaryApplicationNo: o.primaryApplicationNo,
+        note: o.note,
+        createdAt: o.createdAt,
+        createdBy: o.createdBy,
+        usedApplicationNo: o.usedApplicationNo,
+      }));
+      res.json({ attempts, twinOverrides });
+    }
+  );
+
+  router.post(
+    '/api/admin/admissions/duplicates/allow-twin',
+    deps.requireStaffRole(['super_admin', 'content_editor']),
+    (req, res) => {
+      const primaryApplicationNo = sanitizeText(req.body?.primaryApplicationNo, 50).toUpperCase();
+      const note = sanitizeText(req.body?.note, 200) || 'Twin exception authorized by school staff';
+      const store = readStore();
+      const primaryApp = store.applications.find(
+        (a) => a.applicationNo.toUpperCase() === primaryApplicationNo
+      );
+      if (!primaryApp) {
+        res.status(404).json({ error: 'Primary application not found.' });
+        return;
+      }
+
+      const staffUser = (req as Request & { staffUser?: { username?: string } }).staffUser;
+      const override: TwinOverrideRecord = {
+        id: `TWIN-${crypto.randomBytes(6).toString('hex')}`,
+        studentNameNormalized: normalizeName(primaryApp.studentName),
+        studentName: primaryApp.studentName,
+        dob: primaryApp.dob,
+        guardianMobile: primaryApp.guardianMobile,
+        maskedMobile: maskMobileNumber(primaryApp.guardianMobile),
+        session: primaryApp.session,
+        primaryApplicationNo: primaryApp.applicationNo,
+        note,
+        createdAt: new Date().toISOString(),
+        createdBy: sanitizeText(staffUser?.username, 60) || 'staff',
+      };
+      store.twinOverrides.unshift(override);
+      saveStore(store);
+
+      res.json({
+        success: true,
+        override: {
+          id: override.id,
+          studentName: override.studentName,
+          dob: override.dob,
+          maskedMobile: override.maskedMobile,
+          session: override.session,
+          primaryApplicationNo: override.primaryApplicationNo,
+          note: override.note,
+          createdAt: override.createdAt,
+          createdBy: override.createdBy,
+          usedApplicationNo: override.usedApplicationNo,
+        },
+      });
+    }
+  );
+
+  router.post(
+    '/api/admin/admissions/applications/:applicationNo/link-twin',
+    deps.requireStaffRole(['super_admin', 'content_editor']),
+    (req, res) => {
+      const appNo = sanitizeText(req.params.applicationNo, 50).toUpperCase();
+      const twinAppNo = sanitizeText(req.body?.linkedTwinApplicationNo, 50).toUpperCase();
+      const twinNote = sanitizeText(req.body?.twinNote, 200) || 'Linked twin application';
+
+      if (!appNo || !twinAppNo || appNo === twinAppNo) {
+        res.status(400).json({ error: 'Provide two distinct Application Numbers to link as twins.' });
+        return;
+      }
+
+      const store = readStore();
+      const primary = store.applications.find((a) => a.applicationNo.toUpperCase() === appNo);
+      const secondary = store.applications.find((a) => a.applicationNo.toUpperCase() === twinAppNo);
+      if (!primary || !secondary) {
+        res.status(404).json({ error: 'Both Application Numbers must exist to link as twins.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      primary.linkedTwinApplicationNo = secondary.applicationNo;
+      primary.twinNote = twinNote;
+      primary.updatedAt = nowIso;
+
+      secondary.linkedTwinApplicationNo = primary.applicationNo;
+      secondary.twinNote = twinNote;
+      secondary.updatedAt = nowIso;
+
+      saveStore(store);
+      res.json({ success: true, application: toPublicApplication(primary) });
     }
   );
 

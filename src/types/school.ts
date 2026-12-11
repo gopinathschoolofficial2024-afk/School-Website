@@ -724,6 +724,15 @@ export interface AdmissionDocumentRecord {
   accessUrl: string;
 }
 
+export interface AdmissionStructuredAddressRecord {
+  village: string;
+  post_office: string;
+  police_station: string;
+  district: string;
+  state: string;
+  pin_code: string | null;
+}
+
 export interface AdmissionApplicationPayload {
   session: string;
   classId: string;
@@ -736,6 +745,8 @@ export interface AdmissionApplicationPayload {
   religionOrCategory?: string;
   nationality: string;
   aadhaar?: string;
+  current_address?: AdmissionStructuredAddressRecord;
+  permanent_address?: AdmissionStructuredAddressRecord;
   presentAddress: string;
   permanentAddress: string;
   previousSchool?: string;
@@ -768,6 +779,8 @@ export interface AdmissionApplicationRecord {
   religionOrCategory?: string;
   nationality: string;
   aadhaarMasked?: string;
+  current_address?: AdmissionStructuredAddressRecord;
+  permanent_address?: AdmissionStructuredAddressRecord;
   presentAddress: string;
   permanentAddress: string;
   previousSchool?: string;
@@ -783,9 +796,13 @@ export interface AdmissionApplicationRecord {
   documents: AdmissionDocumentRecord[];
   status: AdmissionApplicationStatus;
   remarks?: string;
+  linkedTwinApplicationNo?: string;
+  twinNote?: string;
   paymentStatus: AdmissionPaymentStatus;
   feeHeads: AdmissionFeeHead[];
   feeAmount: number | null;
+  payableAtAdmission?: number | null;
+  feeUpdatedAt?: string | null;
   paymentMode?: 'Online' | 'School Office' | null;
   transactionRef?: string | null;
   receiptNo?: string | null;
@@ -837,6 +854,8 @@ export interface FeePaymentReceiptData {
   guardianName: string;
   heads: AdmissionFeeHead[];
   totalAmount: number | null;
+  payableAtAdmission?: number | null;
+  feeUpdatedAt?: string | null;
   amountInWords: string;
   paymentMode: string;
   transactionRef: string;

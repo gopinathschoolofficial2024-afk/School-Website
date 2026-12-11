@@ -254,7 +254,7 @@ export function OnlineAdmissionInfoPage() {
                       className={rowOpen ? 'bg-white hover:bg-[#F8FAFE]' : 'bg-slate-50/80'}
                     >
                       <td className="px-5 py-3.5 font-semibold text-[#0B1F4A] whitespace-nowrap">
-                        {lang === 'as' ? cls.nameAs : cls.nameEn}
+                        {lang === 'as' ? cls.nameAs : cls.name || cls.nameEn}
                       </td>
                       <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
                         {lang === 'as' ? cls.stageAs : cls.stageEn}
