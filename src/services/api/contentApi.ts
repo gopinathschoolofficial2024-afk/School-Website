@@ -8,6 +8,11 @@ import {
   writeLocalJson,
 } from './client';
 import {
+  ABOUT_CONTENT,
+  type AboutContentConfig,
+  type AboutFacilityConfig,
+} from '../../config/aboutContent';
+import {
   SAMPLE_ALBUMS,
   SAMPLE_CALENDAR_EVENTS,
   SAMPLE_DOWNLOADS,
@@ -21,6 +26,8 @@ import {
   SAMPLE_WEEKLY_OFF_SETTINGS,
   SAMPLE_WELCOME_MESSAGE,
 } from './mockContentSample';
+
+export type { AboutContentConfig, AboutFacilityConfig };
 
 export type PublicNoticeType =
   | 'Notice'
@@ -192,6 +199,33 @@ export interface ImportantLinkRecord {
   isExternal: boolean;
 }
 
+export interface SchoolHistoryItem {
+  year: string;
+  title: string;
+  text: string;
+  titleAs?: string;
+  textAs?: string;
+}
+
+export interface SchoolFacilityItem {
+  icon: string;
+  title: string;
+  text: string;
+  titleAs?: string;
+  textAs?: string;
+}
+
+export interface CommitteeMemberRecord {
+  id: string;
+  role: {
+    en: string;
+    as: string;
+  };
+  title: string;
+  name: string;
+  photo: string;
+}
+
 export interface SchoolInfoRecord {
   isSample?: boolean;
   schoolNameEn: string;
@@ -203,9 +237,16 @@ export interface SchoolInfoRecord {
   udiseCode: string;
   boardAffiliation: string;
   classRange?: string;
+  classRangeAs?: string;
   streams?: string;
+  streamsAs?: string;
   board?: string;
+  recognition?: string;
+  recognitionAs?: string;
+  admissionsOpen?: boolean;
   establishedYear: string;
+  studentCount?: string;
+  teacherCount?: string;
   session: string;
   logoUrl: string;
   phones: string[];
@@ -213,22 +254,43 @@ export interface SchoolInfoRecord {
   officeHoursEn: string;
   officeHoursAs: string;
   mapLink: string;
+  overview: string;
+  overviewAs?: string;
+  overviewPhotoUrl?: string;
+  vision: string;
+  visionAs?: string;
+  mission: string;
+  missionAs?: string;
+  history: SchoolHistoryItem[];
+  facilities: SchoolFacilityItem[];
   about: {
     overview: string;
+    overviewAs?: string;
+    overviewPhotoUrl?: string;
     history: string;
     vision: string;
+    visionAs?: string;
     mission: string;
+    missionAs?: string;
   };
   principal: {
     name: string;
+    designation: string;
+    designationAs?: string;
     qualification: string;
+    photo: string;
     photoUrl: string;
     message: string;
+    messageAs?: string;
   };
+  committee: CommitteeMemberRecord[];
   managingCommittee: Array<{
     id: string;
     name: string;
     role: string;
+    roleAs?: string;
+    title?: string;
+    photo?: string;
     note?: string;
   }>;
   rules: Array<{
@@ -609,33 +671,352 @@ export async function getPublishedExamRoutine(className?: string): Promise<{
 export async function getSchoolInfo(): Promise<SchoolInfoRecord> {
   assertMockMode('getSchoolInfo');
   await mockDelay(50);
-  const stored = readLocalJson<SchoolInfoRecord>(STORAGE_KEYS.schoolInfo, SAMPLE_SCHOOL_INFO);
-  const needsAddressRefresh =
-    stored.isSample &&
-    (!stored.addressEn || stored.addressEn === 'Bahakati, Paglahat, Dhubri (Assam) 783332');
-  const needsBannerChipsHydration =
-    stored.isSample &&
-    (stored.classRange === undefined ||
-      stored.streams === undefined ||
-      stored.board === undefined);
+  const stored = readLocalJson<Partial<SchoolInfoRecord>>(
+    STORAGE_KEYS.schoolInfo,
+    SAMPLE_SCHOOL_INFO
+  );
 
-  if (needsAddressRefresh || needsBannerChipsHydration) {
-    const refreshed: SchoolInfoRecord = {
-      ...stored,
-      ...(needsAddressRefresh
-        ? {
-            addressEn: SAMPLE_SCHOOL_INFO.addressEn,
-            addressAs: SAMPLE_SCHOOL_INFO.addressAs,
-          }
-        : {}),
-      classRange: stored.classRange ?? SAMPLE_SCHOOL_INFO.classRange,
-      streams: stored.streams ?? SAMPLE_SCHOOL_INFO.streams,
-      board: stored.board ?? SAMPLE_SCHOOL_INFO.board,
-    };
-    writeLocalJson(STORAGE_KEYS.schoolInfo, refreshed);
-    return refreshed;
+  const isSample = Boolean(stored.isSample);
+  const hasStaleUdise = isSample && stored.udiseCode === '18020112202';
+  const needsAddressRefresh =
+    isSample &&
+    (!stored.addressEn || stored.addressEn === 'Bahakati, Paglahat, Dhubri (Assam) 783332');
+  const hasStaleAboutData =
+    isSample &&
+    (stored.establishedYear === '2012 (Sample)' ||
+      stored.studentCount === '650+ (Sample)' ||
+      stored.teacherCount === '28+ (Sample)' ||
+      stored.streams === 'H.S. Arts (Sample)' ||
+      stored.classRangeAs === 'অংকুৰৰ পৰা উচ্চতৰ মাধ্যমিক ২য় বৰ্ষলৈ' ||
+      (typeof stored.overview === 'string' && stored.overview.startsWith('[Sample]')) ||
+      (typeof stored.overviewAs === 'string' &&
+        (stored.overviewAs.includes('কলা শাখাত শিক্ষাদান') ||
+          stored.overviewAs.includes('প্ৰাক্‌-প্ৰাথমিক'))) ||
+      (typeof stored.missionAs === 'string' && stored.missionAs.includes('প্ৰাক্‌-প্ৰাথমিকৰ পৰা')) ||
+      (Array.isArray(stored.history) && stored.history[0]?.year === '2012'));
+
+  const rawAbout = stored.about;
+  const rawPrincipal = stored.principal;
+
+  const overview = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.overview
+    : (stored.overview ??
+        rawAbout?.overview ??
+        (isSample ? SAMPLE_SCHOOL_INFO.overview : ''));
+  const overviewAs = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.overviewAs
+    : (stored.overviewAs ??
+        rawAbout?.overviewAs ??
+        (isSample ? SAMPLE_SCHOOL_INFO.overviewAs : ''));
+  const overviewPhotoUrl = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.overviewPhotoUrl
+    : (stored.overviewPhotoUrl ??
+        rawAbout?.overviewPhotoUrl ??
+        (isSample ? SAMPLE_SCHOOL_INFO.overviewPhotoUrl : ''));
+  const vision = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.vision
+    : (stored.vision ??
+        rawAbout?.vision ??
+        (isSample ? SAMPLE_SCHOOL_INFO.vision : ''));
+  const visionAs = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.visionAs
+    : (stored.visionAs ??
+        rawAbout?.visionAs ??
+        (isSample ? SAMPLE_SCHOOL_INFO.visionAs : ''));
+  const mission = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.mission
+    : (stored.mission ??
+        rawAbout?.mission ??
+        (isSample ? SAMPLE_SCHOOL_INFO.mission : ''));
+  const missionAs = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.missionAs
+    : (stored.missionAs ??
+        rawAbout?.missionAs ??
+        (isSample ? SAMPLE_SCHOOL_INFO.missionAs : ''));
+
+  const history = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.history
+    : Array.isArray(stored.history)
+      ? stored.history
+      : isSample
+        ? SAMPLE_SCHOOL_INFO.history
+        : [];
+
+  const facilities = hasStaleAboutData
+    ? SAMPLE_SCHOOL_INFO.facilities
+    : Array.isArray(stored.facilities)
+      ? stored.facilities
+      : isSample
+        ? SAMPLE_SCHOOL_INFO.facilities
+        : [];
+
+  const hasStaleCommittee =
+    isSample &&
+    (!Array.isArray(stored.committee) ||
+      stored.committee.length === 0 ||
+      (Array.isArray(stored.managingCommittee) &&
+        stored.managingCommittee.some(
+          (m) =>
+            (m?.name || '').includes('(Sample') ||
+            m?.note === 'School Managing Committee' ||
+            m?.note === 'Administration & Planning' ||
+            m?.note === 'Academic Oversight'
+        )));
+
+  const committee: CommitteeMemberRecord[] = hasStaleCommittee
+    ? SAMPLE_SCHOOL_INFO.committee
+    : Array.isArray(stored.committee) && stored.committee.length > 0
+      ? stored.committee
+      : isSample
+        ? SAMPLE_SCHOOL_INFO.committee
+        : [];
+
+  const managingCommittee = hasStaleCommittee
+    ? SAMPLE_SCHOOL_INFO.managingCommittee
+    : Array.isArray(stored.managingCommittee)
+      ? stored.managingCommittee
+      : isSample
+        ? SAMPLE_SCHOOL_INFO.managingCommittee
+        : [];
+
+  const hasStaleSamplePrincipal =
+    isSample &&
+    (!rawPrincipal?.name ||
+      rawPrincipal.name.includes('(Sample') ||
+      (rawPrincipal.photo || rawPrincipal.photoUrl || '').startsWith('data:image/svg+xml'));
+
+  const principalPhoto = hasStaleSamplePrincipal
+    ? SAMPLE_SCHOOL_INFO.principal.photo
+    : (rawPrincipal?.photo ??
+        rawPrincipal?.photoUrl ??
+        (isSample ? SAMPLE_SCHOOL_INFO.principal.photo : ''));
+  const principalDesignation = hasStaleSamplePrincipal
+    ? SAMPLE_SCHOOL_INFO.principal.designation
+    : (rawPrincipal?.designation ??
+        (isSample ? SAMPLE_SCHOOL_INFO.principal.designation : ''));
+
+  const normalized: SchoolInfoRecord = {
+    ...SAMPLE_SCHOOL_INFO,
+    ...stored,
+    udiseCode:
+      hasStaleUdise || !stored.udiseCode
+        ? SAMPLE_SCHOOL_INFO.udiseCode
+        : stored.udiseCode,
+    addressEn:
+      needsAddressRefresh || !stored.addressEn
+        ? SAMPLE_SCHOOL_INFO.addressEn
+        : stored.addressEn,
+    addressAs:
+      needsAddressRefresh || !stored.addressAs
+        ? SAMPLE_SCHOOL_INFO.addressAs
+        : stored.addressAs,
+    classRange: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.classRange
+      : (stored.classRange ?? (isSample ? SAMPLE_SCHOOL_INFO.classRange : '')),
+    classRangeAs: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.classRangeAs
+      : (stored.classRangeAs ?? (isSample ? SAMPLE_SCHOOL_INFO.classRangeAs : '')),
+    streams: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.streams
+      : (stored.streams ?? (isSample ? SAMPLE_SCHOOL_INFO.streams : '')),
+    streamsAs: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.streamsAs
+      : (stored.streamsAs ?? (isSample ? SAMPLE_SCHOOL_INFO.streamsAs : '')),
+    board: stored.board ?? (isSample ? SAMPLE_SCHOOL_INFO.board : ''),
+    recognition: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.recognition
+      : (stored.recognition ?? (isSample ? SAMPLE_SCHOOL_INFO.recognition : '')),
+    recognitionAs: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.recognitionAs
+      : (stored.recognitionAs ?? (isSample ? SAMPLE_SCHOOL_INFO.recognitionAs : '')),
+    admissionsOpen:
+      typeof stored.admissionsOpen === 'boolean'
+        ? stored.admissionsOpen
+        : SAMPLE_SCHOOL_INFO.admissionsOpen,
+    establishedYear:
+      hasStaleAboutData ||
+      !stored.establishedYear ||
+      (isSample && stored.establishedYear === 'Sample — To be updated by school')
+        ? SAMPLE_SCHOOL_INFO.establishedYear
+        : stored.establishedYear,
+    studentCount: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.studentCount
+      : (stored.studentCount ?? (isSample ? SAMPLE_SCHOOL_INFO.studentCount : '')),
+    teacherCount: hasStaleAboutData
+      ? SAMPLE_SCHOOL_INFO.teacherCount
+      : (stored.teacherCount ?? (isSample ? SAMPLE_SCHOOL_INFO.teacherCount : '')),
+    overview,
+    overviewAs,
+    overviewPhotoUrl,
+    vision,
+    visionAs,
+    mission,
+    missionAs,
+    history,
+    facilities,
+    committee,
+    managingCommittee,
+    about: {
+      overview,
+      overviewAs,
+      overviewPhotoUrl,
+      history: hasStaleAboutData
+        ? SAMPLE_SCHOOL_INFO.about.history
+        : rawAbout?.history || SAMPLE_SCHOOL_INFO.about.history,
+      vision,
+      visionAs,
+      mission,
+      missionAs,
+    },
+    principal: {
+      name: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.name
+        : (rawPrincipal?.name ?? SAMPLE_SCHOOL_INFO.principal.name),
+      designation: principalDesignation,
+      designationAs: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.designationAs
+        : (rawPrincipal?.designationAs ??
+            (isSample ? SAMPLE_SCHOOL_INFO.principal.designationAs : '')),
+      qualification: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.qualification
+        : (rawPrincipal?.qualification ?? SAMPLE_SCHOOL_INFO.principal.qualification),
+      photo: principalPhoto,
+      photoUrl: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.photoUrl
+        : (rawPrincipal?.photoUrl ?? principalPhoto),
+      message: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.message
+        : (rawPrincipal?.message ?? SAMPLE_SCHOOL_INFO.principal.message),
+      messageAs: hasStaleSamplePrincipal
+        ? SAMPLE_SCHOOL_INFO.principal.messageAs
+        : (rawPrincipal?.messageAs ??
+            (isSample ? SAMPLE_SCHOOL_INFO.principal.messageAs : '')),
+    },
+  };
+
+  const needsPersist =
+    hasStaleUdise ||
+    hasStaleAboutData ||
+    hasStaleCommittee ||
+    hasStaleSamplePrincipal ||
+    needsAddressRefresh ||
+    stored.classRange === undefined ||
+    stored.streams === undefined ||
+    stored.board === undefined ||
+    stored.studentCount === undefined ||
+    stored.teacherCount === undefined ||
+    !Array.isArray(stored.history) ||
+    !Array.isArray(stored.facilities) ||
+    !Array.isArray(stored.committee) ||
+    stored.overview === undefined ||
+    stored.vision === undefined ||
+    stored.mission === undefined ||
+    rawPrincipal?.designation === undefined ||
+    rawPrincipal?.photo === undefined;
+
+  if (needsPersist) {
+    writeLocalJson(STORAGE_KEYS.schoolInfo, normalized);
   }
-  return stored;
+  return normalized;
+}
+
+export async function getCommitteeMembers(): Promise<CommitteeMemberRecord[]> {
+  assertMockMode('getCommitteeMembers');
+  const school = await getSchoolInfo();
+  return school.committee || [];
+}
+
+function parseNumericMetric(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const digits = Number.parseInt(raw.replace(/[^\d]/g, ''), 10);
+  return Number.isFinite(digits) && digits > 0 ? digits : fallback;
+}
+
+export async function getAboutContent(): Promise<AboutContentConfig> {
+  assertMockMode('getAboutContent');
+  const school = await getSchoolInfo();
+
+  const historyItems =
+    Array.isArray(school.history) && school.history.length > 0
+      ? school.history.map((item, idx) => ({
+          year: item.year,
+          title: {
+            en: item.title || ABOUT_CONTENT.history.items[idx]?.title.en || '',
+            as: item.titleAs || ABOUT_CONTENT.history.items[idx]?.title.as || '',
+          },
+          text: {
+            en: item.text || ABOUT_CONTENT.history.items[idx]?.text.en || '',
+            as: item.textAs || ABOUT_CONTENT.history.items[idx]?.text.as || '',
+          },
+        }))
+      : ABOUT_CONTENT.history.items;
+
+  return {
+    ...ABOUT_CONTENT,
+    stats: {
+      ...ABOUT_CONTENT.stats,
+      establishedYear: parseNumericMetric(
+        school.establishedYear,
+        ABOUT_CONTENT.stats.establishedYear
+      ),
+      studentCount: parseNumericMetric(
+        school.studentCount,
+        ABOUT_CONTENT.stats.studentCount
+      ),
+      teacherCount: parseNumericMetric(
+        school.teacherCount,
+        ABOUT_CONTENT.stats.teacherCount
+      ),
+      classRange: {
+        en: school.classRange || ABOUT_CONTENT.stats.classRange.en,
+        as: school.classRangeAs || ABOUT_CONTENT.stats.classRange.as,
+      },
+      streams: {
+        en: school.streams || ABOUT_CONTENT.stats.streams.en,
+        as: school.streamsAs || ABOUT_CONTENT.stats.streams.as,
+      },
+    },
+    overview: {
+      ...ABOUT_CONTENT.overview,
+      text: {
+        en: school.overview || ABOUT_CONTENT.overview.text.en,
+        as: school.overviewAs || ABOUT_CONTENT.overview.text.as,
+      },
+      photoUrl: school.overviewPhotoUrl ?? ABOUT_CONTENT.overview.photoUrl,
+    },
+    visionMission: {
+      ...ABOUT_CONTENT.visionMission,
+      vision: {
+        ...ABOUT_CONTENT.visionMission.vision,
+        text: {
+          en: school.vision || ABOUT_CONTENT.visionMission.vision.text.en,
+          as: school.visionAs || ABOUT_CONTENT.visionMission.vision.text.as,
+        },
+      },
+      mission: {
+        ...ABOUT_CONTENT.visionMission.mission,
+        text: {
+          en: school.mission || ABOUT_CONTENT.visionMission.mission.text.en,
+          as: school.missionAs || ABOUT_CONTENT.visionMission.mission.text.as,
+        },
+      },
+    },
+    history: {
+      ...ABOUT_CONTENT.history,
+      items: historyItems,
+    },
+    facilitiesSection: {
+      ...ABOUT_CONTENT.facilitiesSection,
+      items: ABOUT_CONTENT.facilitiesSection.items.filter((f) => f.enabled),
+    },
+    affiliationSection: {
+      ...ABOUT_CONTENT.affiliationSection,
+      recognitionValue: {
+        en: school.recognition || ABOUT_CONTENT.affiliationSection.recognitionValue.en,
+        as: school.recognitionAs || ABOUT_CONTENT.affiliationSection.recognitionValue.as,
+      },
+    },
+  };
 }
 
 export async function getSchoolMottos(): Promise<SchoolMottoRecord[]> {

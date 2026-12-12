@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Language, PortalUserSession, SiteContent, StaffUserSession } from '../types/school';
-import { getT } from '../i18n/translations';
+import { getT, pickLang } from '../i18n/translations';
 import { SCHOOL_LOGO } from '../config/branding';
 import { cmsService } from '../services/cms';
 
@@ -36,10 +36,47 @@ const AppContext = createContext<AppContextValue | null>(null);
 const INACTIVITY_WARN_MS = 14 * 60 * 1000;
 const INACTIVITY_LOGOUT_MS = 15 * 60 * 1000;
 
+const LANG_STORAGE_KEY = 'lang';
+
+function readInitialLanguage(): Language {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(LANG_STORAGE_KEY) === 'as' ? 'as' : 'en';
+    }
+  } catch {
+    // Ignore storage read restrictions
+  }
+  return 'en';
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<Language>('en');
+  const [lang, setLangState] = useState<Language>(readInitialLanguage);
   const [route, setRoute] = useState<string>(() => window.location.pathname || '/');
   const [routeSearch, setRouteSearch] = useState<string>(() => window.location.search || '');
+
+  const setLang = useCallback((nextLang: Language) => {
+    const normalized: Language = nextLang === 'as' ? 'as' : 'en';
+    setLangState(normalized);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, normalized);
+    } catch {
+      // Ignore storage write restrictions
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = normalized;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+    }
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage write restrictions
+    }
+  }, [lang]);
   const [siteContent, setSiteContent] = useState<SiteContent | null>(null);
   const [loadingSiteContent, setLoadingSiteContent] = useState<boolean>(true);
 
@@ -326,3 +363,10 @@ export function useApp() {
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
 }
+
+export function useLang() {
+  const { lang, setLang } = useApp();
+  return { lang, setLang, isAssamese: lang === 'as' };
+}
+
+export { pickLang as pickText };

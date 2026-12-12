@@ -32,7 +32,11 @@ export function OnlineAdmissionInfoPage() {
       .catch((err) => {
         if (active) {
           setError(
-            err instanceof Error ? err.message : 'Unable to load admission details.'
+            err instanceof Error
+              ? err.message
+              : lang === 'as'
+                ? 'নামভৰ্তিৰ তথ্য লোড কৰিব পৰা নগ’ল।'
+                : 'Unable to load admission details.'
           );
         }
       })

@@ -105,7 +105,7 @@ export const translations = {
     visionMissionSection: {
       kicker: 'Guiding Charter',
       heading: 'Vision & Mission',
-      subtitle: 'Six foundational commitments guiding our institution. [Editable via Admin or siteContent.json]',
+      subtitle: 'Six foundational commitments guiding our institution.',
       emptyCard: '[To be updated by school]',
     },
     eventsGallerySection: {
@@ -354,7 +354,7 @@ export const translations = {
       ctaLogin: 'পৰ্টেল লগইন',
       ctaRegister: 'নতুন পঞ্জীয়ন',
       ctaEnquiry: 'নামভৰ্তি অনুসন্ধান',
-      classesRange: 'শ্ৰেণী: অংকুৰ (প্ৰাক-প্ৰাথমিক)ৰ পৰা উচ্চতৰ মাধ্যমিক ২য় বৰ্ষলৈ',
+      classesRange: 'শ্ৰেণী: অংকুৰৰ পৰা দ্বাদশ শ্ৰেণীলৈ',
       noAnnouncements: 'এতিয়ালৈকে কোনো সক্ৰিয় ঘোষণা প্ৰকাশ হোৱা নাই। অনুগ্ৰহ কৰি জাননী ফলক চাওক।',
     },
     quickLinks: {
@@ -362,7 +362,7 @@ export const translations = {
       admissionsTitle: 'নামভৰ্তি ২০২৬-২৭',
       admissionsDesc: 'প্ৰক্ৰিয়া, প্ৰয়োজনীয় নথিপত্ৰ আৰু অনুসন্ধান প্ৰপত্ৰ',
       academicsTitle: 'শৈক্ষিক গাঁথনি',
-      academicsDesc: 'অংকুৰ, পি.পি., ১ম-১০ম শ্ৰেণী, উ.মা. ১ম আৰু ২য় বৰ্ষ',
+      academicsDesc: 'অংকুৰ, পি.পি., ১ম-১০ম শ্ৰেণী, একাদশ আৰু দ্বাদশ শ্ৰেণী',
       noticesTitle: 'জাননী আৰু বিজ্ঞপ্তি',
       noticesDesc: 'চৰকাৰী জাননী, পৰীক্ষাৰ সূচী আৰু পি.ডি.এফ.',
       portalTitle: 'ছাত্ৰ আৰু অভিভাৱক পৰ্টেল',
@@ -376,12 +376,12 @@ export const translations = {
     },
     whyUs: {
       kicker: 'শৈক্ষিক ভিত্তি',
-      heading: 'প্ৰাক-প্ৰাথমিকৰ পৰা উচ্চতৰ মাধ্যমিকলৈ সুশৃংখলিত শিক্ষা',
+      heading: 'অংকুৰৰ পৰা দ্বাদশ শ্ৰেণীলৈ সুশৃংখলিত শিক্ষা',
       subtitle: 'স্পষ্ট শৈক্ষিক ধাৰাবাহিকতা, দ্বিভাষিক সুবিধা আৰু সুৰক্ষিত ছাত্ৰ তথ্য ব্যৱস্থা।',
       pillars: [
         {
           title: 'সম্পূৰ্ণ শৈক্ষিক ধাৰা',
-          desc: 'অংকুৰ আৰু পি.পি. শ্ৰেণীৰ পৰা ১ম-১০ম শ্ৰেণী হৈ উচ্চতৰ মাধ্যমিক ২য় বৰ্ষলৈ ধাৰাবাহিক শিক্ষা।',
+          desc: 'অংকুৰ আৰু পি.পি. শ্ৰেণীৰ পৰা ১ম-১০ম শ্ৰেণী হৈ একাদশ আৰু দ্বাদশ শ্ৰেণীলৈ ধাৰাবাহিক শিক্ষা।',
         },
         {
           title: 'অসমীয়া আৰু ইংৰাজী মাধ্যমৰ সুবিধা',
@@ -399,8 +399,8 @@ export const translations = {
     },
     visionMissionSection: {
       kicker: 'দিশানিৰ্দেশনা',
-      heading: 'দৃষ্টিভংগী আৰু লক্ষ্য (Vision & Mission)',
-      subtitle: 'আমাৰ প্ৰতিষ্ঠানক পথ প্ৰদৰ্শন কৰা ছয়টা মূল স্তম্ভ। [প্ৰশাসক বা siteContent.json-ৰ পৰা সম্পাদনযোগ্য]',
+      heading: 'দৃষ্টিভংগী আৰু লক্ষ্য',
+      subtitle: 'আমাৰ প্ৰতিষ্ঠানক পথ প্ৰদৰ্শন কৰা ছয়টা মূল স্তম্ভ। [বিদ্যালয়ে আপডেট কৰিব]',
       emptyCard: '[বিদ্যালয়ে আপডেট কৰিব]',
     },
     eventsGallerySection: {
@@ -451,14 +451,14 @@ export const translations = {
       title: 'আমাৰ বিদ্যালয়ৰ বিষয়ে',
       subtitle: 'গোপীনাথ বৰদলৈ উচ্চতৰ মাধ্যমিক বিদ্যালয়, পাগলাহাট · গাঁও- বাহাকাটি, ডাকঘৰ- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী (অসম) ৭৮৩৩৩২',
       historyHeading: 'বিদ্যালয়ৰ ইতিহাস',
-      visionHeading: 'দৃষ্টিভংগী (Vision)',
-      missionHeading: 'লক্ষ্য (Mission)',
+      visionHeading: 'দৃষ্টিভংগী',
+      missionHeading: 'লক্ষ্য',
       managementHeading: 'বিদ্যালয় পৰিচালনা সমিতি',
       managementEmpty: 'পৰিচালনা সমিতিৰ তথ্য বিদ্যালয়ে আপডেট কৰাৰ পিছত ইয়াত দেখা যাব।',
     },
     academicsPage: {
       title: 'শৈক্ষিক আৰু পাঠ্যক্ৰম',
-      subtitle: 'শিক্ষাবৰ্ষ ২০২৬-২৭ · প্ৰাক-প্ৰাথমিকৰ পৰা উচ্চতৰ মাধ্যমিকলৈ',
+      subtitle: 'শিক্ষাবৰ্ষ ২০২৬-২৭ · অংকুৰৰ পৰা দ্বাদশ শ্ৰেণীলৈ',
       classesHeading: 'উপলব্ধ শ্ৰেণীসমূহ',
       streamsHeading: 'উচ্চতৰ মাধ্যমিক শাখা আৰু পাঠ্যক্ৰম',
       calendarHeading: 'শৈক্ষিক পঞ্জিকা ২০২৬-২৭',
@@ -595,4 +595,14 @@ export const translations = {
 
 export function getT(lang: Language) {
   return translations[lang];
+}
+
+export function pickLang(
+  text: { en?: string | null; as?: string | null } | null | undefined,
+  lang: Language
+): string {
+  if (!text) return '';
+  const en = (text.en || '').trim();
+  const as = (text.as || '').trim();
+  return lang === 'as' ? as || en : en || as;
 }

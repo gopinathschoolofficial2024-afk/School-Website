@@ -72,7 +72,9 @@ export function StudentLoginPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Invalid Admission No. or password.'
+          : lang === 'as'
+            ? 'নামভৰ্তি নম্বৰ বা পাছৱৰ্ড ভুল।'
+            : 'Invalid Admission No. or password.'
       );
     } finally {
       setSubmitting(false);
@@ -157,7 +159,7 @@ export function StudentLoginPage() {
                   required
                   value={admissionNo}
                   onChange={(e) => setAdmissionNo(e.target.value)}
-                  placeholder="Enter Admission No."
+                  placeholder={lang === 'as' ? 'নামভৰ্তি নম্বৰ লিখক' : 'Enter Admission No.'}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm sm:text-base font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                 />
               </div>
@@ -182,13 +184,21 @@ export function StudentLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder={lang === 'as' ? 'পাছৱৰ্ড লিখক' : 'Enter password'}
                   className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-300 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={
+                    showPassword
+                      ? lang === 'as'
+                        ? 'পাছৱৰ্ড লুকুৱাওক'
+                        : 'Hide password'
+                      : lang === 'as'
+                        ? 'পাছৱৰ্ড চাওক'
+                        : 'Show password'
+                  }
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-[#0B1F4A] hover:bg-slate-100"
                 >
                   {showPassword ? (
@@ -226,11 +236,10 @@ export function StudentLoginPage() {
 
           {demoHint && (
             <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 text-center">
-              Mock preview mode active · Sample ID:{' '}
+              {lang === 'as' ? 'নমুনা পূৰ্বদৰ্শন মোড · নমুনা আইডি: ' : 'Mock preview mode active · Sample ID: '}
               <span className="font-mono-tabular font-semibold text-[#0B1F4A]">
                 {demoHint.admissionNo}
-              </span>{' '}
-              (see <span className="font-mono-tabular">mockConfig.ts</span>)
+              </span>
             </div>
           )}
         </section>

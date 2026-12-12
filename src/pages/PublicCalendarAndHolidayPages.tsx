@@ -242,7 +242,7 @@ function SampleBanner({ lang }: { lang: 'en' | 'as' }) {
       <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
       <span>
         {lang === 'as'
-          ? 'নমুনা তথ্য (Mock Mode): বিদ্যালয়ে প্ৰকাশ কৰা অফিচিয়েল তাৰিখসমূহ শীঘ্ৰেই আপডেট কৰা হ’ব।'
+          ? 'নমুনা তথ্য: বিদ্যালয়ে প্ৰকাশ কৰা অফিচিয়েল তাৰিখসমূহ শীঘ্ৰেই আপডেট কৰা হ’ব।'
           : 'Sample mock data shown for preview. Official dates will appear once published by the school.'}
       </span>
     </div>
@@ -310,7 +310,9 @@ export function PublicAcademicCalendarPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load the academic calendar. Please try again.'
+          : lang === 'as'
+            ? 'শৈক্ষিক পঞ্জিকা লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load the academic calendar. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -343,8 +345,16 @@ export function PublicAcademicCalendarPage() {
   }, [session, todayDate, viewYear, viewMonth]);
 
   usePageMeta(
-    school ? `Academic Calendar — ${school.schoolNameEn}` : 'Academic Calendar',
-    'Month, Year, and List academic calendar showing holidays, vacations, exams, events, PTMs, and special working days.'
+    school
+      ? lang === 'as'
+        ? `শৈক্ষিক পঞ্জিকা — ${school.schoolNameAs || school.schoolNameEn}`
+        : `Academic Calendar — ${school.schoolNameEn}`
+      : lang === 'as'
+        ? 'শৈক্ষিক পঞ্জিকা'
+        : 'Academic Calendar',
+    lang === 'as'
+      ? 'বন্ধ, পৰীক্ষা, অনুষ্ঠান, অভিভাৱক সভা আৰু বিশেষ কৰ্মদিনসমূহৰ মাহিলী, বাৰ্ষিক আৰু তালিকাভিত্তিক শৈক্ষিক পঞ্জিকা।'
+      : 'Month, Year, and List academic calendar showing holidays, vacations, exams, events, PTMs, and special working days.'
   );
 
   const visibleEvents = useMemo(() => {
@@ -465,7 +475,7 @@ export function PublicAcademicCalendarPage() {
             {/* View Switcher Tabs */}
             <div
               role="tablist"
-              aria-label="Calendar view mode"
+              aria-label={lang === 'as' ? 'পঞ্জিকা দৰ্শন ধৰণ' : 'Calendar view mode'}
               className="inline-flex rounded-xl bg-[#F4F7FB] border border-slate-200 p-1"
             >
               {(
@@ -691,7 +701,7 @@ export function PublicAcademicCalendarPage() {
         ) : viewMode === 'month' ? (
           /* ---------------- MONTH VIEW (with touch swipe + arrows) ---------------- */
           <section
-            aria-label="Month view calendar"
+            aria-label={lang === 'as' ? 'মাহিলী পঞ্জিকা' : 'Month view calendar'}
             className="bg-white rounded-2xl border border-[#C9D6F2] overflow-hidden shadow-xs"
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -788,7 +798,9 @@ export function PublicAcademicCalendarPage() {
                       dayEvents.length > 0
                         ? `, ${dayEvents.map((e) => e.title).join(', ')}`
                         : isOff
-                          ? ', Weekly Off'
+                          ? lang === 'as'
+                            ? ', সাপ্তাহিক বন্ধ'
+                            : ', Weekly Off'
                           : ''
                     }`}
                     className={`min-h-[68px] sm:min-h-[98px] p-1.5 sm:p-2 text-left flex flex-col justify-between transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#C9A227] ${
@@ -841,7 +853,9 @@ export function PublicAcademicCalendarPage() {
                           })}
                           {dayEvents.length > 2 && (
                             <span className="text-[11px] font-semibold text-slate-500 px-1">
-                              +{dayEvents.length - 2} more
+                              {lang === 'as'
+                                ? `+${dayEvents.length - 2} অধিক`
+                                : `+${dayEvents.length - 2} more`}
                             </span>
                           )}
                         </div>
@@ -874,7 +888,7 @@ export function PublicAcademicCalendarPage() {
         ) : viewMode === 'year' ? (
           /* ---------------- YEAR VIEW (12 academic session months Apr–Mar) ---------------- */
           <section
-            aria-label="Year view calendar"
+            aria-label={lang === 'as' ? 'বাৰ্ষিক পঞ্জিকা' : 'Year view calendar'}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
           >
             {sessionMonths.map(({ year, month }) => {
@@ -934,9 +948,16 @@ export function PublicAcademicCalendarPage() {
                           onClick={() => setSelectedIso(iso)}
                           title={
                             dayEvs.length > 0
-                              ? dayEvs.map((e) => `${e.type}: ${e.title}`).join(' | ')
+                              ? dayEvs
+                                  .map(
+                                    (e) =>
+                                      `${lang === 'as' ? EVENT_TYPE_STYLES[e.type].labelAs : e.type}: ${e.title}`
+                                  )
+                                  .join(' | ')
                               : off
-                                ? 'Weekly Off'
+                                ? lang === 'as'
+                                  ? 'সাপ্তাহিক বন্ধ'
+                                  : 'Weekly Off'
                                 : undefined
                           }
                           className={`h-7 w-full rounded-md text-xs font-mono-tabular flex items-center justify-center transition-transform hover:scale-105 ${tint} ${
@@ -954,7 +975,7 @@ export function PublicAcademicCalendarPage() {
           </section>
         ) : (
           /* ---------------- LIST VIEW ---------------- */
-          <section aria-label="List view calendar" className="space-y-5">
+          <section aria-label={lang === 'as' ? 'তালিকাভিত্তিক পঞ্জিকা' : 'List view calendar'} className="space-y-5">
             {groupedList.length === 0 ? (
               <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-600">
                 {lang === 'as'
@@ -1061,20 +1082,30 @@ export function PublicHolidayListPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load the holiday list. Please try again.'
+          : lang === 'as'
+            ? 'বন্ধৰ তালিকা লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load the holiday list. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void loadData(session);
   }, [session, loadData]);
 
   usePageMeta(
-    school ? `Holiday List — ${school.schoolNameEn}` : 'Holiday List',
-    'Official list of school holidays and vacations with month/type filter, next holiday highlight, .ics download, and A4 print view.'
+    school
+      ? lang === 'as'
+        ? `বন্ধৰ তালিকা — ${school.schoolNameAs || school.schoolNameEn}`
+        : `Holiday List — ${school.schoolNameEn}`
+      : lang === 'as'
+        ? 'বন্ধৰ তালিকা'
+        : 'Holiday List',
+    lang === 'as'
+      ? 'বিদ্যালয়ৰ আনুষ্ঠানিক বন্ধৰ দিন আৰু দীঘলীয়া বন্ধৰ তালিকা।'
+      : 'Official list of school holidays and vacations with month/type filter, next holiday highlight, .ics download, and A4 print view.'
   );
 
   const holidaysOnly = useMemo(
@@ -1307,10 +1338,10 @@ export function PublicHolidayListPage() {
               >
                 <option value="All">{lang === 'as' ? 'সকলো প্ৰকাৰ' : 'All Types'}</option>
                 <option value="Holiday">
-                  {lang === 'as' ? 'বন্ধৰ দিন (Holiday)' : 'Holiday'}
+                  {lang === 'as' ? 'বন্ধৰ দিন' : 'Holiday'}
                 </option>
                 <option value="Vacation">
-                  {lang === 'as' ? 'দীঘলীয়া বন্ধ (Vacation)' : 'Vacation'}
+                  {lang === 'as' ? 'দীঘলীয়া বন্ধ' : 'Vacation'}
                 </option>
               </select>
             </label>

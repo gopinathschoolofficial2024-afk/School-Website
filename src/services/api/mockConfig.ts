@@ -23,10 +23,10 @@ export const MOCK_ADMISSION_CONFIG: AdmissionConfig = {
   schoolPlaceSuffix: ', PAGLAHAT',
   addressEn: SAMPLE_SCHOOL_INFO.addressEn,
   addressAs: SAMPLE_SCHOOL_INFO.addressAs,
-  udiseCode: '18020112202',
-  affiliationText: 'ASSEB (SEBA & AHSEC)',
+  udiseCode: SAMPLE_SCHOOL_INFO.udiseCode,
+  affiliationText: SAMPLE_SCHOOL_INFO.boardAffiliation,
   logoUrl: SCHOOL_LOGO,
-  session: '2026-27',
+  session: SAMPLE_SCHOOL_INFO.session,
   status: 'Open',
   closedMessageEn:
     'Online admissions are currently closed for this session. Please check back later or contact the school office during working hours.',

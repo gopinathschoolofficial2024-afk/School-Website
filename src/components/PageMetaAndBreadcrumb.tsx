@@ -40,8 +40,11 @@ export function ContentPageHero({
   return (
     <section className="bg-[#0B1F4A] text-white border-b-2 border-[#C9A227]/50 relative overflow-hidden">
       <div className="absolute inset-0 bg-school-lattice opacity-65 pointer-events-none" />
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-3">
-        <nav aria-label="Breadcrumb">
+      <div
+        className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-3"
+        {...(lang === 'as' ? { lang: 'as' as const } : {})}
+      >
+        <nav aria-label={lang === 'as' ? 'ব্ৰেডক্ৰাম্ব' : 'Breadcrumb'}>
           <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-300">
             <li>
               <a
@@ -92,11 +95,19 @@ export function ContentPageHero({
           </p>
         )}
 
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+        <h1
+          className={`font-display text-3xl sm:text-4xl font-bold text-white tracking-tight ${
+            lang === 'as' ? 'font-assamese leading-[1.45]' : ''
+          }`}
+        >
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-3xl">
+          <p
+            className={`text-sm sm:text-base text-slate-200 max-w-3xl ${
+              lang === 'as' ? 'font-assamese leading-[1.7]' : 'leading-relaxed'
+            }`}
+          >
             {subtitle}
           </p>
         )}

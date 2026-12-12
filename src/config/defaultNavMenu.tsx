@@ -285,9 +285,9 @@ export const DEFAULT_NAV_MENU: NavMenuItem[] = [
       {
         id: 'nav-acad-classes',
         labelEn: 'Classes Offered (Ankur to H.S 2nd Year)',
-        labelAs: 'শ্ৰেণীসমূহ (অংকুৰ – উচ্চতৰ মাধ্যমিক ২য় বৰ্ষ)',
+        labelAs: 'শ্ৰেণীসমূহ (অংকুৰ – দ্বাদশ শ্ৰেণী)',
         descriptionEn: 'All stages from Pre-Primary to H.S',
-        descriptionAs: 'প্ৰাক-প্ৰাথমিকৰ পৰা উচ্চতৰ মাধ্যমিক',
+        descriptionAs: 'অংকুৰৰ পৰা দ্বাদশ শ্ৰেণীলৈ সকলো স্তৰ',
         path: '/academics#classes',
         icon: 'GraduationCap',
         order: 0,

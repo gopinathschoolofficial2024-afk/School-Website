@@ -836,20 +836,33 @@ export function NoticesPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white border border-[#0B1F4A]/10 self-start">
-            {['All', 'Admission', 'Exam', 'Holiday', 'Result', 'General', 'Notice', 'Event', 'Circular'].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setFilter(cat)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                  filter === cat
-                    ? 'bg-[#0B1F4A] text-white'
-                    : 'text-slate-600 hover:text-[#0B1F4A]'
-                }`}
-              >
-                {cat === 'All' ? t.noticesPage.all : cat}
-              </button>
-            ))}
+            {['All', 'Admission', 'Exam', 'Holiday', 'Result', 'General', 'Notice', 'Event', 'Circular'].map((cat) => {
+              const catLabelsAs: Record<string, string> = {
+                All: t.noticesPage.all,
+                Admission: 'নামভৰ্তি',
+                Exam: 'পৰীক্ষা',
+                Holiday: 'বন্ধ',
+                Result: 'ফলাফল',
+                General: 'সাধাৰণ',
+                Notice: 'জাননী',
+                Event: 'অনুষ্ঠান',
+                Circular: 'বিজ্ঞপ্তি',
+              };
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setFilter(cat)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                    filter === cat
+                      ? 'bg-[#0B1F4A] text-white'
+                      : 'text-slate-600 hover:text-[#0B1F4A]'
+                  }`}
+                >
+                  {lang === 'as' ? catLabelsAs[cat] || cat : cat === 'All' ? t.noticesPage.all : cat}
+                </button>
+              );
+            })}
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -875,17 +888,32 @@ export function NoticesPage() {
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-semibold text-[#0B1F4A]">{notice.category}</span>
+                      <span className="font-semibold text-[#0B1F4A]">
+                        {lang === 'as'
+                          ? (
+                              {
+                                Admission: 'নামভৰ্তি',
+                                Exam: 'পৰীক্ষা',
+                                Holiday: 'বন্ধ',
+                                Result: 'ফলাফল',
+                                General: 'সাধাৰণ',
+                                Notice: 'জাননী',
+                                Event: 'অনুষ্ঠান',
+                                Circular: 'বিজ্ঞপ্তি',
+                              } as Record<string, string>
+                            )[notice.category] || notice.category
+                          : notice.category}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">{notice.date}</span>
                       {notice.pinned && (
                         <span className="px-2 py-0.5 rounded bg-[#FBF6E8] border border-[#C9A227]/40 text-[10px] font-bold text-[#9A7A16] uppercase">
-                          Pinned
+                          {lang === 'as' ? 'পিন কৰা' : 'Pinned'}
                         </span>
                       )}
                       {notice.isNew && (
                         <span className="px-1.5 py-0.5 rounded bg-red-600 text-[10px] font-bold text-white uppercase">
-                          NEW
+                          {lang === 'as' ? 'নতুন' : 'NEW'}
                         </span>
                       )}
                     </div>
@@ -907,7 +935,11 @@ export function NoticesPage() {
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#0B1F4A]/15 text-xs font-semibold text-[#0B1F4A] hover:bg-[#F6F8FB] whitespace-nowrap shrink-0 self-start sm:self-center"
                     >
                       <Download className="w-4 h-4" />
-                      {fileHref.endsWith('.pdf') ? t.noticesPage.downloadPdf : 'View Attachment'}
+                      {fileHref.endsWith('.pdf')
+                        ? t.noticesPage.downloadPdf
+                        : lang === 'as'
+                          ? 'সংলগ্ন ফাইল চাওক'
+                          : 'View Attachment'}
                     </a>
                   )}
                 </div>
@@ -1132,14 +1164,14 @@ export function ContactPage() {
                   {t.admissionsPage.submittedTitle}
                 </p>
                 <p className="font-mono-tabular text-xs text-emerald-800">
-                  Reference ID: {sentRef}
+                  {lang === 'as' ? 'প্ৰসংগ আইডি:' : 'Reference ID:'} {sentRef}
                 </p>
                 <button
                   type="button"
                   onClick={() => setSentRef(null)}
                   className="text-xs font-semibold text-emerald-800 underline"
                 >
-                  Send another message
+                  {lang === 'as' ? 'আন এটা বাৰ্তা পঠিয়াওক' : 'Send another message'}
                 </button>
               </div>
             ) : (
@@ -1152,7 +1184,7 @@ export function ContactPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Name *
+                    {lang === 'as' ? 'নাম *' : 'Name *'}
                   </label>
                   <input
                     type="text"
@@ -1192,7 +1224,7 @@ export function ContactPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Message *
+                    {lang === 'as' ? 'বাৰ্তা *' : 'Message *'}
                   </label>
                   <textarea
                     rows={4}
@@ -1220,7 +1252,7 @@ export function ContactPage() {
 }
 
 export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
-  const { t } = useApp();
+  const { lang, t } = useApp();
 
   const headerTitle =
     mode === 'privacy'
@@ -1236,60 +1268,128 @@ export function LegalPage({ mode }: { mode: 'privacy' | 'terms' | 'refund' }) {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 sm:p-10 space-y-6 text-sm sm:text-base text-slate-700 leading-relaxed">
           {mode === 'privacy' ? (
-            <>
-              <div className="flex items-center gap-2.5 text-[#0B1F4A] font-semibold">
-                <Shield className="w-5 h-5 text-[#C9A227]" />
-                <h2 className="font-display text-2xl">Child Data Protection Notice</h2>
-              </div>
-              <p>
-                Gopinath Bordoloi Senior Secondary School, Paglahat (Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332)
-                maintains strict safeguards for the protection of minor students&apos; academic,
-                attendance, and guardian contact records.
-              </p>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>
-                  <strong>Verification Before Access:</strong> Student and Guardian Portal accounts
-                  cannot be registered without matching Admission Number, Date of Birth, and
-                  registered Guardian Mobile Number against official school ERP records, followed by
-                  OTP verification.
-                </li>
-                <li>
-                  <strong>Strict Record Scoping:</strong> Authenticated students and guardians can
-                  only view records belonging to their own verified Admission Number(s).
-                </li>
-                <li>
-                  <strong>Credential Security:</strong> Passwords are never stored in plain text
-                  and are salted and hashed on the server. Sessions automatically time out after 15
-                  minutes of inactivity.
-                </li>
-                <li>
-                  <strong>Zero Third-Party Tracking:</strong> Student portal data is never shared
-                  with advertisers or external analytics brokers.
-                </li>
-              </ul>
-            </>
+            lang === 'as' ? (
+              <>
+                <div className="flex items-center gap-2.5 text-[#0B1F4A] font-semibold">
+                  <Shield className="w-5 h-5 text-[#C9A227]" />
+                  <h2 className="font-display text-2xl">শিশু তথ্য সুৰক্ষা নীতি</h2>
+                </div>
+                <p>
+                  গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট (গাঁও- বাহাকাতি, ডাক- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী, অসম ৭৮৩৩৩২)-এ অপ্রাপ্তবয়স্ক ছাত্ৰ-ছাত্ৰীৰ শৈক্ষিক, উপস্থিতি আৰু অভিভাৱকৰ যোগাযোগ তথ্যৰ গোপনীয়তা আৰু সুৰক্ষাৰ বাবে কঠোৰ ব্যৱস্থা গ্ৰহণ কৰে।
+                </p>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    <strong>প্ৰৱেশৰ পূৰ্বে সত্যাপন:</strong> বিদ্যালয়ৰ আনুষ্ঠানিক ERP তথ্যৰ সৈতে নামভৰ্তি নম্বৰ, জন্ম তাৰিখ আৰু পঞ্জীয়নভুক্ত অভিভাৱকৰ ম’বাইল নম্বৰ মিলিলেহে আৰু OTP সত্যাপনৰ পিছতহে ছাত্ৰ বা অভিভাৱক পৰ্টেল একাউণ্ট খোলা হয়।
+                  </li>
+                  <li>
+                    <strong>কঠোৰ তথ্য সীমাবদ্ধতা:</strong> প্ৰমাণীকৃত ছাত্ৰ-ছাত্ৰী আৰু অভিভাৱকে কেৱল নিজৰ সত্যাপিত নামভৰ্তি নম্বৰৰ তথ্যহে চাব পাৰিব।
+                  </li>
+                  <li>
+                    <strong>প্ৰমাণ-পত্ৰ সুৰক্ষা:</strong> পাছৱৰ্ড কেতিয়াও সাধাৰণ টেক্সট হিচাপে সংৰক্ষণ কৰা নহয়। নিষ্ক্ৰিয় হৈ থাকিলে ১৫ মিনিটৰ ভিতৰত ছেছন স্বয়ংক্ৰিয়ভাৱে বন্ধ হয়।
+                  </li>
+                  <li>
+                    <strong>তৃতীয় পক্ষৰ সৈতে শ্বেয়াৰ নকৰা:</strong> ছাত্ৰ পৰ্টেলৰ কোনো তথ্য বিজ্ঞাপনদাতা বা বাহ্যিক সংস্থাৰ সৈতে কেতিয়াও ভাগ-বতৰা কৰা নহয়।
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 text-[#0B1F4A] font-semibold">
+                  <Shield className="w-5 h-5 text-[#C9A227]" />
+                  <h2 className="font-display text-2xl">Child Data Protection Notice</h2>
+                </div>
+                <p>
+                  Gopinath Bordoloi Senior Secondary School, Paglahat (Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332)
+                  maintains strict safeguards for the protection of minor students&apos; academic,
+                  attendance, and guardian contact records.
+                </p>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    <strong>Verification Before Access:</strong> Student and Guardian Portal accounts
+                    cannot be registered without matching Admission Number, Date of Birth, and
+                    registered Guardian Mobile Number against official school ERP records, followed by
+                    OTP verification.
+                  </li>
+                  <li>
+                    <strong>Strict Record Scoping:</strong> Authenticated students and guardians can
+                    only view records belonging to their own verified Admission Number(s).
+                  </li>
+                  <li>
+                    <strong>Credential Security:</strong> Passwords are never stored in plain text
+                    and are salted and hashed on the server. Sessions automatically time out after 15
+                    minutes of inactivity.
+                  </li>
+                  <li>
+                    <strong>Zero Third-Party Tracking:</strong> Student portal data is never shared
+                    with advertisers or external analytics brokers.
+                  </li>
+                </ul>
+              </>
+            )
           ) : mode === 'terms' ? (
+            lang === 'as' ? (
+              <>
+                <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                  পৰ্টেল আৰু ৱেবছাইট ব্যৱহাৰৰ চৰ্তাৱলী
+                </h2>
+                <p>
+                  গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাটৰ ছাত্ৰ আৰু অভিভাৱক পৰ্টেল ২০২৬-২৭ আৰু পৰৱৰ্তী শিক্ষাবৰ্ষৰ বাবে কেৱল নামভৰ্তি হোৱা ছাত্ৰ-ছাত্ৰী আৰু তেওঁলোকৰ সত্যাপিত অভিভাৱকসকলৰ বাবেহে প্ৰদান কৰা হৈছে।
+                </p>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    পৰ্টেল আইডি (যেনে GBSS-26-xxxx) আৰু পাছৱৰ্ড অভিভাৱক বা ছাত্ৰই গোপনে ৰাখিব লাগিব।
+                  </li>
+                  <li>
+                    বিদ্যালয় কাৰ্যালয়ৰ সত্যাপনৰ পিছতহে নম্বৰপত্ৰ, বদলি প্ৰমাণপত্ৰ আৰু মাচুলৰ ৰচিদসমূহ চূড়ান্তভাৱে বৈধ হ’ব।
+                  </li>
+                  <li>
+                    ছাত্ৰৰ সুৰক্ষাৰ বাবে অবাঞ্ছিত বা বাৰে বাৰে ভুল লগইন চেষ্টা কৰিলে পৰ্টেল প্ৰৱেশ স্বয়ংক্ৰিয়ভাৱে লক হ’ব।
+                  </li>
+                </ul>
+              </>
+            ) : (
+              <>
+                <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
+                  Terms of Portal & Website Use
+                </h2>
+                <p>
+                  Access to the Student and Guardian Portal of Gopinath Bordoloi Senior Secondary
+                  School, Paglahat is provided strictly for enrolled students and their verified legal
+                  guardians for academic session 2026-27 and subsequent sessions.
+                </p>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>
+                    Portal IDs (e.g. GBSS-26-xxxx) and passwords must be kept confidential by the
+                    guardian or student.
+                  </li>
+                  <li>
+                    Official marks sheets, transfer certificates, and fee receipts bear final
+                    validity upon verification by the school office.
+                  </li>
+                  <li>
+                    Misuse or repeated unauthorized sign-in attempts automatically lock portal access
+                    for student safety.
+                  </li>
+                </ul>
+              </>
+            )
+          ) : lang === 'as' ? (
             <>
               <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
-                Terms of Portal & Website Use
+                মাচুল পৰিশোধ আৰু ৰিফাণ্ড নীতি
               </h2>
               <p>
-                Access to the Student and Guardian Portal of Gopinath Bordoloi Senior Secondary
-                School, Paglahat is provided strictly for enrolled students and their verified legal
-                guardians for academic session 2026-27 and subsequent sessions.
+                গোপীনাথ বৰদলৈ ছিনিয়ৰ ছেকেণ্ডাৰী স্কুল, পাগলাহাট (গাঁও- বাহাকাতি, ডাক- পাগলাহাট, থানা- তামাৰহাট, জিলা- ধুবুৰী, অসম ৭৮৩৩৩২)-ৰ বাবে আদায় দিয়া মাচুলসমূহ বিদ্যালয় কাৰ্যালয়ৰ প্ৰতিষ্ঠানিক হিচাপ নিয়ম অনুসৰি পৰিচালিত হয়।
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
-                  Portal IDs (e.g. GBSS-26-xxxx) and passwords must be kept confidential by the
-                  guardian or student.
+                  <strong>দ্বৈত বা বিফল অনলাইন লেনদেন:</strong> একেটা ছাত্ৰ নামভৰ্তি নম্বৰ আৰু কিস্তিৰ বিপৰীতে অতিৰিক্ত বা দুবাৰ পৰিশোধ হ’লে কাৰ্যালয়ৰ সত্যাপনৰ পিছত বিদ্যালয়ৰ ERP মাচুল খতিয়ানৰ সৈতে মিলাই সমন্বয় বা ঘূৰাই দিয়া হয়।
                 </li>
                 <li>
-                  Official marks sheets, transfer certificates, and fee receipts bear final
-                  validity upon verification by the school office.
+                  <strong>মাচুলৰ ৰচিদ:</strong> মাচুল সম্পৰ্কীয় যিকোনো অনুসন্ধানৰ বাবে অভিভাৱকসকলক পৰ্টেল বা বিদ্যালয়ৰ কাউণ্টাৰৰ পৰা পোৱা আনুষ্ঠানিক ৰচিদ নম্বৰ সংৰক্ষণ কৰিবলৈ পৰামৰ্শ দিয়া হয়।
                 </li>
                 <li>
-                  Misuse or repeated unauthorized sign-in attempts automatically lock portal access
-                  for student safety.
+                  <strong>কাৰ্যালয়ৰ পৰ্যালোচনা:</strong> ৰিফাণ্ড বা সমন্বয়ৰ অনুৰোধ লেনদেনৰ প্ৰসংগ নম্বৰ আৰু নামভৰ্তি নম্বৰসহ লিখিতভাৱে বিদ্যালয় কাৰ্যালয়ত দাখিল কৰিব লাগিব।
                 </li>
               </ul>
             </>
@@ -1336,9 +1436,13 @@ export function CustomCmsPageView({ slug }: { slug: string }) {
   if (!page) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#0B1F4A]">Page Not Found</h1>
+        <h1 className="font-display text-2xl font-bold text-[#0B1F4A]">
+          {lang === 'as' ? 'পৃষ্ঠা পোৱা নগ’ল' : 'Page Not Found'}
+        </h1>
         <p className="text-sm text-slate-600">
-          This institutional page has not been published yet.
+          {lang === 'as'
+            ? 'এই প্ৰতিষ্ঠানিক পৃষ্ঠাখন এতিয়াও প্ৰকাশ কৰা হোৱা নাই।'
+            : 'This institutional page has not been published yet.'}
         </p>
         <button
           type="button"

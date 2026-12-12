@@ -76,7 +76,7 @@ function SampleBanner({ lang }: { lang: 'en' | 'as' }) {
       <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
       <span>
         {lang === 'as'
-          ? 'নমুনা তথ্য (Mock Mode): বিদ্যালয়ৰ মূল হোষ্টেল তথ্য সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
+          ? 'নমুনা তথ্য: বিদ্যালয়ৰ মূল হোষ্টেল তথ্য সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
           : 'Sample mock data shown for preview. Live hostel records will appear once connected.'}
       </span>
     </div>
@@ -93,26 +93,26 @@ function getOccupancyBadge(status: HostelOccupancyStatus): {
       return {
         classes: 'bg-amber-100 text-amber-900 border-amber-300',
         labelEn: 'Pending',
-        labelAs: 'বিচাৰাধীন (Pending)',
+        labelAs: 'বিচাৰাধীন',
       };
     case 'Vacated':
       return {
         classes: 'bg-slate-100 text-slate-800 border-slate-300',
         labelEn: 'Vacated',
-        labelAs: 'খালী কৰা (Vacated)',
+        labelAs: 'খালী কৰা',
       };
     case 'Suspended':
       return {
         classes: 'bg-red-100 text-red-900 border-red-300',
         labelEn: 'Suspended',
-        labelAs: 'স্থগিত (Suspended)',
+        labelAs: 'স্থগিত',
       };
     case 'Active':
     default:
       return {
         classes: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         labelEn: 'Active',
-        labelAs: 'সক্ৰিয় (Active)',
+        labelAs: 'সক্ৰিয়',
       };
   }
 }
@@ -200,16 +200,16 @@ function WeeklyMessMenuSection({
                     {lang === 'as' ? 'বাৰ' : 'Day'}
                   </th>
                   <th className="py-3 px-3 font-bold">
-                    {lang === 'as' ? 'জলপান (Breakfast)' : 'Breakfast'}
+                    {lang === 'as' ? 'জলপান' : 'Breakfast'}
                   </th>
                   <th className="py-3 px-3 font-bold">
-                    {lang === 'as' ? 'দুপৰীয়া (Lunch)' : 'Lunch'}
+                    {lang === 'as' ? 'দুপৰীয়াৰ আহাৰ' : 'Lunch'}
                   </th>
                   <th className="py-3 px-3 font-bold">
-                    {lang === 'as' ? 'আবেলি (Snacks)' : 'Evening Snacks'}
+                    {lang === 'as' ? 'আবেলিৰ জলপান' : 'Evening Snacks'}
                   </th>
                   <th className="py-3 px-3 font-bold rounded-tr-lg">
-                    {lang === 'as' ? 'নিশা (Dinner)' : 'Dinner'}
+                    {lang === 'as' ? 'নিশাৰ আহাৰ' : 'Dinner'}
                   </th>
                 </tr>
               </thead>
@@ -325,12 +325,14 @@ export function PublicHostelPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load hostel information right now. Please try again.'
+          : lang === 'as'
+            ? 'এই মুহূৰ্তত হোষ্টেলৰ তথ্য লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load hostel information right now. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void loadData();
@@ -340,11 +342,17 @@ export function PublicHostelPage() {
     ? lang === 'as'
       ? school.schoolNameAs || school.schoolNameEn
       : school.schoolNameEn
-    : 'School Website';
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
 
   usePageMeta(
-    `School Hostel — ${school?.schoolNameEn || 'School Website'}`,
-    `Boys and girls hostel facilities, weekly mess menu, visiting hours, rules, fee note, and helpline for ${school?.schoolNameEn || 'the school'}.`
+    lang === 'as'
+      ? `বিদ্যালয় হোষ্টেল — ${school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'}`
+      : `School Hostel — ${school?.schoolNameEn || 'School Website'}`,
+    lang === 'as'
+      ? `${school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয়'}ৰ ল’ৰা আৰু ছোৱালীৰ হোষ্টেল সুবিধা, সাপ্তাহিক খাদ্য তালিকা, সাক্ষাতৰ সময়, নিয়ম আৰু হেল্পলাইন।`
+      : `Boys and girls hostel facilities, weekly mess menu, visiting hours, rules, fee note, and helpline for ${school?.schoolNameEn || 'the school'}.`
   );
 
   const showSampleBanner = Boolean(
@@ -760,20 +768,24 @@ export function StudentHostelPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load your hostel details. Please try again.'
+          : lang === 'as'
+            ? 'আপোনাৰ হোষ্টেলৰ তথ্য লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load your hostel details. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, [session, handleLogout]);
+  }, [session, handleLogout, lang]);
 
   useEffect(() => {
     void loadHostel();
   }, [loadHostel]);
 
   usePageMeta(
-    'My Hostel — Student Portal',
-    'View your assigned hostel building, room, bed, status, weekly mess menu, leave status, and hostel fee due note.'
+    lang === 'as' ? 'মোৰ হোষ্টেল — ছাত্ৰ পৰ্টেল' : 'My Hostel — Student Portal',
+    lang === 'as'
+      ? 'আপোনাৰ আবণ্টিত হোষ্টেল ভৱন, কোঠা, বিচনা, স্থিতি, সাপ্তাহিক খাদ্য তালিকা আৰু ছুটীৰ তথ্য চাওক।'
+      : 'View your assigned hostel building, room, bed, status, weekly mess menu, leave status, and hostel fee due note.'
   );
 
   if (!session) {
@@ -949,14 +961,14 @@ export function StudentHostelPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1 sm:col-span-2 lg:col-span-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {lang === 'as' ? 'হোষ্টেল ভৱন (Building)' : 'Building'}
+                    {lang === 'as' ? 'হোষ্টেল ভৱন' : 'Building'}
                   </p>
                   <p className="text-base font-bold text-[#0B1F4A]">{record.building}</p>
                 </div>
 
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {lang === 'as' ? 'কোঠা নং (Room)' : 'Room'}
+                    {lang === 'as' ? 'কোঠা নং' : 'Room'}
                   </p>
                   <p className="text-base font-bold font-mono-tabular text-[#0B1F4A]">
                     {record.roomNo}
@@ -966,7 +978,7 @@ export function StudentHostelPage() {
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                     <BedDouble className="w-3.5 h-3.5 text-[#C9A227]" aria-hidden="true" />
-                    <span>{lang === 'as' ? 'বিচনা (Bed)' : 'Bed'}</span>
+                    <span>{lang === 'as' ? 'বিচনা' : 'Bed'}</span>
                   </p>
                   <p className="text-base font-bold font-mono-tabular text-[#0B1F4A]">
                     {record.bedNo}
@@ -976,7 +988,7 @@ export function StudentHostelPage() {
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1 sm:col-span-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
-                    <span>{lang === 'as' ? 'আৰম্ভণিৰ তাৰিখ (From Date)' : 'From Date'}</span>
+                    <span>{lang === 'as' ? 'আৰম্ভণিৰ তাৰিখ' : 'From Date'}</span>
                   </p>
                   <p className="text-base font-bold font-mono-tabular text-[#0B1F4A]">
                     {formatReadableDate(record.fromDate)}
@@ -1032,7 +1044,7 @@ export function StudentHostelPage() {
                 <div className="flex items-center gap-2 text-[#0B1F4A]">
                   <Calendar className="w-5 h-5 text-[#C9A227]" aria-hidden="true" />
                   <h2 className="font-display text-lg sm:text-xl font-bold">
-                    {lang === 'as' ? 'ছুটীৰ স্থিতি (Leave Status)' : 'Leave Status'}
+                    {lang === 'as' ? 'ছুটীৰ স্থিতি' : 'Leave Status'}
                   </h2>
                 </div>
                 <span className="text-sm text-slate-600">

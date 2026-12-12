@@ -193,7 +193,7 @@ export function EventsGallerySection({
           <div
             className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white border border-[#0B1F4A]/10"
             role="tablist"
-            aria-label="Gallery category filter"
+            aria-label={lang === 'as' ? 'গেলেৰী শ্ৰেণী ফিল্টাৰ' : 'Gallery category filter'}
           >
             {GALLERY_CATEGORIES.map((cat) => (
               <button
@@ -249,7 +249,7 @@ export function EventsGallerySection({
               </div>
               <div className="p-4 space-y-1">
                 <p className="text-xs text-slate-500">
-                  {item.category}
+                  {t.eventsGallerySection.categories[item.category as FilterCategory] || item.category}
                   {item.subcategory ? ` · ${item.subcategory}` : ''}
                   {item.uploadedAt ? ` · ${item.uploadedAt}` : ''}
                 </p>
@@ -296,7 +296,7 @@ export function EventsGallerySection({
                   onClick={() =>
                     setLightboxIndex((lightboxIndex - 1 + filtered.length) % filtered.length)
                   }
-                  aria-label="Previous image"
+                  aria-label={lang === 'as' ? 'পূৰ্বৱৰ্তী ছবি' : 'Previous image'}
                   className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 text-[#0B1F4A] flex items-center justify-center shadow hover:bg-white"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -304,7 +304,7 @@ export function EventsGallerySection({
                 <button
                   type="button"
                   onClick={() => setLightboxIndex((lightboxIndex + 1) % filtered.length)}
-                  aria-label="Next image"
+                  aria-label={lang === 'as' ? 'পৰৱৰ্তী ছবি' : 'Next image'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 text-[#0B1F4A] flex items-center justify-center shadow hover:bg-white"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -326,7 +326,8 @@ export function EventsGallerySection({
                     : activeLightboxItem.titleEn}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {activeLightboxItem.category}
+                  {t.eventsGallerySection.categories[activeLightboxItem.category as FilterCategory] ||
+                    activeLightboxItem.category}
                   {activeLightboxItem.subcategory ? ` · ${activeLightboxItem.subcategory}` : ''}
                   {activeLightboxItem.uploadedAt ? ` · ${activeLightboxItem.uploadedAt}` : ''}
                 </p>

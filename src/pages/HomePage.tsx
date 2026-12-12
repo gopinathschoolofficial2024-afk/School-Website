@@ -31,6 +31,7 @@ import {
   MessageSquare,
   Phone,
   Play,
+  Quote,
   Shield,
   Sparkles,
   UserCheck,
@@ -353,6 +354,7 @@ export function HomePage() {
 
   // Video Lightbox
   const [activeVideo, setActiveVideo] = useState<VideoCardItem | null>(null);
+  const [principalImgError, setPrincipalImgError] = useState(false);
 
   useEffect(() => {
     erpService
@@ -670,17 +672,59 @@ export function HomePage() {
     return !isMockMode;
   })();
 
-  const rawPrincipalMsg =
-    lang === 'as'
-      ? siteContent?.principal.messageAs || siteContent?.principal.messageEn
-      : siteContent?.principal.messageEn;
-  const principalMsg =
-    !isMockMode && isPlaceholderBracketText(rawPrincipalMsg) ? '' : (rawPrincipalMsg || '').trim();
-  const principalName =
-    !isMockMode && isPlaceholderBracketText(siteContent?.principal.name)
+  const principalSource = apiSchoolInfo?.principal;
+  const fallbackPrincipal = siteContent?.principal;
+
+  const cleanMsgEn = isPlaceholderBracketText(principalSource?.message)
+    ? isPlaceholderBracketText(fallbackPrincipal?.messageEn)
       ? ''
-      : (siteContent?.principal.name || '').trim();
+      : (fallbackPrincipal?.messageEn || '').trim()
+    : (principalSource?.message || '').trim();
+  const cleanMsgAs = isPlaceholderBracketText(principalSource?.messageAs)
+    ? isPlaceholderBracketText(fallbackPrincipal?.messageAs)
+      ? ''
+      : (fallbackPrincipal?.messageAs || '').trim()
+    : (principalSource?.messageAs || '').trim();
+
+  const principalMsg =
+    lang === 'as' ? cleanMsgAs || cleanMsgEn : cleanMsgEn || cleanMsgAs;
+  const isPrincipalMsgAs = Boolean(
+    principalMsg && ((lang === 'as' && cleanMsgAs) || (!cleanMsgEn && cleanMsgAs))
+  );
+
+  const rawPrincipalName =
+    principalSource?.name || fallbackPrincipal?.name || '';
+  const principalName = isPlaceholderBracketText(rawPrincipalName)
+    ? ''
+    : rawPrincipalName.trim();
+
+  const rawPrincipalDesignation =
+    lang === 'as'
+      ? principalSource?.designationAs ||
+        principalSource?.designation ||
+        fallbackPrincipal?.designationAs ||
+        fallbackPrincipal?.designationEn ||
+        ''
+      : principalSource?.designation ||
+        principalSource?.designationAs ||
+        fallbackPrincipal?.designationEn ||
+        fallbackPrincipal?.designationAs ||
+        '';
+  const principalDesignation = isPlaceholderBracketText(rawPrincipalDesignation)
+    ? ''
+    : rawPrincipalDesignation.trim();
+
+  const principalPhoto = (
+    principalSource?.photo ||
+    principalSource?.photoUrl ||
+    fallbackPrincipal?.photoUrl ||
+    ''
+  ).trim();
   const principalInitials = getInitials(principalName);
+
+  useEffect(() => {
+    setPrincipalImgError(false);
+  }, [principalPhoto]);
 
   const schoolName =
     lang === 'as'
@@ -756,8 +800,13 @@ export function HomePage() {
           </span>
         </span>
         {item.isNew && (
-          <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
-            NEW
+          <span
+            {...(lang === 'as' ? { lang: 'as' as const } : {})}
+            className={`px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse ${
+              lang === 'as' ? 'font-assamese' : ''
+            }`}
+          >
+            {lang === 'as' ? 'নতুন' : 'NEW'}
           </span>
         )}
       </>
@@ -907,7 +956,7 @@ export function HomePage() {
               tabIndex={slides.length > 1 ? 0 : undefined}
               role={slides.length > 0 ? 'region' : undefined}
               aria-roledescription={slides.length > 0 ? 'carousel' : undefined}
-              aria-label="Campus photo slider"
+              aria-label={lang === 'as' ? 'চৌহদ ফটো স্লাইডাৰ' : 'Campus photo slider'}
               onMouseEnter={() => setIsHoverPaused(true)}
               onMouseLeave={() => setIsHoverPaused(false)}
               onTouchStart={(e) => {
@@ -1084,7 +1133,7 @@ export function HomePage() {
                         <button
                           type="button"
                           onClick={goPrevSlide}
-                          aria-label="Previous slide"
+                          aria-label={lang === 'as' ? 'পূৰ্বৰ স্লাইড' : 'Previous slide'}
                           className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-sm text-white flex items-center justify-center transition-colors"
                         >
                           <ChevronLeft className="w-5 h-5" />
@@ -1092,7 +1141,7 @@ export function HomePage() {
                         <button
                           type="button"
                           onClick={goNextSlide}
-                          aria-label="Next slide"
+                          aria-label={lang === 'as' ? 'পৰৱৰ্তী স্লাইড' : 'Next slide'}
                           className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 backdrop-blur-sm text-white flex items-center justify-center transition-colors"
                         >
                           <ChevronRight className="w-5 h-5" />
@@ -1102,7 +1151,7 @@ export function HomePage() {
                         <div
                           className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5"
                           role="tablist"
-                          aria-label="Slide selector"
+                          aria-label={lang === 'as' ? 'স্লাইড নিৰ্বাচক' : 'Slide selector'}
                         >
                           {slides.map((s, idx) => (
                             <button
@@ -1110,7 +1159,7 @@ export function HomePage() {
                               type="button"
                               role="tab"
                               aria-selected={idx === safeSlideIdx}
-                              aria-label={`Slide ${idx + 1}`}
+                              aria-label={lang === 'as' ? `স্লাইড ${idx + 1}` : `Slide ${idx + 1}`}
                               onClick={() => setSlideIdx(idx)}
                               className={`h-2 rounded-full transition-all ${
                                 idx === safeSlideIdx
@@ -1142,7 +1191,12 @@ export function HomePage() {
             <div className="card-gradient-border card-theme-gold bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-[1.4] lg:min-h-0 shadow-sm">
               <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#163473] to-[#0B1F4A] text-white px-3 py-1.5 flex items-center gap-2 shrink-0 border-b-2 border-[#C9A227]">
                 <GraduationCap className="w-4 h-4 text-[#E2BE4B] shrink-0" />
-                <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
+                <h2
+                  {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                  className={`text-[11.5px] font-bold uppercase tracking-wider ${
+                    lang === 'as' ? 'font-assamese leading-snug' : 'leading-none'
+                  }`}
+                >
                   {lang === 'as' ? 'ছাত্ৰ পৰ্টেল' : 'STUDENT PORTAL'}
                 </h2>
               </div>
@@ -1162,12 +1216,24 @@ export function HomePage() {
                   </span>
 
                   <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`text-[14px] xl:text-[15px] font-semibold text-[#0B1F4A] whitespace-nowrap ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'নতুন নামভৰ্তি' : 'New Admission'}
                     </p>
                     {studentPortalTileConfig.admItem.isNew !== false && (
-                      <span className="px-1.5 py-[2px] text-[9px] font-bold uppercase tracking-wider bg-red-600 text-white rounded shrink-0 badge-new-pulse leading-tight">
-                        NEW
+                      <span
+                        {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                        className={`px-1.5 py-[2px] text-[9px] font-bold uppercase tracking-wider bg-red-600 text-white rounded shrink-0 badge-new-pulse leading-tight ${
+                          lang === 'as' ? 'font-assamese' : ''
+                        }`}
+                      >
+                        {lang === 'as' ? 'নতুন' : 'NEW'}
                       </span>
                     )}
                   </div>
@@ -1187,12 +1253,26 @@ export function HomePage() {
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`text-[14px] xl:text-[15px] font-semibold text-[#0B1F4A] whitespace-nowrap ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as'
                         ? studentPortalTileConfig.trackItem.labelAs || 'আবেদন ট্ৰেক কৰক'
                         : studentPortalTileConfig.trackItem.labelEn || 'Track Admission'}
                     </p>
-                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`portal-card-subtitle text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] mt-0.5 tracking-[-0.01em] truncate ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as'
                         ? 'অৱস্থা চাওক আৰু ফৰ্ম প্ৰিণ্ট কৰক'
                         : 'Check status and print your form'}
@@ -1214,10 +1294,24 @@ export function HomePage() {
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`text-[14px] xl:text-[15px] font-semibold text-[#0B1F4A] whitespace-nowrap ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'ছাত্ৰ লগইন' : 'Student Login'}
                     </p>
-                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`portal-card-subtitle text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] mt-0.5 tracking-[-0.01em] truncate ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as'
                         ? 'প্ৰ’ফাইল, মাচুল, ফলাফল আদি'
                         : 'Profile, fees, results and more'}
@@ -1231,7 +1325,12 @@ export function HomePage() {
             <div className="card-gradient-border card-theme-teal bg-[#F5F8FD] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0 shadow-sm">
               <div className="w-full bg-gradient-to-r from-[#0B1F4A] via-[#133B7C] to-[#0F766E] text-white px-3 py-1.5 flex items-center gap-2 shrink-0 border-b-2 border-[#14B8A6]">
                 <Building2 className="w-4 h-4 text-[#5EEAD4] shrink-0" />
-                <h2 className="text-[11.5px] font-bold uppercase tracking-wider leading-none">
+                <h2
+                  {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                  className={`text-[11.5px] font-bold uppercase tracking-wider ${
+                    lang === 'as' ? 'font-assamese leading-snug' : 'leading-none'
+                  }`}
+                >
                   {lang === 'as' ? 'বিদ্যালয় পৰ্টেল' : 'SCHOOL PORTAL'}
                 </h2>
               </div>
@@ -1254,10 +1353,24 @@ export function HomePage() {
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`text-[14px] xl:text-[15px] font-semibold text-[#0B1F4A] whitespace-nowrap ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'কৰ্মচাৰী লগইন' : 'Staff Login'}
                     </p>
-                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`portal-card-subtitle text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] mt-0.5 tracking-[-0.01em] truncate ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'প্ৰশাসক / অধ্যক্ষ' : 'Admin / Principal'}
                     </p>
                   </div>
@@ -1280,10 +1393,24 @@ export function HomePage() {
                   </span>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-['Plus_Jakarta_Sans',sans-serif] text-[14px] xl:text-[15px] font-semibold leading-[1.2] text-[#0B1F4A] whitespace-nowrap">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`text-[14px] xl:text-[15px] font-semibold text-[#0B1F4A] whitespace-nowrap ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'শিক্ষক লগইন' : 'Teacher Login'}
                     </p>
-                    <p className="portal-card-subtitle font-['Plus_Jakarta_Sans',sans-serif] text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] leading-[1.2] mt-0.5 tracking-[-0.01em] truncate">
+                    <p
+                      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                      className={`portal-card-subtitle text-[11px] xl:text-[11.5px] font-normal text-[#5B6B86] mt-0.5 tracking-[-0.01em] truncate ${
+                        lang === 'as'
+                          ? 'font-assamese leading-[1.45]'
+                          : "font-['Plus_Jakarta_Sans',sans-serif] leading-[1.2]"
+                      }`}
+                    >
                       {lang === 'as' ? 'শিক্ষক আৰু শ্ৰেণী পৰ্টেল' : 'Faculty and class portal'}
                     </p>
                   </div>
@@ -1391,7 +1518,7 @@ export function HomePage() {
                               <button
                                 type="button"
                                 onClick={() => setAchOffset((o) => Math.max(0, o - 1))}
-                                aria-label="Previous achievements"
+                                aria-label={lang === 'as' ? 'পূৰ্বৰ কৃতিত্বসমূহ' : 'Previous achievements'}
                                 className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
                               >
                                 <ChevronLeft className="w-4 h-4" />
@@ -1401,7 +1528,7 @@ export function HomePage() {
                                 onClick={() =>
                                   setAchOffset((o) => (o + 3 < achievements.length ? o + 1 : 0))
                                 }
-                                aria-label="Next achievements"
+                                aria-label={lang === 'as' ? 'পৰৱৰ্তী কৃতিত্বসমূহ' : 'Next achievements'}
                                 className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
                               >
                                 <ChevronRight className="w-4 h-4" />
@@ -1475,7 +1602,7 @@ export function HomePage() {
                             <button
                               type="button"
                               onClick={() => setEventOffset((o) => Math.max(0, o - 1))}
-                              aria-label="Previous news"
+                              aria-label={lang === 'as' ? 'পূৰ্বৰ বাতৰি' : 'Previous news'}
                               className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
                             >
                               <ChevronLeft className="w-4 h-4" />
@@ -1485,7 +1612,7 @@ export function HomePage() {
                               onClick={() =>
                                 setEventOffset((o) => (o + 2 < newsEvents.length ? o + 1 : 0))
                               }
-                              aria-label="Next news"
+                              aria-label={lang === 'as' ? 'পৰৱৰ্তী বাতৰি' : 'Next news'}
                               className="btn-pro btn-pro-outline w-8 h-8 !rounded-full"
                             >
                               <ChevronRight className="w-4 h-4" />
@@ -1652,8 +1779,13 @@ export function HomePage() {
                                   {noticeTitle}
                                 </p>
                                 {n.isNew && (
-                                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse">
-                                    NEW
+                                  <span
+                                    {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                                    className={`px-1.5 py-0.5 text-[9px] font-bold uppercase bg-red-600 text-white rounded shrink-0 badge-new-pulse ${
+                                      lang === 'as' ? 'font-assamese' : ''
+                                    }`}
+                                  >
+                                    {lang === 'as' ? 'নতুন' : 'NEW'}
                                   </span>
                                 )}
                               </div>
@@ -1797,61 +1929,99 @@ export function HomePage() {
               <div className="space-y-4">
                 <SectionHeading title={t.homeLayout.principalsDeskTitle} accent="navy" />
 
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-5">
-                  {siteContent?.principal.photoUrl ? (
-                    <img
-                      src={siteContent.principal.photoUrl}
-                      alt={principalName || t.homeLayout.principalsDeskTitle}
-                      loading="lazy"
-                      decoding="async"
-                      width={96}
-                      height={96}
-                      referrerPolicy="no-referrer"
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover ring-2 ring-[#C9A227] shrink-0"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-[#0B1F4A] via-[#173A7A] to-[#0F766E] text-[#F4D67B] ring-2 ring-[#C9A227] shadow-xs flex items-center justify-center shrink-0"
-                    >
-                      {principalInitials ? (
-                        <span className="font-display text-2xl sm:text-3xl font-bold tracking-wide">
-                          {principalInitials}
-                        </span>
-                      ) : (
-                        <UserCheck className="w-8 h-8 sm:w-9 sm:h-9 text-[#F4D67B]" />
-                      )}
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6">
+                  {/* Left (Top on mobile): 4:5 Portrait Frame + Name & Designation below */}
+                  <div className="flex flex-col items-center shrink-0 w-full sm:w-[136px]">
+                    <div className="group/photo relative w-[120px] aspect-[4/5] rounded-xl p-[3px] bg-gradient-to-br from-[#F6DF92] via-[#C9A227] to-[#9A7A16] ring-1 ring-[#0B1F4A]/25 shadow-[0_10px_24px_-10px_rgba(11,31,74,0.28)] shrink-0">
+                      <div className="relative w-full h-full rounded-[9px] overflow-hidden bg-[#F4F7FB]">
+                        {principalPhoto && !principalImgError ? (
+                          <>
+                            <img
+                              src={principalPhoto}
+                              alt={principalName || t.homeLayout.principalsDeskTitle}
+                              loading="lazy"
+                              decoding="async"
+                              width={120}
+                              height={150}
+                              referrerPolicy="no-referrer"
+                              onError={() => setPrincipalImgError(true)}
+                              className="principal-photo-img w-full h-full object-cover object-top"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-[#0B1F4A]/[0.06] ring-1 ring-inset ring-[#0B1F4A]/15 rounded-[9px]"
+                            />
+                          </>
+                        ) : (
+                          <div
+                            aria-hidden="true"
+                            className="w-full h-full bg-gradient-to-br from-[#0B1F4A] via-[#173A7A] to-[#0F766E] text-[#F4D67B] flex items-center justify-center ring-1 ring-inset ring-[#0B1F4A]/20 rounded-[9px]"
+                          >
+                            {principalInitials ? (
+                              <span className="font-display text-2xl sm:text-3xl font-bold tracking-wide">
+                                {principalInitials}
+                              </span>
+                            ) : (
+                              <UserCheck className="w-9 h-9 text-[#F4D67B]" />
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
 
-                  <div className="space-y-1.5 text-center sm:text-left min-w-0 flex-1">
-                    {principalName && (
-                      <p className="font-display text-base font-semibold text-[#0B1F4A]">
-                        {principalName}
-                      </p>
+                    {(principalName || principalDesignation) && (
+                      <div className="mt-2.5 text-center w-full space-y-0.5">
+                        {principalName && (
+                          <p className="text-[16px] font-bold text-[#0B1F4A] leading-snug break-words">
+                            {principalName}
+                          </p>
+                        )}
+                        {principalDesignation && (
+                          <p
+                            {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                            className={`text-[13px] font-semibold text-[#9A7A16] leading-snug ${
+                              lang === 'as' ? 'font-assamese' : ''
+                            }`}
+                          >
+                            {principalDesignation}
+                          </p>
+                        )}
+                      </div>
                     )}
-                    {principalMsg ? (
-                      <p className="text-sm leading-relaxed text-slate-700 line-clamp-6">
+                  </div>
+
+                  {/* Right (Below on mobile): Gold Quote Icon + Message (hidden when empty) */}
+                  {principalMsg && (
+                    <div className="flex-1 min-w-0 w-full flex flex-col justify-center text-left">
+                      <Quote
+                        className="w-5 h-5 text-[#C9A227] mb-2 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <p
+                        {...(isPrincipalMsgAs ? { lang: 'as' as const } : {})}
+                        className={`text-[15px] sm:text-base leading-[1.7] text-slate-700 line-clamp-6 ${
+                          isPrincipalMsgAs ? 'font-assamese' : ''
+                        }`}
+                      >
                         {principalMsg}
                       </p>
-                    ) : isMockMode ? (
-                      <p className="text-sm leading-relaxed text-slate-500 italic line-clamp-6">
-                        {t.principal.emptyMessage}
-                      </p>
-                    ) : null}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigate('/about')}
+                <a
+                  href="/about#principal"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/about#principal');
+                  }}
                   className="btn-pro btn-pro-outline px-5 py-2 text-xs uppercase tracking-wider group"
                 >
                   <span>{t.homeLayout.knowMore}</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </button>
+                </a>
               </div>
             </div>
             </div>
@@ -2094,7 +2264,7 @@ export function HomePage() {
                   rel="noopener noreferrer"
                   className="text-[#0B1F4A] font-semibold underline"
                 >
-                  Open video link
+                  {lang === 'as' ? 'ভিডিঅ’ লিংক খোলক' : 'Open video link'}
                 </a>
               </div>
             )}

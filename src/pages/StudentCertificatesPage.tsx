@@ -38,10 +38,10 @@ import {
 } from '../services/api';
 
 const TYPE_LABELS_AS: Record<CertificateType, string> = {
-  'Transfer Certificate': 'বদলি প্ৰমাণপত্ৰ (Transfer Certificate)',
-  Bonafide: 'ব’নাফাইড প্ৰমাণপত্ৰ (Bonafide)',
-  Character: 'চৰিত্ৰ প্ৰমাণপত্ৰ (Character)',
-  'ID Card duplicate': 'ডুপ্লিকেট পৰিচয়-পত্ৰ (ID Card duplicate)',
+  'Transfer Certificate': 'বদলি প্ৰমাণপত্ৰ',
+  Bonafide: 'ব’নাফাইড প্ৰমাণপত্ৰ',
+  Character: 'চৰিত্ৰ প্ৰমাণপত্ৰ',
+  'ID Card duplicate': 'ডুপ্লিকেট পৰিচয়-পত্ৰ',
 };
 
 const STATUS_BADGE_STYLES: Record<
@@ -52,28 +52,28 @@ const STATUS_BADGE_STYLES: Record<
     bg: 'bg-amber-50',
     text: 'text-amber-900',
     border: 'border-amber-300',
-    labelAs: 'বিচাৰাধীন (Pending)',
+    labelAs: 'বিচাৰাধীন',
     icon: Clock,
   },
   Approved: {
     bg: 'bg-blue-50',
     text: 'text-blue-900',
     border: 'border-blue-300',
-    labelAs: 'অনুমোদিত (Approved)',
+    labelAs: 'অনুমোদিত',
     icon: CheckCircle2,
   },
   Rejected: {
     bg: 'bg-red-50',
     text: 'text-red-900',
     border: 'border-red-300',
-    labelAs: 'নাকচ (Rejected)',
+    labelAs: 'নাকচ',
     icon: XCircle,
   },
   Issued: {
     bg: 'bg-emerald-50',
     text: 'text-emerald-900',
     border: 'border-emerald-300',
-    labelAs: 'জাৰি কৰা হৈছে (Issued)',
+    labelAs: 'জাৰি কৰা হৈছে',
     icon: FileCheck2,
   },
 };
@@ -152,10 +152,16 @@ export function StudentCertificatesPage() {
   const lastTouchRef = useRef<number>(Date.now());
 
   usePageMeta(
-    config
-      ? `Certificates — Student Portal | ${config.schoolNameEn}`
-      : 'Certificates — Student Portal',
-    'Apply for school certificates (Transfer Certificate, Bonafide, Character, ID Card duplicate) and track request status in the Student Portal.'
+    lang === 'as'
+      ? config
+        ? `প্ৰমাণপত্ৰ — ছাত্ৰ পৰ্টেল | ${config.schoolNameAs || config.schoolNameEn}`
+        : 'প্ৰমাণপত্ৰ — ছাত্ৰ পৰ্টেল'
+      : config
+        ? `Certificates — Student Portal | ${config.schoolNameEn}`
+        : 'Certificates — Student Portal',
+    lang === 'as'
+      ? 'ছাত্ৰ পৰ্টেলত বিদ্যালয়ৰ প্ৰমাণপত্ৰৰ বাবে আবেদন কৰক আৰু আবেদনৰ স্থিতি চাওক।'
+      : 'Apply for school certificates (Transfer Certificate, Bonafide, Character, ID Card duplicate) and track request status in the Student Portal.'
   );
 
   const handleLogout = useCallback(
@@ -238,12 +244,14 @@ export function StudentCertificatesPage() {
       setLoadError(
         err instanceof Error
           ? err.message
-          : 'Unable to load certificate requests right now. Please try again.'
+          : lang === 'as'
+            ? 'এই মুহূৰ্তত প্ৰমাণপত্ৰৰ আবেদনসমূহ লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load certificate requests right now. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, [handleLogout]);
+  }, [handleLogout, lang]);
 
   useEffect(() => {
     if (!session) return;
@@ -330,7 +338,11 @@ export function StudentCertificatesPage() {
         return;
       }
       setFormError(
-        err instanceof Error ? err.message : 'Unable to submit certificate request.'
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'প্ৰমাণপত্ৰৰ আবেদন দাখিল কৰিব পৰা নগ’ল।'
+            : 'Unable to submit certificate request.'
       );
     } finally {
       setSubmitting(false);
@@ -355,7 +367,11 @@ export function StudentCertificatesPage() {
         return;
       }
       setDownloadError(
-        err instanceof Error ? err.message : 'Unable to download certificate PDF.'
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'প্ৰমাণপত্ৰ PDF ডাউনলোড কৰিব পৰা নগ’ল।'
+            : 'Unable to download certificate PDF.'
       );
     } finally {
       setDownloadingId(null);
@@ -424,7 +440,8 @@ export function StudentCertificatesPage() {
               </h1>
               <p className="text-sm text-slate-200 truncate">
                 {session.studentName} · {session.className}
-                {session.section ? ` (${session.section})` : ''} · Roll{' '}
+                {session.section ? ` (${session.section})` : ''} ·{' '}
+                {lang === 'as' ? 'ৰোল' : 'Roll'}{' '}
                 <strong className="font-mono-tabular text-white">{session.rollNo}</strong>
               </p>
             </div>
@@ -770,7 +787,7 @@ export function StudentCertificatesPage() {
                   <button
                     type="button"
                     onClick={() => setDownloadError(null)}
-                    aria-label="Dismiss error"
+                    aria-label={lang === 'as' ? 'ত্ৰুটি বাৰ্তা বন্ধ কৰক' : 'Dismiss error'}
                     className="text-red-700 hover:text-red-900"
                   >
                     <X className="w-4 h-4" />
@@ -793,7 +810,7 @@ export function StudentCertificatesPage() {
                   </p>
                   <p className="text-sm text-slate-600 max-w-md mx-auto">
                     {lang === 'as'
-                      ? 'বাওঁফালৰ প্ৰপত্ৰ ব্যৱহাৰ কৰি TC, Bonafide, Character বা ডুপ্লিকেট ID Card ৰ বাবে আবেদন কৰক।'
+                      ? 'বাওঁফালৰ প্ৰপত্ৰ ব্যৱহাৰ কৰি TC, ব’নাফাইড, চৰিত্ৰ বা ডুপ্লিকেট পৰিচয়-পত্ৰৰ বাবে আবেদন কৰক।'
                       : 'Use the Apply for Certificate form to request a Transfer Certificate, Bonafide, Character certificate, or duplicate ID Card.'}
                   </p>
                 </div>

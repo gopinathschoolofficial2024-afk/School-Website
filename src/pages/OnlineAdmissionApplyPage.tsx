@@ -227,7 +227,11 @@ export function OnlineAdmissionApplyPage() {
       .catch((err) => {
         if (active) {
           setConfigError(
-            err instanceof Error ? err.message : 'Unable to load admission configuration.'
+            err instanceof Error
+              ? err.message
+              : lang === 'as'
+                ? 'নামভৰ্তিৰ বিন্যাস লোড কৰিব পৰা নগ’ল।'
+                : 'Unable to load admission configuration.'
           );
         }
       })
@@ -298,7 +302,9 @@ export function OnlineAdmissionApplyPage() {
         setDuplicateCheckError(
           err instanceof Error
             ? err.message
-            : 'Unable to verify duplicate applications right now.'
+            : lang === 'as'
+              ? 'এই মুহূৰ্তত পূৰ্বৰ আবেদন পৰীক্ষা কৰিব পৰা নগ’ল।'
+              : 'Unable to verify duplicate applications right now.'
         );
         return true;
       } finally {
@@ -335,7 +341,11 @@ export function OnlineAdmissionApplyPage() {
       .catch((err) => {
         if (!active) return;
         setDuplicateCheckError(
-          err instanceof Error ? err.message : 'Unable to verify duplicate applications right now.'
+          err instanceof Error
+            ? err.message
+            : lang === 'as'
+              ? 'এই মুহূৰ্তত পূৰ্বৰ আবেদন পৰীক্ষা কৰিব পৰা নগ’ল।'
+              : 'Unable to verify duplicate applications right now.'
         );
       })
       .finally(() => {
@@ -702,7 +712,12 @@ export function OnlineAdmissionApplyPage() {
     } catch (err) {
       setFieldErrors((prev) => ({
         ...prev,
-        photo: err instanceof Error ? err.message : 'Unable to process photo.',
+        photo:
+          err instanceof Error
+            ? err.message
+            : lang === 'as'
+              ? 'ফটো প্ৰক্ৰিয়াকৰণ কৰিব পৰা নগ’ল।'
+              : 'Unable to process photo.',
       }));
     } finally {
       setFileBusyId(null);
@@ -737,7 +752,11 @@ export function OnlineAdmissionApplyPage() {
       setFieldErrors((prev) => ({
         ...prev,
         [`doc_${docId}`]:
-          err instanceof Error ? err.message : 'Unable to process document.',
+          err instanceof Error
+            ? err.message
+            : lang === 'as'
+              ? 'নথিপত্ৰ প্ৰক্ৰিয়াকৰণ কৰিব পৰা নগ’ল।'
+              : 'Unable to process document.',
       }));
     } finally {
       setFileBusyId(null);
@@ -849,7 +868,11 @@ export function OnlineAdmissionApplyPage() {
       });
 
       if (!res?.applicationNo) {
-        throw new Error('Server did not return a confirmed application number. Please retry.');
+        throw new Error(
+          lang === 'as'
+            ? 'চাৰ্ভাৰৰ পৰা নিশ্চিত আবেদন নম্বৰ পোৱা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Server did not return a confirmed application number. Please retry.'
+        );
       }
 
       submittedRef.current = true;
@@ -862,7 +885,11 @@ export function OnlineAdmissionApplyPage() {
       setSuccessModalRecord(res.acknowledgement);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Unable to submit application. Please retry.';
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'আবেদন দাখিল কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to submit application. Please retry.';
       setSubmitError(msg);
       if (msg.toLowerCase().includes('already been submitted')) {
         void runDuplicateCheck('review_step', captchaToken);
@@ -995,7 +1022,10 @@ export function OnlineAdmissionApplyPage() {
         )}
 
         {/* Progress Bar */}
-        <nav aria-label="Application progress" className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+        <nav
+          aria-label={lang === 'as' ? 'আবেদনৰ অগ্ৰগতি' : 'Application progress'}
+          className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3"
+        >
           <div className="flex items-center justify-between text-sm">
             <span className="font-bold text-[#0B1F4A]">
               {lang === 'as'
@@ -1112,7 +1142,7 @@ export function OnlineAdmissionApplyPage() {
                     htmlFor="adm-stream"
                     className="block text-sm font-semibold text-[#0B1F4A]"
                   >
-                    {lang === 'as' ? 'শাখা (Stream) *' : 'Stream *'}
+                    {lang === 'as' ? 'শাখা *' : 'Stream *'}
                   </label>
                   <select
                     id="adm-stream"
@@ -1198,7 +1228,11 @@ export function OnlineAdmissionApplyPage() {
                       patchDraft({ studentName: e.target.value });
                       clearFieldError('studentName');
                     }}
-                    placeholder="As per Birth Certificate / TC"
+                    placeholder={
+                      lang === 'as'
+                        ? 'জন্ম প্ৰমাণপত্ৰ / TC অনুসৰি'
+                        : 'As per Birth Certificate / TC'
+                    }
                     className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                   />
                   {fieldErrors.studentName && (
@@ -1311,7 +1345,7 @@ export function OnlineAdmissionApplyPage() {
                     htmlFor="student-category"
                     className="block text-sm font-semibold text-[#0B1F4A] mb-1.5"
                   >
-                    {lang === 'as' ? 'শ্ৰেণীবিভাগ (Category)' : 'Category'}
+                    {lang === 'as' ? 'শ্ৰেণীবিভাগ' : 'Category'}
                   </label>
                   <select
                     id="student-category"
@@ -1380,7 +1414,7 @@ export function OnlineAdmissionApplyPage() {
                     <div className="flex items-center gap-3">
                       <img
                         src={draft.photo.dataUrl}
-                        alt="Student passport preview"
+                        alt={lang === 'as' ? 'ছাত্ৰ-ছাত্ৰীৰ পাছপ’ৰ্ট ফটো' : 'Student passport preview'}
                         className="w-20 h-24 object-cover rounded-lg border-2 border-[#0B1F4A]/20 bg-white"
                       />
                       <button
@@ -1503,7 +1537,7 @@ export function OnlineAdmissionApplyPage() {
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    placeholder="10-digit mobile"
+                    placeholder={lang === 'as' ? '১০টা সংখ্যাৰ ম’বাইল' : '10-digit mobile'}
                     value={draft.fatherMobile}
                     onChange={(e) => {
                       patchDraft({ fatherMobile: e.target.value.replace(/\D/g, '').slice(0, 10) });
@@ -1535,7 +1569,7 @@ export function OnlineAdmissionApplyPage() {
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    placeholder="10-digit mobile"
+                    placeholder={lang === 'as' ? '১০টা সংখ্যাৰ ম’বাইল' : '10-digit mobile'}
                     value={draft.alternateMobile}
                     onChange={(e) => {
                       patchDraft({
@@ -1709,8 +1743,8 @@ export function OnlineAdmissionApplyPage() {
                         {lang === 'as' ? 'শ্ৰেণী' : 'Class'}
                       </dt>
                       <dd className="font-semibold text-slate-900">
-                        {normalizeAdmissionClassName(duplicateMatch.className)} (Session{' '}
-                        {duplicateMatch.session})
+                        {normalizeAdmissionClassName(duplicateMatch.className)} (
+                        {lang === 'as' ? 'শিক্ষাবৰ্ষ' : 'Session'} {duplicateMatch.session})
                       </dd>
                     </div>
                     <div>
@@ -1788,7 +1822,7 @@ export function OnlineAdmissionApplyPage() {
                 <div className="h-[3px] bg-gradient-to-r from-[#0B1F4A] via-[#1B428A] to-[#C9A227]" />
                 <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
                   <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-[#0B1F4A]">
-                    {lang === 'as' ? 'বৰ্তমানৰ ঠিকনা (Current Address)' : 'Current Address'}
+                    {lang === 'as' ? 'বৰ্তমানৰ ঠিকনা' : 'Current Address'}
                   </h3>
                 </div>
                 <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1941,7 +1975,9 @@ export function OnlineAdmissionApplyPage() {
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
-                      placeholder="6-digit PIN code (optional)"
+                      placeholder={
+                        lang === 'as' ? '৬-টা সংখ্যাৰ পিন কোড (ঐচ্ছিক)' : '6-digit PIN code (optional)'
+                      }
                       value={draft.current_address.pin_code || ''}
                       onChange={(e) =>
                         updateAddressField(
@@ -2002,7 +2038,7 @@ export function OnlineAdmissionApplyPage() {
                   <div className="h-[3px] bg-gradient-to-r from-[#C9A227] via-[#1B428A] to-[#0B1F4A]" />
                   <div className="px-4 py-3 bg-[#F8FAFE] border-b border-slate-200">
                     <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-[#0B1F4A]">
-                      {lang === 'as' ? 'স্থায়ী ঠিকনা (Permanent Address)' : 'Permanent Address'}
+                      {lang === 'as' ? 'স্থায়ী ঠিকনা' : 'Permanent Address'}
                     </h3>
                   </div>
                   <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2153,7 +2189,9 @@ export function OnlineAdmissionApplyPage() {
                         type="text"
                         inputMode="numeric"
                         maxLength={6}
-                        placeholder="6-digit PIN code (optional)"
+                        placeholder={
+                        lang === 'as' ? '৬-টা সংখ্যাৰ পিন কোড (ঐচ্ছিক)' : '6-digit PIN code (optional)'
+                      }
                         value={draft.permanent_address.pin_code || ''}
                         onChange={(e) =>
                           updateAddressField(
@@ -2351,7 +2389,11 @@ export function OnlineAdmissionApplyPage() {
                             <button
                               type="button"
                               onClick={() => removeDoc(doc.id)}
-                              aria-label={`Remove ${doc.labelEn}`}
+                              aria-label={
+                                lang === 'as'
+                                  ? `${doc.labelAs || doc.labelEn} আঁতৰাওক`
+                                  : `Remove ${doc.labelEn}`
+                              }
                               className="p-1 text-red-600 hover:bg-red-50 rounded"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -2452,8 +2494,8 @@ export function OnlineAdmissionApplyPage() {
                         {lang === 'as' ? 'শ্ৰেণী' : 'Class'}
                       </dt>
                       <dd className="font-semibold text-slate-900">
-                        {normalizeAdmissionClassName(duplicateMatch.className)} (Session{' '}
-                        {duplicateMatch.session})
+                        {normalizeAdmissionClassName(duplicateMatch.className)} (
+                        {lang === 'as' ? 'শিক্ষাবৰ্ষ' : 'Session'} {duplicateMatch.session})
                       </dd>
                     </div>
                     <div>
@@ -2653,46 +2695,68 @@ export function OnlineAdmissionApplyPage() {
                     {draft.photo && (
                       <img
                         src={draft.photo.dataUrl}
-                        alt="Student"
+                        alt={lang === 'as' ? 'ছাত্ৰ-ছাত্ৰী' : 'Student'}
                         className="w-20 h-24 object-cover rounded-lg border border-slate-200 shrink-0"
                       />
                     )}
                     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 flex-1 text-slate-700">
                       <div>
-                        <dt className="inline text-slate-500">Name: </dt>
+                        <dt className="inline text-slate-500">
+                          {lang === 'as' ? 'নাম: ' : 'Name: '}
+                        </dt>
                         <dd className="inline font-semibold text-slate-900">
                           {draft.studentName}
                         </dd>
                       </div>
                       <div>
-                        <dt className="inline text-slate-500">Gender: </dt>
-                        <dd className="inline font-semibold">{draft.gender}</dd>
+                        <dt className="inline text-slate-500">
+                          {lang === 'as' ? 'লিংগ: ' : 'Gender: '}
+                        </dt>
+                        <dd className="inline font-semibold">
+                          {lang === 'as'
+                            ? draft.gender === 'Male'
+                              ? 'পুৰুষ'
+                              : draft.gender === 'Female'
+                                ? 'মহিলা'
+                                : 'অন্যান্য'
+                            : draft.gender}
+                        </dd>
                       </div>
                       <div>
-                        <dt className="inline text-slate-500">DOB: </dt>
+                        <dt className="inline text-slate-500">
+                          {lang === 'as' ? 'জন্ম তাৰিখ: ' : 'DOB: '}
+                        </dt>
                         <dd className="inline font-mono-tabular font-semibold">
                           {draft.dob}
                         </dd>
                       </div>
                       <div>
-                        <dt className="inline text-slate-500">Nationality: </dt>
+                        <dt className="inline text-slate-500">
+                          {lang === 'as' ? 'জাতীয়তা: ' : 'Nationality: '}
+                        </dt>
                         <dd className="inline font-semibold">{draft.nationality}</dd>
                       </div>
                       {draft.bloodGroup && (
                         <div>
-                          <dt className="inline text-slate-500">Blood Group: </dt>
+                          <dt className="inline text-slate-500">
+                            {lang === 'as' ? 'তেজৰ গ্ৰুপ: ' : 'Blood Group: '}
+                          </dt>
                           <dd className="inline font-semibold">{draft.bloodGroup}</dd>
                         </div>
                       )}
                       {draft.category && (
                         <div>
-                          <dt className="inline text-slate-500">Category: </dt>
+                          <dt className="inline text-slate-500">
+                            {lang === 'as' ? 'শ্ৰেণীবিভাগ: ' : 'Category: '}
+                          </dt>
                           <dd className="inline font-semibold">{draft.category}</dd>
                         </div>
                       )}
                       {draft.religion && (
                         <div>
-                          <dt className="inline text-slate-500">Religion: </dt>
+                          <dt className="inline text-slate-500">
+                            {lang === 'as' ? 'ধৰ্ম: ' : 'Religion: '}
+                          </dt>
                           <dd className="inline font-semibold">{draft.religion}</dd>
                         </div>
                       )}
@@ -2715,22 +2779,30 @@ export function OnlineAdmissionApplyPage() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-slate-700">
                     <p>
-                      <span className="text-slate-500">Father:</span>{' '}
+                      <span className="text-slate-500">
+                        {lang === 'as' ? 'পিতৃ:' : 'Father:'}
+                      </span>{' '}
                       <strong>{draft.fatherName}</strong>
                       {draft.fatherOccupation ? ` (${draft.fatherOccupation})` : ''}
                     </p>
                     <p>
-                      <span className="text-slate-500">Mobile:</span>{' '}
+                      <span className="text-slate-500">
+                        {lang === 'as' ? 'ম’বাইল:' : 'Mobile:'}
+                      </span>{' '}
                       <strong className="font-mono-tabular">{draft.fatherMobile}</strong>
                     </p>
                     <p>
-                      <span className="text-slate-500">Mother:</span>{' '}
+                      <span className="text-slate-500">
+                        {lang === 'as' ? 'মাতৃ:' : 'Mother:'}
+                      </span>{' '}
                       <strong>{draft.motherName}</strong>
                       {draft.motherOccupation ? ` (${draft.motherOccupation})` : ''}
                     </p>
                     {draft.alternateMobile && (
                       <p>
-                        <span className="text-slate-500">Alt. Mobile:</span>{' '}
+                        <span className="text-slate-500">
+                          {lang === 'as' ? 'বিকল্প ম’বাইল:' : 'Alt. Mobile:'}
+                        </span>{' '}
                         <strong className="font-mono-tabular">
                           {draft.alternateMobile}
                         </strong>
@@ -2738,13 +2810,17 @@ export function OnlineAdmissionApplyPage() {
                     )}
                     {draft.guardianName && (
                       <p>
-                        <span className="text-slate-500">Guardian:</span>{' '}
+                        <span className="text-slate-500">
+                          {lang === 'as' ? 'অভিভাৱক:' : 'Guardian:'}
+                        </span>{' '}
                         <strong>{draft.guardianName}</strong>
                       </p>
                     )}
                     {draft.email && (
                       <p>
-                        <span className="text-slate-500">Email:</span>{' '}
+                        <span className="text-slate-500">
+                          {lang === 'as' ? 'ইমেইল:' : 'Email:'}
+                        </span>{' '}
                         <strong>{draft.email}</strong>
                       </p>
                     )}
@@ -2765,11 +2841,15 @@ export function OnlineAdmissionApplyPage() {
                     </button>
                   </div>
                   <p className="text-slate-700">
-                    <span className="text-slate-500">Current:</span>{' '}
+                    <span className="text-slate-500">
+                      {lang === 'as' ? 'বৰ্তমান:' : 'Current:'}
+                    </span>{' '}
                     <strong>{formatStructuredAddress(draft.current_address)}</strong>
                   </p>
                   <p className="text-slate-700">
-                    <span className="text-slate-500">Permanent:</span>{' '}
+                    <span className="text-slate-500">
+                      {lang === 'as' ? 'স্থায়ী:' : 'Permanent:'}
+                    </span>{' '}
                     <strong>
                       {formatStructuredAddress(
                         draft.sameAsCurrent ? draft.current_address : draft.permanent_address
@@ -2801,11 +2881,17 @@ export function OnlineAdmissionApplyPage() {
                   {draft.previousSchoolName ? (
                     <p className="text-slate-700">
                       {draft.previousSchoolName}
-                      {draft.previousClass ? ` · Class: ${draft.previousClass}` : ''}
+                      {draft.previousClass
+                        ? ` · ${lang === 'as' ? 'শ্ৰেণী:' : 'Class:'} ${draft.previousClass}`
+                        : ''}
                       {draft.tcNumber ? ` · TC: ${draft.tcNumber}` : ''}
                     </p>
                   ) : (
-                    <p className="text-slate-500">No previous school entered.</p>
+                    <p className="text-slate-500">
+                      {lang === 'as'
+                        ? 'পূৰ্বৰ বিদ্যালয়ৰ তথ্য দিয়া হোৱা নাই।'
+                        : 'No previous school entered.'}
+                    </p>
                   )}
                   <ul className="space-y-1 pt-1">
                     {Object.values(draft.documents).map((doc) => (

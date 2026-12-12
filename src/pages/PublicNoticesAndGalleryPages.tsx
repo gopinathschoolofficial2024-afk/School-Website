@@ -129,10 +129,18 @@ export function PublicNoticesListPage() {
     };
   }, [selectedType, query, page]);
 
-  const schoolLabel = school ? school.schoolNameEn : 'School Website';
+  const schoolLabel = school
+    ? lang === 'as'
+      ? school.schoolNameAs || school.schoolNameEn
+      : school.schoolNameEn
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
   usePageMeta(
-    `Notices & Circulars — ${schoolLabel}`,
-    `Official notices, updates, events, results, admission announcements, and holiday circulars from ${schoolLabel}.`
+    lang === 'as' ? `জাননী আৰু বিজ্ঞপ্তি — ${schoolLabel}` : `Notices & Circulars — ${schoolLabel}`,
+    lang === 'as'
+      ? `${schoolLabel}-ৰ আনুষ্ঠানিক জাননী, আপডেট, অনুষ্ঠান, ফলাফল, নামভৰ্তি আৰু বন্ধৰ বিজ্ঞপ্তি।`
+      : `Official notices, updates, events, results, admission announcements, and holiday circulars from ${schoolLabel}.`
   );
 
   return (
@@ -257,8 +265,13 @@ export function PublicNoticesListPage() {
                           {noticeTypeLabel(item.type, lang)}
                         </span>
                         {recent && (
-                          <span className="px-2 py-0.5 rounded bg-red-600 text-white text-xs font-bold uppercase badge-new-pulse">
-                            NEW
+                          <span
+                            {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                            className={`px-2 py-0.5 rounded bg-red-600 text-white text-xs font-bold uppercase badge-new-pulse ${
+                              lang === 'as' ? 'font-assamese' : ''
+                            }`}
+                          >
+                            {lang === 'as' ? 'নতুন' : 'NEW'}
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1 text-xs font-mono-tabular text-slate-500">
@@ -306,7 +319,7 @@ export function PublicNoticesListPage() {
         {/* Pagination (10 per page) */}
         {totalPages > 1 && (
           <nav
-            aria-label="Notices pagination"
+            aria-label={lang === 'as' ? 'জাননীৰ পৃষ্ঠা বিভাজন' : 'Notices pagination'}
             className="flex items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-5 py-3.5"
           >
             <button
@@ -374,10 +387,24 @@ export function PublicNoticeDetailPage({ id }: { id: string }) {
     };
   }, [id]);
 
-  const schoolLabel = school ? school.schoolNameEn : 'School Website';
+  const schoolLabel = school
+    ? lang === 'as'
+      ? school.schoolNameAs || school.schoolNameEn
+      : school.schoolNameEn
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
   usePageMeta(
-    notice ? `${notice.title} — ${schoolLabel}` : `Notice — ${schoolLabel}`,
-    notice ? notice.summary : `Official notice detail from ${schoolLabel}.`
+    notice
+      ? `${notice.title} — ${schoolLabel}`
+      : lang === 'as'
+        ? `জাননী — ${schoolLabel}`
+        : `Notice — ${schoolLabel}`,
+    notice
+      ? notice.summary
+      : lang === 'as'
+        ? `${schoolLabel}-ৰ আনুষ্ঠানিক জাননীৰ বিৱৰণ।`
+        : `Official notice detail from ${schoolLabel}.`
   );
 
   const handleShare = async () => {
@@ -480,8 +507,13 @@ export function PublicNoticeDetailPage({ id }: { id: string }) {
                 {noticeTypeLabel(notice.type, lang)}
               </span>
               {isNoticeRecent(notice.date, 7) && (
-                <span className="px-2 py-0.5 rounded bg-red-600 text-white text-xs font-bold uppercase">
-                  NEW
+                <span
+                  {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                  className={`px-2 py-0.5 rounded bg-red-600 text-white text-xs font-bold uppercase ${
+                    lang === 'as' ? 'font-assamese' : ''
+                  }`}
+                >
+                  {lang === 'as' ? 'নতুন' : 'NEW'}
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 text-sm font-mono-tabular text-slate-600 ml-auto">
@@ -570,10 +602,18 @@ export function PublicGalleryAlbumsPage() {
     };
   }, []);
 
-  const schoolLabel = school ? school.schoolNameEn : 'School Website';
+  const schoolLabel = school
+    ? lang === 'as'
+      ? school.schoolNameAs || school.schoolNameEn
+      : school.schoolNameEn
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
   usePageMeta(
-    `Photo Gallery — ${schoolLabel}`,
-    `Campus, sports, science, and cultural photo albums from ${schoolLabel}.`
+    lang === 'as' ? `ফটো গেলাৰী — ${schoolLabel}` : `Photo Gallery — ${schoolLabel}`,
+    lang === 'as'
+      ? `${schoolLabel}-ৰ চৌহদ, ক্ৰীড়া, বিজ্ঞান আৰু সাংস্কৃতিক ফটো এলবামসমূহ।`
+      : `Campus, sports, science, and cultural photo albums from ${schoolLabel}.`
   );
 
   return (
@@ -701,10 +741,24 @@ export function PublicGalleryAlbumDetailPage({ id }: { id: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxIdx, goPrev, goNext]);
 
-  const schoolLabel = school ? school.schoolNameEn : 'School Website';
+  const schoolLabel = school
+    ? lang === 'as'
+      ? school.schoolNameAs || school.schoolNameEn
+      : school.schoolNameEn
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
   usePageMeta(
-    album ? `${album.title} — ${schoolLabel}` : `Album — ${schoolLabel}`,
-    album ? album.description : `Photo album from ${schoolLabel}.`
+    album
+      ? `${album.title} — ${schoolLabel}`
+      : lang === 'as'
+        ? `এলবাম — ${schoolLabel}`
+        : `Album — ${schoolLabel}`,
+    album
+      ? album.description
+      : lang === 'as'
+        ? `${schoolLabel}-ৰ ফটো এলবাম।`
+        : `Photo album from ${schoolLabel}.`
   );
 
   const activePhoto =
@@ -795,7 +849,7 @@ export function PublicGalleryAlbumDetailPage({ id }: { id: string }) {
             <button
               type="button"
               onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
+              aria-label={lang === 'as' ? 'লাইটবক্স বন্ধ কৰক' : 'Close lightbox'}
               className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white"
             >
               <X className="w-5 h-5" />
@@ -807,7 +861,7 @@ export function PublicGalleryAlbumDetailPage({ id }: { id: string }) {
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Previous photo"
+                aria-label={lang === 'as' ? 'পূৰ্বৰ ফটো' : 'Previous photo'}
                 className="shrink-0 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white"
               >
                 <ChevronLeft className="w-6 h-6" />
@@ -824,7 +878,7 @@ export function PublicGalleryAlbumDetailPage({ id }: { id: string }) {
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Next photo"
+                aria-label={lang === 'as' ? 'পৰৱৰ্তী ফটো' : 'Next photo'}
                 className="shrink-0 p-2.5 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white"
               >
                 <ChevronRight className="w-6 h-6" />

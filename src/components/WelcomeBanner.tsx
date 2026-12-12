@@ -317,7 +317,9 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
               <div className="min-w-0 flex-1">
                 <p
                   lang={lang === 'as' ? 'as' : 'en'}
-                  className="text-[16px] sm:text-[16.5px] min-[1100px]:text-[17px] leading-[1.42] font-medium text-[#0B1F4A] min-[1100px]:line-clamp-2"
+                  className={`text-[16px] sm:text-[16.5px] min-[1100px]:text-[17px] font-medium text-[#0B1F4A] min-[1100px]:line-clamp-2 ${
+                    lang === 'as' ? 'font-assamese leading-[1.55]' : 'leading-[1.42]'
+                  }`}
                 >
                   {renderMessageWithSchoolHighlight(activeMessage, schoolNameCandidates)}
                 </p>
@@ -384,7 +386,7 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
                   <div
                     className="flex items-center justify-center min-[1100px]:justify-start gap-1.5 mt-1"
                     role="group"
-                    aria-label="Slogan slides"
+                    aria-label={lang === 'as' ? 'শ্লোগান স্লাইড' : 'Slogan slides'}
                   >
                     {mottos.map((_, idx) => {
                       const isActive = idx === safeIndex;
@@ -396,7 +398,7 @@ export function WelcomeBanner({ schoolInfo }: WelcomeBannerProps) {
                             setHasAnimatedSlide(true);
                             setMottoIndex(idx);
                           }}
-                          aria-label={`Show slogan ${idx + 1}`}
+                          aria-label={lang === 'as' ? `শ্লোগান ${idx + 1} চাওক` : `Show slogan ${idx + 1}`}
                           aria-pressed={isActive}
                           className="flex items-center justify-center leading-none p-[2px] rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
                         >

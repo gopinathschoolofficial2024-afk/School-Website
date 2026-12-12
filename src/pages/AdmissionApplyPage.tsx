@@ -790,7 +790,7 @@ export function AdmissionApplyPage() {
             {selectedClassObj?.requiresStream && (
               <div className="max-w-md">
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {lang === 'as' ? 'উচ্চতৰ মাধ্যমিক শাখা (Stream) *' : 'Higher Secondary Stream *'}
+                  {lang === 'as' ? 'উচ্চতৰ মাধ্যমিক শাখা *' : 'Higher Secondary Stream *'}
                 </label>
                 <select
                   value={draft.stream}

@@ -68,7 +68,11 @@ export function OnlineAdmissionSuccessPage() {
       .catch((err) => {
         if (active) {
           setError(
-            err instanceof Error ? err.message : 'Unable to load acknowledgement.'
+            err instanceof Error
+              ? err.message
+              : lang === 'as'
+                ? 'স্বীকাৰপত্ৰ লোড কৰিব পৰা নগ’ল।'
+                : 'Unable to load acknowledgement.'
           );
         }
       })

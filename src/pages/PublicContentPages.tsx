@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CaptchaBox } from '../components/CaptchaBox';
+import { AboutSchoolView } from '../components/AboutSchoolView';
+import { ManagingCommitteeSection } from '../components/ManagingCommitteeSection';
 import {
   ContentPageHero,
   usePageMeta,
@@ -74,91 +76,7 @@ function SampleNoticeTag({ lang }: { lang: 'en' | 'as' }) {
 // /about
 // ============================================================================
 export function PublicAboutPage() {
-  const { lang } = useApp();
-  const { school, loading } = useSchoolInfo();
-  const name = school?.schoolNameEn || 'School Website';
-
-  usePageMeta(
-    `About Us — ${name}`,
-    `Learn about the history, vision, mission, and academic profile of ${name}.`
-  );
-
-  return (
-    <div className="bg-[#F4F7FB] min-h-screen text-[15px]">
-      <ContentPageHero
-        title={lang === 'as' ? 'আমাৰ বিষয়ে' : 'About Our School'}
-        subtitle={
-          school
-            ? `${lang === 'as' ? school.schoolNameAs : school.schoolNameEn} · ${lang === 'as' ? school.addressAs : school.addressEn}`
-            : undefined
-        }
-        breadcrumbs={[{ label: lang === 'as' ? 'আমাৰ বিষয়ে' : 'About' }]}
-      />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-        {loading || !school ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-            <div className="w-9 h-9 border-4 border-[#0B1F4A] border-t-[#C9A227] rounded-full animate-spin mx-auto" />
-          </div>
-        ) : (
-          <>
-            {school.isSample && <SampleNoticeTag lang={lang} />}
-            <section className="card-gradient-static card-theme-navy bg-white p-6 sm:p-8 space-y-4">
-              <h2 className="font-display text-2xl font-bold text-[#0B1F4A]">
-                {lang === 'as' ? 'পৰিচয়' : 'Institutional Overview'}
-              </h2>
-              <p className="text-slate-700 leading-relaxed">{school.about.overview}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 text-sm">
-                <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 p-4">
-                  <p className="text-xs font-bold uppercase text-slate-500">UDISE Code</p>
-                  <p className="font-mono-tabular font-bold text-[#0B1F4A] mt-1">
-                    {school.udiseCode}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 p-4">
-                  <p className="text-xs font-bold uppercase text-slate-500">
-                    {lang === 'as' ? 'ব’ৰ্ড স্বীকৃতি' : 'Board Affiliation'}
-                  </p>
-                  <p className="font-bold text-[#0B1F4A] mt-1">
-                    {school.boardAffiliation}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-[#F4F7FB] border border-slate-200 p-4">
-                  <p className="text-xs font-bold uppercase text-slate-500">
-                    {lang === 'as' ? 'শিক্ষাবৰ্ষ' : 'Active Session'}
-                  </p>
-                  <p className="font-mono-tabular font-bold text-[#0B1F4A] mt-1">
-                    {school.session}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#0B1F4A]">
-                {lang === 'as' ? 'ইতিহাস' : 'Our History'}
-              </h2>
-              <p className="text-slate-700 leading-relaxed">{school.about.history}</p>
-            </section>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <section className="card-gradient-static card-theme-gold bg-white p-6 sm:p-8 space-y-3">
-                <h2 className="font-display text-xl font-bold text-[#0B1F4A]">
-                  {lang === 'as' ? 'দৃষ্টিভংগী (Vision)' : 'Our Vision'}
-                </h2>
-                <p className="text-slate-700 leading-relaxed">{school.about.vision}</p>
-              </section>
-              <section className="card-gradient-static card-theme-teal bg-white p-6 sm:p-8 space-y-3">
-                <h2 className="font-display text-xl font-bold text-[#0B1F4A]">
-                  {lang === 'as' ? 'লক্ষ্য (Mission)' : 'Our Mission'}
-                </h2>
-                <p className="text-slate-700 leading-relaxed">{school.about.mission}</p>
-              </section>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <AboutSchoolView />;
 }
 
 // ============================================================================
@@ -167,15 +85,36 @@ export function PublicAboutPage() {
 export function PublicAdministrationPage() {
   const { lang } = useApp();
   const { school, loading } = useSchoolInfo();
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
 
   usePageMeta(
-    `Administration — ${name}`,
-    `Principal's message and Managing Committee details of ${name}.`
+    lang === 'as' ? `প্ৰশাসন — ${name}` : `Administration — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ অধ্যক্ষৰ বাৰ্তা আৰু বিদ্যালয় পৰিচালনা সমিতিৰ বিৱৰণ।`
+      : `Principal's message and Managing Committee details of ${name}.`
   );
 
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash === 'management' || hash === 'principal') {
+      const el = document.getElementById(hash);
+      if (el) {
+        const reduced =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.setTimeout(() => {
+          el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+  }, [loading]);
+
   return (
-    <div className="bg-[#F4F7FB] min-h-screen text-[15px]">
+    <div className="bg-[#F4F7FB] min-h-screen text-[15px] overflow-x-clip">
       <ContentPageHero
         title={lang === 'as' ? 'প্ৰশাসন' : 'Administration'}
         subtitle={
@@ -185,7 +124,7 @@ export function PublicAdministrationPage() {
         }
         breadcrumbs={[{ label: lang === 'as' ? 'প্ৰশাসন' : 'Administration' }]}
       />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
         {loading || !school ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
             <div className="w-9 h-9 border-4 border-[#0B1F4A] border-t-[#C9A227] rounded-full animate-spin mx-auto" />
@@ -193,12 +132,15 @@ export function PublicAdministrationPage() {
         ) : (
           <>
             {school.isSample && <SampleNoticeTag lang={lang} />}
-            <section className="card-gradient-static card-theme-gold bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start gap-6">
+            <section
+              id="principal"
+              className="scroll-mt-20 card-gradient-static card-theme-gold bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start gap-6"
+            >
               <img
                 src={school.principal.photoUrl}
                 alt={school.principal.name}
                 loading="lazy"
-                className="w-36 h-44 rounded-2xl object-cover border-2 border-[#C9A227]/60 shrink-0 bg-slate-100"
+                className="w-36 h-44 rounded-2xl object-cover object-top border-2 border-[#C9A227]/60 shrink-0 bg-slate-100"
               />
               <div className="space-y-3 flex-1">
                 <p className="text-xs font-bold uppercase tracking-widest text-[#9A7A16]">
@@ -207,44 +149,35 @@ export function PublicAdministrationPage() {
                 <h2 className="font-display text-2xl font-bold text-[#0B1F4A]">
                   {school.principal.name}
                 </h2>
-                <p className="text-sm font-medium text-slate-600">
-                  {school.principal.qualification}
+                <p
+                  {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                  className={`text-sm font-medium text-slate-600 ${
+                    lang === 'as' ? 'font-assamese' : ''
+                  }`}
+                >
+                  {lang === 'as'
+                    ? school.principal.designationAs ||
+                      school.principal.designation ||
+                      school.principal.qualification
+                    : school.principal.designation || school.principal.qualification}
                 </p>
-                <p className="text-slate-700 leading-relaxed pt-1">
-                  {school.principal.message}
+                <p
+                  {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                  className={`text-slate-700 leading-relaxed pt-1 ${
+                    lang === 'as' ? 'font-assamese leading-[1.7]' : ''
+                  }`}
+                >
+                  {lang === 'as'
+                    ? school.principal.messageAs || school.principal.message
+                    : school.principal.message}
                 </p>
               </div>
             </section>
 
-            <section className="space-y-4">
-              <h2 className="font-display text-2xl font-bold text-[#0B1F4A]">
-                {lang === 'as' ? 'পৰিচালনা সমিতি' : 'Managing Committee'}
-              </h2>
-              {school.managingCommittee.length === 0 ? (
-                <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-600">
-                  {lang === 'as' ? 'বিদ্যালয়ৰ দ্বাৰা আপডেট কৰা হ’ব।' : 'To be updated by school.'}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {school.managingCommittee.map((member) => (
-                    <div
-                      key={member.id}
-                      className="bg-white rounded-2xl border border-slate-200 p-5 space-y-1.5"
-                    >
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#9A7A16]">
-                        {member.role}
-                      </p>
-                      <h3 className="font-display text-lg font-bold text-[#0B1F4A]">
-                        {member.name}
-                      </h3>
-                      {member.note && (
-                        <p className="text-sm text-slate-600">{member.note}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <ManagingCommitteeSection
+              members={school.committee || []}
+              lang={lang}
+            />
           </>
         )}
       </div>
@@ -275,10 +208,15 @@ export function PublicFacultyPage() {
     };
   }, []);
 
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
   usePageMeta(
-    `Faculty & Staff — ${name}`,
-    `Meet the teaching faculty of ${name} with designations and academic qualifications.`
+    lang === 'as' ? `শিক্ষক-শিক্ষয়িত্ৰী — ${name}` : `Faculty & Staff — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ শিক্ষকসকলৰ পদবী আৰু শৈক্ষিক অৰ্হতাৰ তালিকা।`
+      : `Meet the teaching faculty of ${name} with designations and academic qualifications.`
   );
 
   return (
@@ -373,10 +311,15 @@ export function PublicExamRoutinePage() {
     };
   }, [selectedClass]);
 
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
   usePageMeta(
-    `Exam Routine — ${name}`,
-    `Class-wise published examination routines and timetables for ${name}.`
+    lang === 'as' ? `পৰীক্ষাৰ সূচী — ${name}` : `Exam Routine — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ প্ৰকাশিত শ্ৰেণী অনুসৰি পৰীক্ষাৰ সময়সূচী।`
+      : `Class-wise published examination routines and timetables for ${name}.`
   );
 
   return (
@@ -504,11 +447,27 @@ export function PublicDownloadsPage() {
     };
   }, [category]);
 
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
   usePageMeta(
-    `Downloads — ${name}`,
-    `Download prospectus, syllabus, and official school forms from ${name}.`
+    lang === 'as' ? `ডাউনলোডসমূহ — ${name}` : `Downloads — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ প্ৰস্পেক্টাছ, পাঠ্যক্ৰম আৰু প্ৰ-পত্ৰসমূহ ডাউনলোড কৰক।`
+      : `Download prospectus, syllabus, and official school forms from ${name}.`
   );
+
+  const downloadCatLabel = (cat: DownloadCategory | 'All') => {
+    if (lang !== 'as') return cat;
+    const map: Record<DownloadCategory | 'All', string> = {
+      All: 'সকলো',
+      Prospectus: 'প্ৰস্পেক্টাছ',
+      Syllabus: 'পাঠ্যক্ৰম',
+      Forms: 'প্ৰপত্ৰ',
+    };
+    return map[cat] || cat;
+  };
 
   return (
     <div className="bg-[#F4F7FB] min-h-screen text-[15px]">
@@ -524,7 +483,11 @@ export function PublicDownloadsPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         {school?.isSample && <SampleNoticeTag lang={lang} />}
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Download category">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={lang === 'as' ? 'ডাউনলোড শ্ৰেণী' : 'Download category'}
+        >
           {(['All', 'Prospectus', 'Syllabus', 'Forms'] as const).map((cat) => (
             <button
               key={cat}
@@ -537,7 +500,7 @@ export function PublicDownloadsPage() {
                   : 'bg-white text-slate-700 border-slate-300 hover:border-[#0B1F4A]'
               }`}
             >
-              {cat}
+              {downloadCatLabel(cat)}
             </button>
           ))}
         </div>
@@ -569,14 +532,14 @@ export function PublicDownloadsPage() {
                           {item.title}
                         </h2>
                         <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                          {item.category}
+                          {downloadCatLabel(item.category)}
                         </span>
                       </div>
                       {item.description && (
                         <p className="text-sm text-slate-600">{item.description}</p>
                       )}
                       <p className="text-xs font-mono-tabular text-slate-500">
-                        {item.sizeLabel} · Updated {item.updatedAt}
+                        {item.sizeLabel} · {lang === 'as' ? `আপডেট ${item.updatedAt}` : `Updated ${item.updatedAt}`}
                       </p>
                     </div>
                   </div>
@@ -612,11 +575,16 @@ export function PublicDownloadsPage() {
 export function PublicRulesPage() {
   const { lang } = useApp();
   const { school, loading } = useSchoolInfo();
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
 
   usePageMeta(
-    `Rules & Regulations — ${name}`,
-    `Code of conduct, attendance, uniform, and discipline guidelines of ${name}.`
+    lang === 'as' ? `নিয়মাৱলী আৰু শৃংখলা — ${name}` : `Rules & Regulations — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ আচৰণ বিধি, উপস্থিতি, ইউনিফৰ্ম আৰু শৃংখলাজনিত নিৰ্দেশনা।`
+      : `Code of conduct, attendance, uniform, and discipline guidelines of ${name}.`
   );
 
   return (
@@ -675,11 +643,16 @@ export { PublicTransportPage } from './TransportPages';
 export function PublicActivitiesPage() {
   const { lang } = useApp();
   const { school, loading } = useSchoolInfo();
-  const name = school?.schoolNameEn || 'School Website';
+  const name =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
 
   usePageMeta(
-    `Co-Curricular Activities — ${name}`,
-    `Clubs, sports, science exhibitions, and cultural programmes at ${name}.`
+    lang === 'as' ? `সহ-পাঠ্যক্ৰমিক কাৰ্যসূচী — ${name}` : `Co-Curricular Activities — ${name}`,
+    lang === 'as'
+      ? `${name}-ৰ ক্লাব, ক্ৰীড়া, বিজ্ঞান প্ৰদৰ্শনী আৰু সাংস্কৃতিক কাৰ্যসূচী।`
+      : `Clubs, sports, science exhibitions, and cultural programmes at ${name}.`
   );
 
   return (
@@ -741,10 +714,15 @@ export function PublicContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [successRef, setSuccessRef] = useState<string | null>(null);
 
-  const schoolName = school?.schoolNameEn || 'School Website';
+  const schoolName =
+    lang === 'as'
+      ? school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'
+      : school?.schoolNameEn || 'School Website';
   usePageMeta(
-    `Contact Us — ${schoolName}`,
-    `Contact address, helpline numbers, email, map location, and enquiry form for ${schoolName}.`
+    lang === 'as' ? `যোগাযোগ কৰক — ${schoolName}` : `Contact Us — ${schoolName}`,
+    lang === 'as'
+      ? `${schoolName}-ৰ ঠিকনা, হেল্পলাইন নম্বৰ, ইমেইল, মানচিত্ৰ আৰু অনুসন্ধান প্ৰ-পত্ৰ।`
+      : `Contact address, helpline numbers, email, map location, and enquiry form for ${schoolName}.`
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -776,7 +754,13 @@ export function PublicContactPage() {
       setMessage('');
       setCaptchaToken(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit enquiry.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'অনুসন্ধান দাখিল কৰিব পৰা নগ’ল।'
+            : 'Unable to submit enquiry.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -902,7 +886,7 @@ export function PublicContactPage() {
                 </span>
               </div>
               <p className="text-sm text-emerald-900">
-                Reference ID:{' '}
+                {lang === 'as' ? 'প্ৰসংগ আইডি:' : 'Reference ID:'}{' '}
                 <strong className="font-mono-tabular">{successRef}</strong>
               </p>
               <button

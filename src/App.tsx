@@ -48,26 +48,39 @@ import { StudentTransportPage } from './pages/TransportPages';
 import { PublicHostelPage, StudentHostelPage } from './pages/HostelPages';
 
 function SplashLoadingScreen() {
+  const { lang, t } = useApp();
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex flex-col items-center justify-center p-6 text-center space-y-4">
+    <div
+      className="min-h-screen bg-[#F4F7FB] flex flex-col items-center justify-center p-6 text-center space-y-4"
+      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+    >
       <SchoolCrest
         logoUrl={SCHOOL_LOGO}
         schoolName={SCHOOL_LOGO_ALT}
         size="auth"
         className="animate-pulse"
       />
-      <p className="font-display text-lg font-semibold text-[#0B1F4A]">
-        Gopinath Bordoloi Sr. Sec. School, Paglahat
+      <p
+        className={`font-display text-lg font-semibold text-[#0B1F4A] ${
+          lang === 'as' ? 'font-assamese leading-[1.6]' : ''
+        }`}
+      >
+        {t.schoolName}
       </p>
-      <p className="text-xs text-slate-500">Vill- Bahakati, P.O-Paglahat, P.S-Tamarhat, Dist-Dhubri (Assam) 783332</p>
+      <p className={`text-xs text-slate-500 ${lang === 'as' ? 'font-assamese' : ''}`}>
+        {t.location}
+      </p>
     </div>
   );
 }
 
 function NotFoundPage() {
-  const { navigate, siteContent, t } = useApp();
+  const { lang, navigate, siteContent, t } = useApp();
   return (
-    <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-5">
+    <div
+      className="max-w-xl mx-auto px-4 py-20 text-center space-y-5"
+      {...(lang === 'as' ? { lang: 'as' as const } : {})}
+    >
       <div className="flex justify-center">
         <SchoolCrest
           logoUrl={siteContent?.school.logoUrl || SCHOOL_LOGO}
@@ -79,15 +92,25 @@ function NotFoundPage() {
         <p className="font-mono-tabular text-xs font-semibold uppercase tracking-widest text-[#9A7A16]">
           404
         </p>
-        <h1 className="font-display text-3xl font-bold text-[#0B1F4A]">Page Not Found</h1>
-        <p className="text-sm text-slate-600">
-          The page you requested could not be found on the school website.
+        <h1
+          className={`font-display text-3xl font-bold text-[#0B1F4A] ${
+            lang === 'as' ? 'font-assamese leading-[1.5]' : ''
+          }`}
+        >
+          {lang === 'as' ? 'পৃষ্ঠা পোৱা নগ’ল' : 'Page Not Found'}
+        </h1>
+        <p className={`text-sm text-slate-600 ${lang === 'as' ? 'font-assamese leading-[1.7]' : ''}`}>
+          {lang === 'as'
+            ? 'আপুনি বিচৰা পৃষ্ঠাখন বিদ্যালয়ৰ ৱেবছাইটত উপলব্ধ নহয়।'
+            : 'The page you requested could not be found on the school website.'}
         </p>
       </div>
       <button
         type="button"
         onClick={() => navigate('/')}
-        className="px-6 py-2.5 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white text-sm font-semibold transition-colors"
+        className={`px-6 py-2.5 rounded-xl bg-[#0B1F4A] hover:bg-[#071535] text-white text-sm font-semibold transition-colors ${
+          lang === 'as' ? 'font-assamese' : ''
+        }`}
       >
         {t.common.backHome}
       </button>
@@ -111,22 +134,39 @@ class AppErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      let isAs = false;
+      try {
+        isAs = typeof window !== 'undefined' && window.localStorage?.getItem('lang') === 'as';
+      } catch {
+        isAs = false;
+      }
       return (
-        <div className="min-h-screen bg-[#F4F7FB] flex flex-col items-center justify-center p-6 text-center space-y-5">
+        <div
+          className="min-h-screen bg-[#F4F7FB] flex flex-col items-center justify-center p-6 text-center space-y-5"
+          {...(isAs ? { lang: 'as' as const } : {})}
+        >
           <SchoolCrest logoUrl={SCHOOL_LOGO} schoolName={SCHOOL_LOGO_ALT} size="auth" />
           <div className="space-y-2 max-w-md">
-            <h1 className="font-display text-2xl font-bold text-[#0B1F4A]">
-              Something went wrong
+            <h1
+              className={`font-display text-2xl font-bold text-[#0B1F4A] ${
+                isAs ? 'font-assamese leading-[1.5]' : ''
+              }`}
+            >
+              {isAs ? 'কিছু কাৰিকৰী সমস্যা হৈছে' : 'Something went wrong'}
             </h1>
-            <p className="text-sm text-slate-600">
-              Please refresh the page or return to the school home page.
+            <p className={`text-sm text-slate-600 ${isAs ? 'font-assamese leading-[1.7]' : ''}`}>
+              {isAs
+                ? 'অনুগ্ৰহ কৰি পৃষ্ঠাখন ৰিফ্ৰেছ কৰক বা গৃহপৃষ্ঠালৈ ঘূৰি যাওক।'
+                : 'Please refresh the page or return to the school home page.'}
             </p>
           </div>
           <a
             href="/"
-            className="px-6 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-sm font-semibold"
+            className={`px-6 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-sm font-semibold ${
+              isAs ? 'font-assamese' : ''
+            }`}
           >
-            Back to Home
+            {isAs ? 'গৃহপৃষ্ঠালৈ ঘূৰি যাওক' : 'Back to Home'}
           </a>
         </div>
       );

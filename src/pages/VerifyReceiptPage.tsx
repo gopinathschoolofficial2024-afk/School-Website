@@ -5,7 +5,7 @@ import { erpService } from '../services/erp';
 import type { PublicReceiptVerifyResult } from '../types/school';
 
 export function VerifyReceiptPage() {
-  const { t, routeSearch } = useApp();
+  const { lang, t, routeSearch } = useApp();
   const initialNo = new URLSearchParams(routeSearch || window.location.search).get('no') || '';
 
   const [receiptNo, setReceiptNo] = useState(initialNo);
@@ -22,7 +22,13 @@ export function VerifyReceiptPage() {
       const res = await erpService.verifyReceiptPublic(clean);
       setResult(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to verify receipt.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'ৰচিদ সত্যাপন কৰিব পৰা নগ’ল।'
+            : 'Unable to verify receipt.'
+      );
       setResult(null);
     } finally {
       setLoading(false);
@@ -64,7 +70,11 @@ export function VerifyReceiptPage() {
             <input
               type="text"
               required
-              placeholder="Receipt No. or Application No."
+              placeholder={
+                lang === 'as'
+                  ? 'ৰচিদ নং বা আবেদন নং লিখক'
+                  : 'Receipt No. or Application No.'
+              }
               value={receiptNo}
               onChange={(e) => setReceiptNo(e.target.value.toUpperCase())}
               className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular"
@@ -75,7 +85,15 @@ export function VerifyReceiptPage() {
               className="btn-pro btn-pro-gold px-5 py-2.5 text-sm shrink-0 disabled:opacity-60"
             >
               <Search className="w-4 h-4" />
-              <span>{loading ? 'Verifying...' : 'Verify'}</span>
+              <span>
+                {loading
+                  ? lang === 'as'
+                    ? 'সত্যাপন চলি আছে...'
+                    : 'Verifying...'
+                  : lang === 'as'
+                    ? 'সত্যাপন কৰক'
+                    : 'Verify'}
+              </span>
             </button>
           </form>
 
@@ -105,7 +123,13 @@ export function VerifyReceiptPage() {
                       result.valid ? 'text-emerald-900' : 'text-red-900'
                     }`}
                   >
-                    {result.valid ? 'Valid Official Record' : 'Invalid / Not Found'}
+                    {result.valid
+                      ? lang === 'as'
+                        ? 'বৈধ আনুষ্ঠানিক নথি'
+                        : 'Valid Official Record'
+                      : lang === 'as'
+                        ? 'অবৈধ / পোৱা নগ’ল'
+                        : 'Invalid / Not Found'}
                   </p>
                   {result.message && (
                     <p className="text-xs text-slate-700 mt-0.5">{result.message}</p>
@@ -116,31 +140,49 @@ export function VerifyReceiptPage() {
               {result.valid && (
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-emerald-200/70 text-xs">
                   <div>
-                    <p className="text-slate-500">Record Type</p>
+                    <p className="text-slate-500">
+                      {lang === 'as' ? 'নথিৰ প্ৰকাৰ' : 'Record Type'}
+                    </p>
                     <p className="font-semibold text-[#0B1F4A] capitalize">
-                      {result.receiptType === 'fee' ? 'Fee Payment Receipt' : 'Application Receipt'}
+                      {result.receiptType === 'fee'
+                        ? lang === 'as'
+                          ? 'মাচুল পৰিশোধৰ ৰচিদ'
+                          : 'Fee Payment Receipt'
+                        : lang === 'as'
+                          ? 'আবেদন ৰচিদ'
+                          : 'Application Receipt'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Status</p>
+                    <p className="text-slate-500">
+                      {lang === 'as' ? 'অৱস্থা' : 'Status'}
+                    </p>
                     <p className="font-semibold text-emerald-800">{result.status}</p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Student Initials</p>
+                    <p className="text-slate-500">
+                      {lang === 'as' ? 'ছাত্ৰৰ নামৰ আদ্যক্ষৰ' : 'Student Initials'}
+                    </p>
                     <p className="font-mono-tabular font-bold text-[#0B1F4A]">
                       {result.studentInitials || '—'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Class</p>
+                    <p className="text-slate-500">
+                      {lang === 'as' ? 'শ্ৰেণী' : 'Class'}
+                    </p>
                     <p className="font-semibold text-[#0B1F4A]">{result.className || '—'}</p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-slate-500">Amount</p>
+                    <p className="text-slate-500">
+                      {lang === 'as' ? 'পৰিমাণ' : 'Amount'}
+                    </p>
                     <p className="font-mono-tabular font-bold text-[#0B1F4A]">
                       {result.amount !== null && result.amount !== undefined
                         ? `₹${result.amount.toLocaleString('en-IN')}`
-                        : 'Fee not set'}
+                        : lang === 'as'
+                          ? 'মাচুল নিৰ্ধাৰণ কৰা হোৱা নাই'
+                          : 'Fee not set'}
                     </p>
                   </div>
                 </div>

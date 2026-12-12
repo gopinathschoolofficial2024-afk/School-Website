@@ -63,7 +63,7 @@ function SampleBanner({ lang }: { lang: 'en' | 'as' }) {
       <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
       <span>
         {lang === 'as'
-          ? 'নমুনা তথ্য (Mock Mode): বিদ্যালয়ৰ মূল পুথিভঁৰাল তালিকা সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
+          ? 'নমুনা তথ্য: বিদ্যালয়ৰ মূল পুথিভঁৰাল তালিকা সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
           : 'Sample mock data shown for preview. Live library records will appear once connected.'}
       </span>
     </div>
@@ -104,12 +104,14 @@ export function PublicLibraryPage() {
       setInfoError(
         err instanceof Error
           ? err.message
-          : 'Unable to load library information. Please try again.'
+          : lang === 'as'
+            ? 'পুথিভঁৰালৰ তথ্য লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load library information. Please try again.'
       );
     } finally {
       setInfoLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void loadInfo();
@@ -122,8 +124,16 @@ export function PublicLibraryPage() {
     : '';
 
   usePageMeta(
-    school ? `School Library — ${school.schoolNameEn}` : 'School Library',
-    'School library timings, reading room rules, and public book catalog search.'
+    lang === 'as'
+      ? school
+        ? `বিদ্যালয় পুথিভঁৰাল — ${school.schoolNameAs || school.schoolNameEn}`
+        : 'বিদ্যালয় পুথিভঁৰাল'
+      : school
+        ? `School Library — ${school.schoolNameEn}`
+        : 'School Library',
+    lang === 'as'
+      ? 'বিদ্যালয়ৰ পুথিভঁৰালৰ সময়সূচী, পঠন কক্ষৰ নিয়মাৱলী আৰু কিতাপ অনুসন্ধান।'
+      : 'School library timings, reading room rules, and public book catalog search.'
   );
 
   const runSearch = async (targetPage: number) => {
@@ -169,7 +179,11 @@ export function PublicLibraryPage() {
       setResult(res);
     } catch (err) {
       setSearchError(
-        err instanceof Error ? err.message : 'Unable to search books right now.'
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'এই মুহূৰ্তত কিতাপ বিচাৰিব পৰা নগ’ল।'
+            : 'Unable to search books right now.'
       );
     } finally {
       setSearching(false);
@@ -412,7 +426,7 @@ export function PublicLibraryPage() {
                       <button
                         type="button"
                         onClick={() => setQuery('')}
-                        aria-label="Clear search text"
+                        aria-label={lang === 'as' ? 'অনুসন্ধান পাঠ মচক' : 'Clear search text'}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                       >
                         <X className="w-4 h-4" />
@@ -426,7 +440,7 @@ export function PublicLibraryPage() {
                     htmlFor="lib-search-cat"
                     className="block text-sm font-semibold text-[#0B1F4A]"
                   >
-                    {lang === 'as' ? 'শ্ৰেণী (Category)' : 'Category'}
+                    {lang === 'as' ? 'শ্ৰেণী' : 'Category'}
                   </label>
                   <select
                     id="lib-search-cat"
@@ -613,7 +627,7 @@ export function PublicLibraryPage() {
                                   />
                                   {isAvail
                                     ? lang === 'as'
-                                      ? 'উপলব্ধ (Available)'
+                                      ? 'উপলব্ধ'
                                       : 'Available'
                                     : lang === 'as'
                                       ? 'সকলো কপি ইছ্যু হৈছে'
@@ -677,7 +691,7 @@ export function PublicLibraryPage() {
                   {/* Pagination */}
                   {result.totalPages > 1 && (
                     <nav
-                      aria-label="Search results pagination"
+                      aria-label={lang === 'as' ? 'অনুসন্ধান ফলাফলৰ পৃষ্ঠা' : 'Search results pagination'}
                       className="flex items-center justify-between gap-3 pt-2"
                     >
                       <button
@@ -734,8 +748,10 @@ export function StudentLibraryPage() {
   const lastTouchRef = useRef<number>(Date.now());
 
   usePageMeta(
-    'My Library — Student Portal',
-    'View your issued school library books, due dates, overdue alerts, and pending library fines.'
+    lang === 'as' ? 'মোৰ পুথিভঁৰাল — ছাত্ৰ পৰ্টেল' : 'My Library — Student Portal',
+    lang === 'as'
+      ? 'আপোনাৰ লোৱা বিদ্যালয় পুথিভঁৰালৰ কিতাপ, ঘূৰাই দিয়াৰ তাৰিখ আৰু জৰিমনাৰ তথ্য চাওক।'
+      : 'View your issued school library books, due dates, overdue alerts, and pending library fines.'
   );
 
   const handleLogout = useCallback(
@@ -816,12 +832,14 @@ export function StudentLibraryPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load your library account right now.'
+          : lang === 'as'
+            ? 'এই মুহূৰ্তত আপোনাৰ পুথিভঁৰাল একাউণ্ট লোড কৰিব পৰা নগ’ল।'
+            : 'Unable to load your library account right now.'
       );
     } finally {
       setLoading(false);
     }
-  }, [handleLogout]);
+  }, [handleLogout, lang]);
 
   useEffect(() => {
     if (!session) return;
@@ -894,7 +912,8 @@ export function StudentLibraryPage() {
               </h1>
               <p className="text-sm text-slate-200 truncate">
                 {session.studentName} · {session.className}
-                {session.section ? ` (${session.section})` : ''} · Roll{' '}
+                {session.section ? ` (${session.section})` : ''} ·{' '}
+                {lang === 'as' ? 'ৰোল' : 'Roll'}{' '}
                 <strong className="font-mono-tabular text-white">{session.rollNo}</strong>
               </p>
             </div>
@@ -1088,7 +1107,7 @@ export function StudentLibraryPage() {
                             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                             <span>
                               {lang === 'as'
-                                ? `${due.days} দিন উকলিছে (Overdue)`
+                                ? `${due.days} দিন উকলিছে`
                                 : `Overdue by ${due.days} day${due.days === 1 ? '' : 's'}`}
                             </span>
                           </span>
@@ -1199,7 +1218,11 @@ export function StudentLibraryPage() {
                               : 'bg-amber-50 text-amber-900 border-amber-300'
                           }`}
                         >
-                          {item.status}
+                          {lang === 'as'
+                            ? item.status === 'Paid'
+                              ? 'পৰিশোধিত'
+                              : 'বকেয়া'
+                            : item.status}
                         </span>
                       </div>
                     </li>

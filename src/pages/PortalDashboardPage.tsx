@@ -253,7 +253,11 @@ export function PortalDashboardPage() {
       );
       setCertificates((prev) => [res.item, ...prev]);
       setCertReason('');
-      setCertMessage(`Certificate request ${res.item.id} recorded.`);
+      setCertMessage(
+        lang === 'as'
+          ? `প্ৰমাণপত্ৰৰ আবেদন ${res.item.id} নথিভুক্ত কৰা হৈছে।`
+          : `Certificate request ${res.item.id} recorded.`
+      );
     } catch (err) {
       setCertMessage(err instanceof Error ? err.message : t.common.errorRetry);
     } finally {
@@ -277,7 +281,10 @@ export function PortalDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setLinkError(data.error || 'Unable to link student.');
+        setLinkError(
+          data.error ||
+            (lang === 'as' ? 'শিক্ষাৰ্থী সংযোগ কৰিব পৰা নগ’ল।' : 'Unable to link student.')
+        );
         return;
       }
       if (portalUser) {
@@ -311,12 +318,17 @@ export function PortalDashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setPwMsg(data.error || 'Unable to update password.');
+        setPwMsg(
+          data.error ||
+            (lang === 'as' ? 'পাছৱৰ্ড আপডেট কৰিব পৰা নগ’ল।' : 'Unable to update password.')
+        );
         return;
       }
       setCurPw('');
       setNewPw('');
-      setPwMsg('Password updated successfully.');
+      setPwMsg(
+        lang === 'as' ? 'পাছৱৰ্ড সফলতাৰে আপডেট কৰা হৈছে।' : 'Password updated successfully.'
+      );
     } catch {
       setPwMsg(t.common.errorRetry);
     }
@@ -414,7 +426,7 @@ export function PortalDashboardPage() {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
+              aria-label={lang === 'as' ? 'মেনু খোলক' : 'Open menu'}
               className="lg:hidden p-2 rounded-xl border border-slate-200 text-[#0B1F4A]"
             >
               <Menu className="w-5 h-5" />
@@ -467,7 +479,7 @@ export function PortalDashboardPage() {
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notifications"
+                aria-label={lang === 'as' ? 'জাননীসমূহ' : 'Notifications'}
                 className="p-2 rounded-xl border border-slate-200 text-[#0B1F4A] hover:bg-slate-50 relative"
               >
                 <Bell className="w-4 h-4" />
@@ -481,7 +493,9 @@ export function PortalDashboardPage() {
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-white border border-slate-200 shadow-lg p-4 z-50 space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#0B1F4A]">School Circulars & Alerts</p>
+                    <p className="text-xs font-semibold text-[#0B1F4A]">
+                      {lang === 'as' ? 'বিদ্যালয়ৰ জাননী আৰু সতৰ্কবাণী' : 'School Circulars & Alerts'}
+                    </p>
                     <button
                       type="button"
                       onClick={() => setNotifOpen(false)}
@@ -554,7 +568,7 @@ export function PortalDashboardPage() {
                 onClick={loadStudentData}
                 className="px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-semibold"
               >
-                Retry
+                {lang === 'as' ? 'পুনৰ চেষ্টা' : 'Retry'}
               </button>
             </div>
           )}
@@ -593,19 +607,26 @@ export function PortalDashboardPage() {
                           {displayStudentName}
                         </h2>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">
-                          <span>Class: {displayClass}</span>
+                          <span>
+                            {lang === 'as' ? 'শ্ৰেণী:' : 'Class:'} {displayClass}
+                          </span>
                           {profile?.section && (
                             <>
                               <span>·</span>
-                              <span>Section {profile.section}</span>
+                              <span>
+                                {lang === 'as' ? 'শাখা' : 'Section'} {profile.section}
+                              </span>
                             </>
                           )}
                           <span>·</span>
                           <span className="font-mono-tabular">
-                            Roll No: {profile?.rollNo || activeSummary?.rollNo || '—'}
+                            {lang === 'as' ? 'ৰোল নং:' : 'Roll No:'}{' '}
+                            {profile?.rollNo || activeSummary?.rollNo || '—'}
                           </span>
                           <span>·</span>
-                          <span className="font-mono-tabular">Adm No: {activeAdmissionNo}</span>
+                          <span className="font-mono-tabular">
+                            {lang === 'as' ? 'নামভৰ্তি নং:' : 'Adm No:'} {activeAdmissionNo}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -625,7 +646,9 @@ export function PortalDashboardPage() {
                   {/* 4 KPI Strip */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs font-medium text-slate-500">Attendance ({attendanceMonth})</p>
+                      <p className="text-xs font-medium text-slate-500">
+                        {lang === 'as' ? 'উপস্থিতি' : 'Attendance'} ({attendanceMonth})
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-[#0B1F4A] mt-2">
                         {attendance?.percentage !== null && attendance?.percentage !== undefined
                           ? `${attendance.percentage}%`
@@ -634,7 +657,9 @@ export function PortalDashboardPage() {
                     </div>
 
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs font-medium text-slate-500">Pending Fees</p>
+                      <p className="text-xs font-medium text-slate-500">
+                        {lang === 'as' ? 'বকেয়া মাচুল' : 'Pending Fees'}
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-[#0B1F4A] mt-2">
                         {fees?.totalDue !== null && fees?.totalDue !== undefined
                           ? `₹${fees.totalDue.toLocaleString('en-IN')}`
@@ -643,14 +668,18 @@ export function PortalDashboardPage() {
                     </div>
 
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs font-medium text-slate-500">Latest Exam</p>
+                      <p className="text-xs font-medium text-slate-500">
+                        {lang === 'as' ? 'শেহতীয়া পৰীক্ষা' : 'Latest Exam'}
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-[#0B1F4A] mt-2">
                         {activeExam ? `${activeExam.percentage}%` : '—'}
                       </p>
                     </div>
 
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs font-medium text-slate-500">Certificate Requests</p>
+                      <p className="text-xs font-medium text-slate-500">
+                        {lang === 'as' ? 'প্ৰমাণপত্ৰৰ আবেদন' : 'Certificate Requests'}
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-[#0B1F4A] mt-2">
                         {certificates.length}
                       </p>
@@ -678,13 +707,21 @@ export function PortalDashboardPage() {
                           {t.portal.tabs.attendance}
                         </h2>
                         <div className="flex flex-wrap gap-3 text-xs text-slate-600 font-mono-tabular">
-                          <span>Working: {attendance?.totalWorkingDays || 0}</span>
+                          <span>
+                            {lang === 'as' ? 'কৰ্মদিন:' : 'Working:'} {attendance?.totalWorkingDays || 0}
+                          </span>
                           <span>·</span>
-                          <span>Present: {attendance?.presentDays || 0}</span>
+                          <span>
+                            {lang === 'as' ? 'উপস্থিত:' : 'Present:'} {attendance?.presentDays || 0}
+                          </span>
                           <span>·</span>
-                          <span>Absent: {attendance?.absentDays || 0}</span>
+                          <span>
+                            {lang === 'as' ? 'অনুপস্থিত:' : 'Absent:'} {attendance?.absentDays || 0}
+                          </span>
                           <span>·</span>
-                          <span>Leave: {attendance?.leaveDays || 0}</span>
+                          <span>
+                            {lang === 'as' ? 'ছুটী:' : 'Leave:'} {attendance?.leaveDays || 0}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -702,7 +739,10 @@ export function PortalDashboardPage() {
                   {attendance && attendance.days.length > 0 ? (
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
                       <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500">
-                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                        {(lang === 'as'
+                          ? ['দেও', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্ৰ', 'শনি']
+                          : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+                        ).map((d) => (
                           <div key={d}>{d}</div>
                         ))}
                       </div>
@@ -749,7 +789,8 @@ export function PortalDashboardPage() {
                             {activeExam.examName}
                           </h2>
                           <p className="text-xs text-slate-500 font-mono-tabular mt-0.5">
-                            Published: {activeExam.publishedDate} · Total: {activeExam.totalObtained}/
+                            {lang === 'as' ? 'প্ৰকাশ:' : 'Published:'} {activeExam.publishedDate} ·{' '}
+                            {lang === 'as' ? 'মুঠ:' : 'Total:'} {activeExam.totalObtained}/
                             {activeExam.totalMax} ({activeExam.percentage}%)
                           </p>
                         </div>
@@ -816,7 +857,9 @@ export function PortalDashboardPage() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs text-slate-500">Total Paid</p>
+                      <p className="text-xs text-slate-500">
+                        {lang === 'as' ? 'মুঠ পৰিশোধিত' : 'Total Paid'}
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-emerald-700 mt-1">
                         {fees?.totalPaid !== null && fees?.totalPaid !== undefined
                           ? `₹${fees.totalPaid.toLocaleString('en-IN')}`
@@ -824,7 +867,9 @@ export function PortalDashboardPage() {
                       </p>
                     </div>
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5">
-                      <p className="text-xs text-slate-500">Due Amount</p>
+                      <p className="text-xs text-slate-500">
+                        {lang === 'as' ? 'বকেয়া পৰিমাণ' : 'Due Amount'}
+                      </p>
                       <p className="font-mono-tabular text-2xl font-semibold text-[#0B1F4A] mt-1">
                         {fees?.totalDue !== null && fees?.totalDue !== undefined
                           ? `₹${fees.totalDue.toLocaleString('en-IN')}`
@@ -833,7 +878,9 @@ export function PortalDashboardPage() {
                     </div>
                     <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-5 flex items-center justify-between">
                       <div>
-                        <p className="text-xs text-slate-500">Overdue</p>
+                        <p className="text-xs text-slate-500">
+                          {lang === 'as' ? 'সময় উকলা বকেয়া' : 'Overdue'}
+                        </p>
                         <p className="font-mono-tabular text-2xl font-semibold text-red-700 mt-1">
                           {fees?.totalOverdue !== null && fees?.totalOverdue !== undefined
                             ? `₹${fees.totalOverdue.toLocaleString('en-IN')}`
@@ -855,10 +902,16 @@ export function PortalDashboardPage() {
                       <table className="w-full text-left text-sm">
                         <thead className="bg-[#F6F8FB] border-b border-slate-200 text-xs text-slate-600">
                           <tr>
-                            <th className="px-5 py-3">Receipt / Fee</th>
-                            <th className="px-5 py-3">Date</th>
-                            <th className="px-5 py-3 text-right">Amount</th>
-                            <th className="px-5 py-3 text-right">Action</th>
+                            <th className="px-5 py-3">
+                              {lang === 'as' ? 'ৰচিদ / মাচুল' : 'Receipt / Fee'}
+                            </th>
+                            <th className="px-5 py-3">{lang === 'as' ? 'তাৰিখ' : 'Date'}</th>
+                            <th className="px-5 py-3 text-right">
+                              {lang === 'as' ? 'পৰিমাণ' : 'Amount'}
+                            </th>
+                            <th className="px-5 py-3 text-right">
+                              {lang === 'as' ? 'কাৰ্য' : 'Action'}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 font-mono-tabular">
@@ -875,7 +928,7 @@ export function PortalDashboardPage() {
                                   onClick={() => window.print()}
                                   className="text-xs font-sans font-semibold text-[#0B1F4A] hover:underline"
                                 >
-                                  Print Receipt
+                                  {lang === 'as' ? 'ৰচিদ প্ৰিণ্ট' : 'Print Receipt'}
                                 </button>
                               </td>
                             </tr>
@@ -892,10 +945,13 @@ export function PortalDashboardPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F4A]">
-                            Admission Application &amp; Fee Receipts
+                            {lang === 'as'
+                              ? 'নামভৰ্তি আবেদন আৰু মাচুল ৰচিদ'
+                              : 'Admission Application & Fee Receipts'}
                           </p>
                           <p className="text-xs text-slate-500 font-mono-tabular mt-0.5">
-                            Linked Application No: {profile.applicationNo}
+                            {lang === 'as' ? 'সংযুক্ত আবেদন নং:' : 'Linked Application No:'}{' '}
+                            {profile.applicationNo}
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -921,7 +977,7 @@ export function PortalDashboardPage() {
                             }}
                             className="px-3.5 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
                           >
-                            Application Receipt
+                            {lang === 'as' ? 'আবেদন ৰচিদ' : 'Application Receipt'}
                           </button>
                           <button
                             type="button"
@@ -945,7 +1001,7 @@ export function PortalDashboardPage() {
                             }}
                             className="px-3.5 py-2 rounded-xl bg-[#C9A227] text-[#071535] text-xs font-semibold"
                           >
-                            Admission Fee Receipt
+                            {lang === 'as' ? 'নামভৰ্তি মাচুল ৰচিদ' : 'Admission Fee Receipt'}
                           </button>
                         </div>
                       </div>
@@ -969,7 +1025,7 @@ export function PortalDashboardPage() {
                       {timetable.periods.length > 0 && (
                         <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-6">
                           <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
-                            Class Timetable
+                            {lang === 'as' ? 'শ্ৰেণীৰ সময়সূচী' : 'Class Timetable'}
                           </h2>
                           <div className="divide-y divide-slate-100">
                             {timetable.periods.map((p, idx) => (
@@ -989,7 +1045,9 @@ export function PortalDashboardPage() {
                         <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4 print-surface">
                           <div className="flex items-center justify-between gap-4">
                             <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
-                              Examination Routine &amp; Admit Card
+                              {lang === 'as'
+                                ? 'পৰীক্ষাৰ সূচী আৰু প্ৰৱেশ-পত্ৰ'
+                                : 'Examination Routine & Admit Card'}
                             </h2>
                             <button
                               type="button"
@@ -997,7 +1055,7 @@ export function PortalDashboardPage() {
                               className="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
                             >
                               <Printer className="w-4 h-4" />
-                              Print Admit Card
+                              {lang === 'as' ? 'প্ৰৱেশ-পত্ৰ প্ৰিণ্ট কৰক' : 'Print Admit Card'}
                             </button>
                           </div>
                           <div className="divide-y divide-slate-100">
@@ -1005,7 +1063,10 @@ export function PortalDashboardPage() {
                               <div key={idx} className="py-3 flex items-center justify-between text-sm">
                                 <span className="font-semibold text-[#0B1F4A]">{ex.subject}</span>
                                 <span className="font-mono-tabular text-xs text-slate-600">
-                                  {ex.date} · {ex.time} {ex.room ? `· Room ${ex.room}` : ''}
+                                  {ex.date} · {ex.time}{' '}
+                                  {ex.room
+                                    ? `· ${lang === 'as' ? 'কোঠা' : 'Room'} ${ex.room}`
+                                    : ''}
                                 </span>
                               </div>
                             ))}
@@ -1085,20 +1146,24 @@ export function PortalDashboardPage() {
                     <form onSubmit={handleCertSubmit} className="space-y-4">
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                          Certificate Type
+                          {lang === 'as' ? 'প্ৰমাণপত্ৰৰ প্ৰকাৰ' : 'Certificate Type'}
                         </label>
                         <select
                           value={certType}
                           onChange={(e) => setCertType(e.target.value as 'TC' | 'Bonafide')}
                           className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"
                         >
-                          <option value="Bonafide">Bonafide Certificate</option>
-                          <option value="TC">Transfer Certificate (TC)</option>
+                          <option value="Bonafide">
+                            {lang === 'as' ? 'ব’নাফাইড প্ৰমাণপত্ৰ' : 'Bonafide Certificate'}
+                          </option>
+                          <option value="TC">
+                            {lang === 'as' ? 'বদলি প্ৰমাণপত্ৰ (TC)' : 'Transfer Certificate (TC)'}
+                          </option>
                         </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                          Reason / Purpose *
+                          {lang === 'as' ? 'কাৰণ / উদ্দেশ্য *' : 'Reason / Purpose *'}
                         </label>
                         <textarea
                           rows={3}
@@ -1120,7 +1185,7 @@ export function PortalDashboardPage() {
 
                   <div className="lg:col-span-7 space-y-4">
                     <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
-                      Request Status Tracker
+                      {lang === 'as' ? 'আবেদনৰ স্থিতি' : 'Request Status Tracker'}
                     </h2>
                     {certificates.length > 0 ? (
                       <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 divide-y divide-slate-100 print-surface">
@@ -1128,7 +1193,9 @@ export function PortalDashboardPage() {
                           <div key={c.id} className="p-5 flex items-center justify-between gap-4">
                             <div>
                               <p className="text-sm font-semibold text-[#0B1F4A]">
-                                {c.type} Certificate ·{' '}
+                                {lang === 'as'
+                                  ? `${c.type === 'TC' ? 'বদলি প্ৰমাণপত্ৰ' : 'ব’নাফাইড প্ৰমাণপত্ৰ'} · `
+                                  : `${c.type} Certificate · `}
                                 <span className="font-mono-tabular text-xs">{c.id}</span>
                               </p>
                               <p className="text-xs text-slate-600 mt-1">{c.reason}</p>
@@ -1143,14 +1210,22 @@ export function PortalDashboardPage() {
                                 className="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-[#0B1F4A] hover:bg-slate-50"
                               >
                                 <Printer className="w-3.5 h-3.5" />
-                                Print Slip
+                                {lang === 'as' ? 'শ্লিপ প্ৰিণ্ট' : 'Print Slip'}
                               </button>
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <EmptyState compact title={t.noDataYet} description="No certificate requests submitted yet." />
+                      <EmptyState
+                        compact
+                        title={t.noDataYet}
+                        description={
+                          lang === 'as'
+                            ? 'এতিয়ালৈকে কোনো প্ৰমাণপত্ৰৰ আবেদন দাখিল কৰা হোৱা নাই।'
+                            : 'No certificate requests submitted yet.'
+                        }
+                      />
                     )}
                   </div>
                 </div>
@@ -1160,24 +1235,32 @@ export function PortalDashboardPage() {
               {tab === 'services' && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-2">
-                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">Transport</h3>
+                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                      {lang === 'as' ? 'পৰিবহণ' : 'Transport'}
+                    </h3>
                     <p className="text-sm text-slate-600">
                       {profile?.transportEnabled
-                        ? profile.transportRoute || 'Active'
+                        ? profile.transportRoute || (lang === 'as' ? 'সক্ৰিয়' : 'Active')
                         : t.noDataYet}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-2">
-                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">Hostel</h3>
+                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                      {lang === 'as' ? 'হোষ্টেল' : 'Hostel'}
+                    </h3>
                     <p className="text-sm text-slate-600">
-                      {profile?.hostelEnabled ? profile.hostelRoom || 'Active' : t.noDataYet}
+                      {profile?.hostelEnabled
+                        ? profile.hostelRoom || (lang === 'as' ? 'সক্ৰিয়' : 'Active')
+                        : t.noDataYet}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-2">
-                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">Library</h3>
+                    <h3 className="font-display text-lg font-semibold text-[#0B1F4A]">
+                      {lang === 'as' ? 'পুথিভঁৰাল' : 'Library'}
+                    </h3>
                     <p className="text-sm text-slate-600">
                       {profile?.libraryEnabled
-                        ? `Books Issued: ${profile.libraryBooksIssued ?? 0}`
+                        ? `${lang === 'as' ? 'ইছ্যু হোৱা কিতাপ:' : 'Books Issued:'} ${profile.libraryBooksIssued ?? 0}`
                         : t.noDataYet}
                     </p>
                   </div>
@@ -1189,7 +1272,7 @@ export function PortalDashboardPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
                     <h2 className="font-display text-xl font-semibold text-[#0B1F4A]">
-                      Linked Student Accounts
+                      {lang === 'as' ? 'সংযুক্ত শিক্ষাৰ্থী একাউণ্ট' : 'Linked Student Accounts'}
                     </h2>
                     <div className="divide-y divide-slate-100">
                       {portalUser.linkedStudents.map((s) => (
@@ -1197,12 +1280,13 @@ export function PortalDashboardPage() {
                           <div>
                             <p className="text-sm font-semibold text-[#0B1F4A]">{s.name}</p>
                             <p className="text-xs text-slate-500 font-mono-tabular">
-                              {s.className} · Adm. No. {s.admissionNo}
+                              {s.className} · {lang === 'as' ? 'নামভৰ্তি নং' : 'Adm. No.'} {s.admissionNo}
                             </p>
                           </div>
                           {s.admissionNo === activeAdmissionNo ? (
                             <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                              <CheckCircle2 className="w-4 h-4" /> Active
+                              <CheckCircle2 className="w-4 h-4" />{' '}
+                              {lang === 'as' ? 'সক্ৰিয়' : 'Active'}
                             </span>
                           ) : (
                             <button
@@ -1210,7 +1294,7 @@ export function PortalDashboardPage() {
                               onClick={() => setActiveAdmissionNo(s.admissionNo)}
                               className="text-xs font-semibold text-[#0B1F4A] hover:underline"
                             >
-                              Switch
+                              {lang === 'as' ? 'সলনি কৰক' : 'Switch'}
                             </button>
                           )}
                         </div>
@@ -1231,7 +1315,9 @@ export function PortalDashboardPage() {
                   <div className="rounded-2xl bg-white border border-[#0B1F4A]/10 p-6 space-y-4">
                     <div className="flex items-center gap-2 text-[#0B1F4A]">
                       <KeyRound className="w-5 h-5 text-[#C9A227]" />
-                      <h2 className="font-display text-xl font-semibold">Change Password</h2>
+                      <h2 className="font-display text-xl font-semibold">
+                        {lang === 'as' ? 'পাছৱৰ্ড সলনি কৰক' : 'Change Password'}
+                      </h2>
                     </div>
                     {pwMsg && (
                       <p className="text-xs font-medium text-[#0B1F4A] bg-[#F6F8FB] p-3 rounded-xl">
@@ -1242,7 +1328,7 @@ export function PortalDashboardPage() {
                       <input
                         type="password"
                         required
-                        placeholder="Current Password"
+                        placeholder={lang === 'as' ? 'বৰ্তমানৰ পাছৱৰ্ড' : 'Current Password'}
                         value={curPw}
                         onChange={(e) => setCurPw(e.target.value)}
                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
@@ -1250,7 +1336,7 @@ export function PortalDashboardPage() {
                       <input
                         type="password"
                         required
-                        placeholder="New Strong Password"
+                        placeholder={lang === 'as' ? 'নতুন শক্তিশালী পাছৱৰ্ড' : 'New Strong Password'}
                         value={newPw}
                         onChange={(e) => setNewPw(e.target.value)}
                         className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
@@ -1259,7 +1345,7 @@ export function PortalDashboardPage() {
                         type="submit"
                         className="px-5 py-2.5 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
                       >
-                        Update Password
+                        {lang === 'as' ? 'পাছৱৰ্ড আপডেট কৰক' : 'Update Password'}
                       </button>
                     </form>
                   </div>
@@ -1275,12 +1361,12 @@ export function PortalDashboardPage() {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="max-w-md w-full rounded-2xl bg-white p-6 space-y-4 shadow-xl">
             <h3 className="font-display text-xl font-semibold text-[#0B1F4A]">
-              Online Fee Payment Hook
+              {lang === 'as' ? 'অনলাইন মাচুল পৰিশোধ ব্যৱস্থা' : 'Online Fee Payment Hook'}
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              This button is the dedicated placeholder hook for the school&apos;s merchant payment
-              gateway (Razorpay / BillDesk / SBI Collect). Connect the school ERP payment order
-              endpoint to enable live transactions.
+              {lang === 'as'
+                ? 'এই বুটামটো বিদ্যালয়ৰ পেমেণ্ট গেটৱেৰ (Razorpay / BillDesk / SBI Collect) বাবে সংৰক্ষিত। লাইভ লেনদেনৰ বাবে বিদ্যালয়ৰ ERP পেমেণ্ট এণ্ডপইণ্ট সংযোগ কৰক।'
+                : 'This button is the dedicated placeholder hook for the school’s merchant payment gateway (Razorpay / BillDesk / SBI Collect). Connect the school ERP payment order endpoint to enable live transactions.'}
             </p>
             <button
               type="button"
@@ -1314,7 +1400,7 @@ export function PortalDashboardPage() {
               <input
                 type="text"
                 required
-                placeholder="Student Admission No."
+                placeholder={lang === 'as' ? 'শিক্ষাৰ্থীৰ নামভৰ্তি নং' : 'Student Admission No.'}
                 value={linkAdmNo}
                 onChange={(e) => setLinkAdmNo(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular"
@@ -1331,7 +1417,11 @@ export function PortalDashboardPage() {
                 disabled={linkLoading}
                 className="w-full py-2.5 rounded-xl bg-[#0B1F4A] text-white text-sm font-semibold"
               >
-                {linkLoading ? t.common.loading : 'Verify & Link Child'}
+                {linkLoading
+                  ? t.common.loading
+                  : lang === 'as'
+                    ? 'সত্যাপন কৰি সংযোগ কৰক'
+                    : 'Verify & Link Child'}
               </button>
             </form>
           </div>

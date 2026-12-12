@@ -113,7 +113,11 @@ export function OnlineAdmissionTrackPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Unable to check application status.'
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'আবেদনৰ অৱস্থা পৰীক্ষা কৰিব পৰা নগ’ল।'
+            : 'Unable to check application status.'
       );
     } finally {
       setLoading(false);
@@ -165,7 +169,11 @@ export function OnlineAdmissionTrackPage() {
       setPendingPrint(true);
     } catch (err) {
       setPrintError(
-        err instanceof Error ? err.message : 'Unable to load admission form for printing.'
+        err instanceof Error
+          ? err.message
+          : lang === 'as'
+            ? 'প্ৰিণ্টৰ বাবে নামভৰ্তি ফৰ্ম লোড কৰিব পৰা নগ’ল।'
+            : 'Unable to load admission form for printing.'
       );
     } finally {
       setPrintingLoading(false);
@@ -218,7 +226,7 @@ export function OnlineAdmissionTrackPage() {
                     required
                     value={applicationNo}
                     onChange={(e) => setApplicationNo(e.target.value.toUpperCase())}
-                    placeholder="e.g. OA-2026-0001"
+                    placeholder={lang === 'as' ? 'যেনে: OA-2026-0001' : 'e.g. OA-2026-0001'}
                     className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base font-mono-tabular uppercase focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                   />
                 </div>
@@ -240,7 +248,7 @@ export function OnlineAdmissionTrackPage() {
                     onChange={(e) =>
                       setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))
                     }
-                    placeholder="10-digit mobile"
+                    placeholder={lang === 'as' ? '১০টা সংখ্যাৰ ম’বাইল' : '10-digit mobile'}
                     className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm sm:text-base font-mono-tabular focus:outline-none focus:ring-2 focus:ring-[#C9A227]"
                   />
                 </div>
@@ -303,7 +311,9 @@ export function OnlineAdmissionTrackPage() {
                 <div className="space-y-1">
                   <p className="font-mono-tabular text-xs font-bold uppercase tracking-wider text-[#9A7A16]">
                     {result.applicationNo}
-                    {result.session ? ` · Session ${result.session}` : ''}
+                    {result.session
+                      ? ` · ${lang === 'as' ? 'শিক্ষাবৰ্ষ' : 'Session'} ${result.session}`
+                      : ''}
                   </p>
                   <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F4A]">
                     {result.studentName}
@@ -329,7 +339,17 @@ export function OnlineAdmissionTrackPage() {
                             : 'bg-slate-100 text-slate-800 border-slate-300'
                   }`}
                 >
-                  {result.status}
+                  {lang === 'as'
+                    ? result.status === 'Approved'
+                      ? 'অনুমোদিত'
+                      : result.status === 'Rejected'
+                        ? 'প্ৰত্যাখ্যান'
+                        : result.status === 'On Hold'
+                          ? 'স্থগিত'
+                          : result.status === 'Under Review'
+                            ? 'পৰ্যালোচনাধীন'
+                            : 'দাখিল কৰা হৈছে'
+                    : result.status}
                 </span>
               </div>
 
@@ -394,12 +414,15 @@ export function OnlineAdmissionTrackPage() {
                     {lang === 'as' ? 'নামভৰ্তি অনুমোদিত হৈছে' : 'Admission Approved'}
                   </p>
                   <p>
-                    Class: <strong>{normalizeAdmissionClassName(result.approvedClass || result.appliedClass)}</strong>
-                    {result.approvedSection ? ` · Section: ${result.approvedSection}` : ''}
+                    {lang === 'as' ? 'শ্ৰেণী: ' : 'Class: '}
+                    <strong>{normalizeAdmissionClassName(result.approvedClass || result.appliedClass)}</strong>
+                    {result.approvedSection
+                      ? ` · ${lang === 'as' ? 'শাখা' : 'Section'}: ${result.approvedSection}`
+                      : ''}
                   </p>
                   {result.approvedAdmissionNo && (
                     <p>
-                      Admission No.:{' '}
+                      {lang === 'as' ? 'নামভৰ্তি নম্বৰ: ' : 'Admission No.: '}
                       <strong className="font-mono-tabular">
                         {result.approvedAdmissionNo}
                       </strong>
@@ -475,7 +498,7 @@ export function OnlineAdmissionTrackPage() {
             <div className="no-print flex items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 px-4 py-2.5">
               <p className="text-xs sm:text-sm font-semibold text-[#0B1F4A]">
                 {lang === 'as'
-                  ? 'এ-৪ প্ৰিণ্ট পৃষ্ঠাৰ পূৰ্বদৰ্শন (Admission Application Form)'
+                  ? 'এ-৪ প্ৰিণ্ট পৃষ্ঠাৰ পূৰ্বদৰ্শন'
                   : 'A4 Print Preview — Admission Application Form'}
               </p>
               <div className="flex items-center gap-2">
@@ -491,7 +514,7 @@ export function OnlineAdmissionTrackPage() {
                   type="button"
                   onClick={() => setPrintRecord(null)}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                  aria-label="Close print preview"
+                  aria-label={lang === 'as' ? 'প্ৰিণ্ট পূৰ্বদৰ্শন বন্ধ কৰক' : 'Close print preview'}
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>{lang === 'as' ? 'বন্ধ কৰক' : 'Close'}</span>

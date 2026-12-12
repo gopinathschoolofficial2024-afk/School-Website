@@ -56,12 +56,13 @@ export function LanguageSwitch({
     <div
       className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg border shrink-0 ${containerClass}`}
       role="group"
-      aria-label="Language selection"
+      aria-label={lang === 'as' ? 'ভাষা নিৰ্বাচন' : 'Language selection'}
     >
       <button
         type="button"
         onClick={() => setLang('en')}
-        className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+        aria-pressed={lang === 'en'}
+        className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
           lang === 'en' ? activeClass : inactiveClass
         }`}
       >
@@ -69,8 +70,10 @@ export function LanguageSwitch({
       </button>
       <button
         type="button"
+        lang="as"
         onClick={() => setLang('as')}
-        className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+        aria-pressed={lang === 'as'}
+        className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 font-assamese leading-none cursor-pointer ${
           lang === 'as' ? activeClass : inactiveClass
         }`}
       >
@@ -296,6 +299,7 @@ export function Header() {
       : schoolInfo?.addressEn || siteContent?.school.locationEn || t.location;
 
   const affiliationText =
+    schoolInfo?.boardAffiliation?.trim() ||
     siteContent?.school.boardAffiliation?.trim() ||
     (siteContent?.school.affiliationNoteEn &&
     siteContent.school.affiliationNoteEn !== '[To be updated by school]'
@@ -303,15 +307,18 @@ export function Header() {
       : t.toBeUpdated);
 
   const codeText =
+    schoolInfo?.udiseCode?.trim() ||
     siteContent?.school.udiseCode?.trim() ||
     siteContent?.school.schoolCode?.trim() ||
     t.toBeUpdated;
 
   const taglineText =
     lang === 'as'
-      ? siteContent?.school.taglineAs?.trim() ||
+      ? schoolInfo?.taglineAs?.trim() ||
+        siteContent?.school.taglineAs?.trim() ||
         'চৰকাৰ অনুমোদিত বেচৰকাৰী উচ্চতৰ মাধ্যমিক বিদ্যালয়'
-      : siteContent?.school.taglineEn?.trim() ||
+      : schoolInfo?.taglineEn?.trim() ||
+        siteContent?.school.taglineEn?.trim() ||
         'Govt. Recognized Private Senior Secondary School';
 
   const udiseLogoUrl = siteContent?.school.udiseLogoUrl?.trim() || '/udise-logo.png';
@@ -682,7 +689,7 @@ export function Header() {
           <nav
             ref={navContainerRef}
             className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-0.5 xl:gap-1.5 2xl:gap-3"
-            aria-label="Primary navigation"
+            aria-label={lang === 'as' ? 'মুখ্য নেভিগেচন' : 'Primary navigation'}
           >
             {menuItems.map((item, idx) => {
               const children = item.children || [];
@@ -726,7 +733,10 @@ export function Header() {
                           }
                     }
                     onKeyDown={(e) => handleTriggerKeyDown(e, item, idx)}
+                    {...(lang === 'as' ? { lang: 'as' as const } : {})}
                     className={`relative h-[34px] px-2 xl:px-2.5 2xl:px-3 rounded-lg inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-[13px] xl:text-[14px] 2xl:text-[14.5px] font-semibold tracking-[0.01em] transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227] cursor-pointer ${
+                      lang === 'as' ? 'font-assamese leading-[1.4]' : ''
+                    } ${
                       isActive
                         ? 'bg-[#C9A227]/20 text-[#F6DC84]'
                         : isOpen || isHovered
@@ -766,7 +776,7 @@ export function Header() {
                     >
                       <div
                         role="menu"
-                        aria-label={`${label} submenu`}
+                        aria-label={`${label} ${lang === 'as' ? 'উপ-মেনু' : 'submenu'}`}
                         className="relative nav-dropdown-panel w-max min-w-[340px] max-w-[420px] text-[#0B1F4A]"
                       >
                         {/* Small Arrow Notch under the Parent Nav Item */}
@@ -825,10 +835,17 @@ export function Header() {
                                   </span>
 
                                   {/* Col 2: Single-line 14px/600 Title + Single-line 12px Muted Description */}
-                                  <span className="min-w-0">
+                                  <span
+                                    className="min-w-0"
+                                    {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                                  >
                                     <span
                                       title={optLabel}
-                                      className={`block text-[14px] font-semibold leading-[1.3] whitespace-nowrap overflow-hidden text-ellipsis transition-transform duration-200 ease-out group-hover/opt:translate-x-[2px] ${
+                                      className={`block text-[14px] font-semibold whitespace-nowrap overflow-hidden text-ellipsis transition-transform duration-200 ease-out group-hover/opt:translate-x-[2px] ${
+                                        lang === 'as'
+                                          ? 'font-assamese leading-[1.55] py-0.5'
+                                          : 'leading-[1.3]'
+                                      } ${
                                         optActive
                                           ? 'text-[#0B1F4A]'
                                           : 'text-[#0B1F4A]/95 group-hover/opt:text-[#0B1F4A]'
@@ -839,7 +856,11 @@ export function Header() {
                                     {optDesc && (
                                       <span
                                         title={optDesc}
-                                        className="block text-[12px] leading-[1.35] text-slate-500 font-normal whitespace-nowrap overflow-hidden text-ellipsis mt-0.5"
+                                        className={`block text-[12px] text-slate-500 font-normal whitespace-nowrap overflow-hidden text-ellipsis mt-0.5 ${
+                                          lang === 'as'
+                                            ? 'font-assamese leading-[1.55] py-0.5'
+                                            : 'leading-[1.35]'
+                                        }`}
                                       >
                                         {optDesc}
                                       </span>
@@ -945,7 +966,7 @@ export function Header() {
               ref={mobileMenuBtnRef}
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={lang === 'as' ? 'নেভিগেচন মেনু খোলক' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
               className="inline-flex items-center justify-center p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
             >
@@ -963,7 +984,12 @@ export function Header() {
                 lightOnDark
                 className="h-7 w-auto shrink-0"
               />
-              <span className="font-display text-xs font-semibold text-white truncate">
+              <span
+                {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                className={`font-display text-xs font-semibold text-white truncate ${
+                  lang === 'as' ? 'font-assamese leading-[1.55] py-0.5' : ''
+                }`}
+              >
                 {lang === 'as'
                   ? siteContent?.school.shortNameAs || 'গোপীনাথ বৰদলৈ স্কুল'
                   : siteContent?.school.shortNameEn || 'Gopinath Bordoloi Sr. Sec. School'}
@@ -983,7 +1009,7 @@ export function Header() {
             className="fixed inset-0 z-[95] lg:hidden flex"
             role="dialog"
             aria-modal="true"
-            aria-label="Mobile navigation menu"
+            aria-label={lang === 'as' ? 'ম’বাইল নেভিগেচন মেনু' : 'Mobile navigation menu'}
           >
             <div
               className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
@@ -1007,7 +1033,12 @@ export function Header() {
                     lightOnDark
                     className="h-8 w-auto shrink-0"
                   />
-                  <span className="font-display text-xs font-semibold text-white truncate">
+                  <span
+                    {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                    className={`font-display text-xs font-semibold text-white truncate ${
+                      lang === 'as' ? 'font-assamese leading-[1.55] py-0.5' : ''
+                    }`}
+                  >
                     {lang === 'as'
                       ? siteContent?.school.shortNameAs || 'গোপীনাথ বৰদলৈ স্কুল'
                       : siteContent?.school.shortNameEn || 'Gopinath Bordoloi Sr. Sec. School'}
@@ -1017,7 +1048,7 @@ export function Header() {
                   ref={mobileCloseBtnRef}
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label={lang === 'as' ? 'নেভিগেচন মেনু বন্ধ কৰক' : 'Close navigation menu'}
                   className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A227]"
                 >
                   <X className="w-4 h-4" />
@@ -1048,7 +1079,14 @@ export function Header() {
                             : 'text-slate-100 hover:bg-white/10'
                         }`}
                       >
-                        <span className="whitespace-nowrap truncate">{label}</span>
+                        <span
+                          {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                          className={`whitespace-nowrap truncate ${
+                            lang === 'as' ? 'font-assamese leading-[1.55] py-0.5' : ''
+                          }`}
+                        >
+                          {label}
+                        </span>
                       </button>
                     );
                   }
@@ -1076,7 +1114,14 @@ export function Header() {
                               : 'text-slate-100 hover:bg-white/10'
                         }`}
                       >
-                        <span className="whitespace-nowrap truncate">{label}</span>
+                        <span
+                          {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                          className={`whitespace-nowrap truncate ${
+                            lang === 'as' ? 'font-assamese leading-[1.55] py-0.5' : ''
+                          }`}
+                        >
+                          {label}
+                        </span>
                         <ChevronDown
                           className={`w-4 h-4 text-[#C9A227] shrink-0 transition-transform duration-200 ease-out ${
                             isExpanded ? 'rotate-180' : ''
@@ -1112,7 +1157,12 @@ export function Header() {
                                   >
                                     {renderMenuIcon(child.icon, 'w-3.5 h-3.5')}
                                   </span>
-                                  <span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">
+                                  <span
+                                    {...(lang === 'as' ? { lang: 'as' as const } : {})}
+                                    className={`flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis ${
+                                      lang === 'as' ? 'font-assamese leading-[1.55] py-0.5' : ''
+                                    }`}
+                                  >
                                     {optLabel}
                                   </span>
                                   {child.isNew && (
@@ -1302,38 +1352,42 @@ export function Footer() {
                 )}
               </div>
             )}
-            {(siteContent?.school.udiseCode ||
-              siteContent?.school.boardAffiliation ||
-              siteContent?.school.affiliationNoteEn) && (
-              <div className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                {siteContent?.school.udiseCode && (
-                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
-                      {lang === 'as' ? 'UDISE ক’ড' : 'UDISE Code'}
-                    </p>
-                    <p className="font-mono-tabular font-semibold text-white mt-0.5">
-                      {siteContent.school.udiseCode}
-                    </p>
-                  </div>
-                )}
-                {(siteContent?.school.boardAffiliation ||
-                  siteContent?.school.affiliationNoteEn) && (
-                  <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
-                      {lang === 'as' ? 'ব’ৰ্ড সংযুক্তি' : 'Board Affiliation'}
-                    </p>
-                    <p className="font-semibold text-white mt-0.5">
-                      {lang === 'as'
-                        ? siteContent.school.affiliationNoteAs ||
-                          siteContent.school.boardAffiliation ||
-                          siteContent.school.affiliationNoteEn
-                        : siteContent.school.boardAffiliation ||
-                          siteContent.school.affiliationNoteEn}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+            {(() => {
+              const footerUdise =
+                schoolInfo?.udiseCode?.trim() || siteContent?.school.udiseCode?.trim() || '';
+              const footerBoard =
+                schoolInfo?.boardAffiliation?.trim() ||
+                (lang === 'as'
+                  ? siteContent?.school.affiliationNoteAs ||
+                    siteContent?.school.boardAffiliation ||
+                    siteContent?.school.affiliationNoteEn
+                  : siteContent?.school.boardAffiliation ||
+                    siteContent?.school.affiliationNoteEn) ||
+                '';
+              if (!footerUdise && !footerBoard) return null;
+              return (
+                <div className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  {footerUdise && (
+                    <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
+                        {lang === 'as' ? 'UDISE ক’ড' : 'UDISE Code'}
+                      </p>
+                      <p className="tabular-nums font-semibold text-white mt-0.5">
+                        {footerUdise}
+                      </p>
+                    </div>
+                  )}
+                  {footerBoard && (
+                    <div className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6D399]">
+                        {lang === 'as' ? 'ব’ৰ্ড সংযুক্তি' : 'Board Affiliation'}
+                      </p>
+                      <p className="font-semibold text-white mt-0.5">{footerBoard}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Card 2: Policies & Important Links in 2 columns + Connect with us */}
@@ -1478,7 +1532,7 @@ export function Footer() {
                 {email ? (
                   <a
                     href={`mailto:${email}`}
-                    aria-label="Email School"
+                    aria-label={lang === 'as' ? 'বিদ্যালয়লৈ ই-মেইল পঠিয়াওক' : 'Email School'}
                     className="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
                   >
                     <Mail className="w-4 h-4" />
@@ -1487,7 +1541,7 @@ export function Footer() {
                   <button
                     type="button"
                     onClick={() => navigate('/contact')}
-                    aria-label="Contact Page"
+                    aria-label={lang === 'as' ? 'যোগাযোগ পৃষ্ঠা' : 'Contact Page'}
                     className="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
                   >
                     <Mail className="w-4 h-4" />
@@ -1511,7 +1565,7 @@ export function Footer() {
                     href={appUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="School App"
+                    aria-label={lang === 'as' ? 'বিদ্যালয় এপ' : 'School App'}
                     className="w-9 h-9 rounded-xl bg-white/10 hover:bg-[#C9A227] hover:text-[#071535] flex items-center justify-center transition-colors"
                   >
                     <Smartphone className="w-4 h-4" />

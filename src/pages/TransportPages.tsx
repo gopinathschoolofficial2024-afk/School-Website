@@ -46,7 +46,7 @@ function SampleBanner({ lang }: { lang: 'en' | 'as' }) {
       <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
       <span>
         {lang === 'as'
-          ? 'নমুনা তথ্য (Mock Mode): বিদ্যালয়ৰ মূল পৰিবহণ সূচী সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
+          ? 'নমুনা তথ্য: বিদ্যালয়ৰ মূল পৰিবহণ সূচী সংযুক্ত হ’লে ইয়াত আপডেট হ’ব।'
           : 'Sample mock data shown for preview. Live transport records will appear once connected.'}
       </span>
     </div>
@@ -71,20 +71,20 @@ function getStatusBadgeStyle(status: StudentTransportStatus): {
       return {
         bg: 'bg-amber-100 text-amber-900 border-amber-300',
         labelEn: 'Pending',
-        labelAs: 'বিচাৰাধীন (Pending)',
+        labelAs: 'বিচাৰাধীন',
       };
     case 'Suspended':
       return {
         bg: 'bg-red-100 text-red-900 border-red-300',
         labelEn: 'Suspended',
-        labelAs: 'স্থগিত (Suspended)',
+        labelAs: 'স্থগিত',
       };
     case 'Active':
     default:
       return {
         bg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         labelEn: 'Active',
-        labelAs: 'সক্ৰিয় (Active)',
+        labelAs: 'সক্ৰিয়',
       };
   }
 }
@@ -119,12 +119,14 @@ export function PublicTransportPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load transport routes right now. Please try again.'
+          : lang === 'as'
+            ? 'এই মুহূৰ্তত বাছ পথৰ তথ্য লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load transport routes right now. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void loadData();
@@ -134,11 +136,17 @@ export function PublicTransportPage() {
     ? lang === 'as'
       ? school.schoolNameAs || school.schoolNameEn
       : school.schoolNameEn
-    : 'School Website';
+    : lang === 'as'
+      ? 'বিদ্যালয় ৱেবছাইট'
+      : 'School Website';
 
   usePageMeta(
-    `School Transport — ${school?.schoolNameEn || 'School Website'}`,
-    `Published school bus routes, stop timings, transport helpline, and safety rules for ${school?.schoolNameEn || 'the school'}.`
+    lang === 'as'
+      ? `পৰিবহণ সেৱা — ${school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয় ৱেবছাইট'}`
+      : `School Transport — ${school?.schoolNameEn || 'School Website'}`,
+    lang === 'as'
+      ? `${school?.schoolNameAs || school?.schoolNameEn || 'বিদ্যালয়'}ৰ প্ৰকাশিত বাছ পথ, ষ্টপেজৰ সময়সূচী, হেল্পলাইন আৰু সুৰক্ষা নিয়মসমূহ।`
+      : `Published school bus routes, stop timings, transport helpline, and safety rules for ${school?.schoolNameEn || 'the school'}.`
   );
 
   const normalizedQuery = stopQuery.trim().toLowerCase();
@@ -642,20 +650,24 @@ export function StudentTransportPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to load your transport assignment. Please try again.'
+          : lang === 'as'
+            ? 'আপোনাৰ পৰিবহণ তথ্য লোড কৰিব পৰা নগ’ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।'
+            : 'Unable to load your transport assignment. Please try again.'
       );
     } finally {
       setLoading(false);
     }
-  }, [session, handleLogout]);
+  }, [session, handleLogout, lang]);
 
   useEffect(() => {
     void loadTransport();
   }, [loadTransport]);
 
   usePageMeta(
-    'My Transport — Student Portal',
-    'View your assigned school bus route, stop, pickup and drop timings, vehicle number, status, and transport fee note.'
+    lang === 'as' ? 'মোৰ পৰিবহণ — ছাত্ৰ পৰ্টেল' : 'My Transport — Student Portal',
+    lang === 'as'
+      ? 'আপোনাৰ আবণ্টিত বাছ পথ, ষ্টপেজ, সময়সূচী, গাড়ী নম্বৰ, স্থিতি আৰু পৰিবহণ মাচুলৰ বিৱৰণ চাওক।'
+      : 'View your assigned school bus route, stop, pickup and drop timings, vehicle number, status, and transport fee note.'
   );
 
   if (!session) {
@@ -823,7 +835,7 @@ export function StudentTransportPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1 sm:col-span-2 lg:col-span-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {lang === 'as' ? 'বাছ পথ (Route)' : 'Route'}
+                    {lang === 'as' ? 'বাছ পথ' : 'Route'}
                   </p>
                   <p className="text-base font-bold text-[#0B1F4A]">
                     <span className="font-mono-tabular text-[#0F766E] mr-2">
@@ -835,7 +847,7 @@ export function StudentTransportPage() {
 
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {lang === 'as' ? 'গাড়ী নম্বৰ (Vehicle)' : 'Vehicle Number'}
+                    {lang === 'as' ? 'গাড়ী নম্বৰ' : 'Vehicle Number'}
                   </p>
                   <p className="text-base font-bold font-mono-tabular text-[#0B1F4A]">
                     {record.vehicleNumber}
@@ -845,7 +857,7 @@ export function StudentTransportPage() {
                 <div className="rounded-xl bg-[#F4F7FB] border border-[#C9D6F2] p-4 space-y-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-[#C9A227]" aria-hidden="true" />
-                    <span>{lang === 'as' ? 'ষ্টপেজ (Stop)' : 'Assigned Stop'}</span>
+                    <span>{lang === 'as' ? 'ষ্টপেজ' : 'Assigned Stop'}</span>
                   </p>
                   <p className="text-base font-bold text-[#0B1F4A]">{record.stopName}</p>
                 </div>

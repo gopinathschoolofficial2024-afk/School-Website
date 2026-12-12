@@ -44,11 +44,16 @@ export function CaptchaBox({
             onChange={(e) => handleToggle(e.target.checked)}
             className="w-5 h-5 rounded border-slate-400 text-[#0B1F4A] focus:ring-2 focus:ring-[#C9A227] focus:ring-offset-1 cursor-pointer"
           />
-          <span className="text-sm font-semibold text-[#0B1F4A]">
+          <span
+            {...(lang === 'as' ? { lang: 'as' as const } : {})}
+            className={`text-sm font-semibold text-[#0B1F4A] ${
+              lang === 'as' ? 'font-assamese' : ''
+            }`}
+          >
             {verified
               ? lang === 'as'
                 ? 'মানৱ সত্যাপন সম্পূৰ্ণ হৈছে'
-                : 'Verification passed (Mock)'
+                : 'Verification passed'
               : lang === 'as'
                 ? 'মই ৰবট নহয় (সত্যাপন কৰক)'
                 : 'I am not a robot'}
@@ -61,11 +66,17 @@ export function CaptchaBox({
           ) : (
             <ShieldCheck className="w-5 h-5 text-[#0B1F4A]/70" aria-hidden="true" />
           )}
-          <div className="leading-tight">
-            <p className="text-[11px] font-bold text-[#0B1F4A] uppercase tracking-wide">
-              CaptchaBox
+          <div className="leading-tight" {...(lang === 'as' ? { lang: 'as' as const } : {})}>
+            <p
+              className={`text-[11px] font-bold text-[#0B1F4A] uppercase tracking-wide ${
+                lang === 'as' ? 'font-assamese' : ''
+              }`}
+            >
+              {lang === 'as' ? 'নিৰাপত্তা পৰীক্ষা' : 'Security Check'}
             </p>
-            <p className="text-[10px] text-slate-500">Turnstile ready</p>
+            <p className={`text-[10px] text-slate-500 ${lang === 'as' ? 'font-assamese' : ''}`}>
+              {lang === 'as' ? 'সুৰক্ষিত' : 'Protected'}
+            </p>
           </div>
         </div>
       </div>

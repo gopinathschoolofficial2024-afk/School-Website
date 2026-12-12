@@ -20,7 +20,7 @@ import { SchoolCrest } from '../components/SchoolCrest';
 import { LanguageSwitch } from '../components/Layout';
 import { SCHOOL_LOGO, SCHOOL_LOGO_ALT } from '../config/branding';
 
-function getPasswordStrength(pw: string) {
+function getPasswordStrength(pw: string, lang: 'en' | 'as') {
   const checks = {
     length: pw.length >= 8,
     upper: /[A-Z]/.test(pw),
@@ -30,7 +30,21 @@ function getPasswordStrength(pw: string) {
   };
   const score = Object.values(checks).filter(Boolean).length;
   const label =
-    score <= 2 ? 'Weak' : score === 3 ? 'Fair' : score === 4 ? 'Good' : 'Strong';
+    lang === 'as'
+      ? score <= 2
+        ? 'দুৰ্বল'
+        : score === 3
+          ? 'মোটামুটি'
+          : score === 4
+            ? 'ভাল'
+            : 'শক্তিশালী'
+      : score <= 2
+        ? 'Weak'
+        : score === 3
+          ? 'Fair'
+          : score === 4
+            ? 'Good'
+            : 'Strong';
   return { checks, score, label, valid: score === 5 };
 }
 
@@ -40,7 +54,7 @@ const PORTAL_TAB_LABELS: Record<string, { en: string; as: string }> = {
   attendance: { en: 'Attendance', as: 'উপস্থিতি' },
   timetable: { en: 'Timetable, Exam Routine & Admit Card', as: 'সময়সূচী, পৰীক্ষাৰ সূচী আৰু প্ৰৱেশ পত্ৰ' },
   homework: { en: 'Homework & Study Material', as: 'গৃহকৰ্ম আৰু অধ্যয়ন সামগ্ৰী' },
-  certificates: { en: 'Certificate Request (TC, Bonafide)', as: 'প্ৰমাণপত্ৰ আবেদন (TC, Bonafide)' },
+  certificates: { en: 'Certificate Request (TC, Bonafide)', as: 'প্ৰমাণপত্ৰ আবেদন (TC, ব’নাফাইড)' },
 };
 
 export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
@@ -116,8 +130,8 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
     return () => window.clearInterval(id);
   }, [otpTimer]);
 
-  const strength = useMemo(() => getPasswordStrength(regPassword), [regPassword]);
-  const fpStrength = useMemo(() => getPasswordStrength(fpNewPassword), [fpNewPassword]);
+  const strength = useMemo(() => getPasswordStrength(regPassword, lang), [regPassword, lang]);
+  const fpStrength = useMemo(() => getPasswordStrength(fpNewPassword, lang), [fpNewPassword, lang]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,7 +145,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoginError(data.error || 'Sign in failed.');
+        setLoginError(data.error || (lang === 'as' ? 'লগইন বিফল হৈছে।' : 'Sign in failed.'));
         return;
       }
       setPortalAuth(data.token, data.user as PortalUserSession);
@@ -166,7 +180,9 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       setRegError(
         err instanceof Error
           ? err.message
-          : 'No matching record found. Please contact the school office.'
+          : lang === 'as'
+            ? 'কোনো মিল থকা তথ্য পোৱা নগ’ল। অনুগ্ৰহ কৰি বিদ্যালয়ৰ কাৰ্যালয়ত যোগাযোগ কৰক।'
+            : 'No matching record found. Please contact the school office.'
       );
     } finally {
       setRegLoading(false);
@@ -184,7 +200,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setRegError(data.error || 'Unable to send OTP.');
+        setRegError(data.error || (lang === 'as' ? 'OTP পঠিয়াব পৰা নগ’ল।' : 'Unable to send OTP.'));
         return;
       }
       setOtpSent(true);
@@ -208,7 +224,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setRegError(data.error || 'Invalid OTP.');
+        setRegError(data.error || (lang === 'as' ? 'অবৈধ OTP।' : 'Invalid OTP.'));
         return;
       }
       setAssignedPortalId(data.assignedPortalIdPreview || 'GBSS-26-XXXX');
@@ -224,11 +240,15 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
     e.preventDefault();
     setRegError(null);
     if (!strength.valid) {
-      setRegError('Please choose a stronger password meeting all criteria.');
+      setRegError(
+        lang === 'as'
+          ? 'অনুগ্ৰহ কৰি সকলো চৰ্ত পূৰণ কৰা এটা শক্তিশালী পাছৱৰ্ড বাছনি কৰক।'
+          : 'Please choose a stronger password meeting all criteria.'
+      );
       return;
     }
     if (regPassword !== regConfirm) {
-      setRegError('Passwords do not match.');
+      setRegError(lang === 'as' ? 'পাছৱৰ্ড দুটা একে হোৱা নাই।' : 'Passwords do not match.');
       return;
     }
 
@@ -241,7 +261,10 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setRegError(data.error || 'Unable to complete registration.');
+        setRegError(
+          data.error ||
+            (lang === 'as' ? 'পঞ্জীয়ন সম্পূৰ্ণ কৰিব পৰা নগ’ল।' : 'Unable to complete registration.')
+        );
         return;
       }
       setPortalAuth(data.token, data.user as PortalUserSession);
@@ -265,7 +288,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setFpError(data.error || 'Account not found.');
+        setFpError(data.error || (lang === 'as' ? 'একাউণ্ট পোৱা নগ’ল।' : 'Account not found.'));
         return;
       }
       setFpToken(data.verificationToken);
@@ -288,7 +311,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setFpError(data.error || 'OTP invalid.');
+        setFpError(data.error || (lang === 'as' ? 'অবৈধ OTP।' : 'OTP invalid.'));
         return;
       }
       setFpOtpVerified(true);
@@ -303,7 +326,11 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
     e.preventDefault();
     setFpError(null);
     if (!fpStrength.valid) {
-      setFpError('Please meet all password strength requirements.');
+      setFpError(
+        lang === 'as'
+          ? 'অনুগ্ৰহ কৰি পাছৱৰ্ডৰ সকলো চৰ্ত পূৰণ কৰক।'
+          : 'Please meet all password strength requirements.'
+      );
       return;
     }
     setFpLoading(true);
@@ -315,7 +342,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
       });
       const data = await res.json();
       if (!res.ok) {
-        setFpError(data.error || 'Password reset failed.');
+        setFpError(data.error || (lang === 'as' ? 'পাছৱৰ্ড ৰিছেট বিফল হৈছে।' : 'Password reset failed.'));
         return;
       }
       setFpSuccess(true);
@@ -394,7 +421,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
               <div
                 className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#EEF2F8]"
                 role="tablist"
-                aria-label="Portal account type"
+                aria-label={lang === 'as' ? 'পৰ্টেল একাউণ্টৰ প্ৰকাৰ' : 'Portal account type'}
               >
                 <button
                   type="button"
@@ -499,7 +526,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     <button
                       type="button"
                       onClick={() => setShowLoginPw((s) => !s)}
-                      aria-label="Toggle password visibility"
+                      aria-label={lang === 'as' ? 'পাছৱৰ্ড চাওক বা লুকুৱাওক' : 'Toggle password visibility'}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                     >
                       {showLoginPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -570,7 +597,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     {t.portal.registerTitle}
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Step {step} of 4 ·{' '}
+                    {lang === 'as' ? `পদক্ষেপ ${step} / ৪ · ` : `Step ${step} of 4 · `}
                     {step === 1
                       ? t.portal.step1
                       : step === 2
@@ -658,7 +685,9 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     onClick={() => setStep(2)}
                     className="btn-pro btn-pro-navy w-full py-3 text-sm group"
                   >
-                    <span>Continue to ERP Verification</span>
+                    <span>
+                      {lang === 'as' ? 'ERP সত্যাপনলৈ আগবাঢ়ক' : 'Continue to ERP Verification'}
+                    </span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                 </div>
@@ -701,7 +730,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                       type="tel"
                       required
                       pattern="[0-9]{10}"
-                      placeholder="10-digit registered mobile"
+                      placeholder={lang === 'as' ? '১০টা সংখ্যাৰ পঞ্জীয়নভুক্ত ম’বাইল' : '10-digit registered mobile'}
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value)}
                       className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono-tabular focus:outline-none focus:border-[#0B1F4A]"
@@ -714,7 +743,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                       onClick={() => setStep(1)}
                       className="px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      Back
+                      {lang === 'as' ? 'পাছলৈ' : 'Back'}
                     </button>
                     <button
                       type="submit"
@@ -734,10 +763,11 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 space-y-1">
                       <p className="font-semibold flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                        ERP Record Matched
+                        {lang === 'as' ? 'ERP তথ্য মিলিছে' : 'ERP Record Matched'}
                       </p>
                       <p className="text-xs">
-                        {verifiedStudent.name} · {verifiedStudent.className} · Adm. No.{' '}
+                        {verifiedStudent.name} · {verifiedStudent.className} ·{' '}
+                        {lang === 'as' ? 'নামভৰ্তি নং ' : 'Adm. No. '}
                         <span className="font-mono-tabular">{verifiedStudent.admissionNo}</span>
                       </p>
                     </div>
@@ -747,7 +777,9 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     <div className="flex items-center gap-3">
                       <Smartphone className="w-5 h-5 text-[#0B1F4A]" />
                       <div>
-                        <p className="text-xs text-slate-500">Registered Guardian Mobile</p>
+                        <p className="text-xs text-slate-500">
+                          {lang === 'as' ? 'পঞ্জীয়নভুক্ত অভিভাৱকৰ ম’বাইল' : 'Registered Guardian Mobile'}
+                        </p>
                         <p className="font-mono-tabular text-sm font-semibold text-[#0B1F4A]">
                           {maskedMobile}
                         </p>
@@ -761,8 +793,12 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     >
                       {otpSent
                         ? otpTimer > 0
-                          ? `Resend (${otpTimer}s)`
-                          : 'Resend OTP'
+                          ? lang === 'as'
+                            ? `পুনৰ পঠিয়াওক (${otpTimer}s)`
+                            : `Resend (${otpTimer}s)`
+                          : lang === 'as'
+                            ? 'পুনৰ OTP পঠিয়াওক'
+                            : 'Resend OTP'
                         : t.portal.sendOtpBtn}
                     </button>
                   </div>
@@ -840,7 +876,9 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                       </div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-500">
-                          Min 8 chars, uppercase, lowercase, digit & symbol
+                          {lang === 'as'
+                            ? 'কমপক্ষে ৮টা আখৰ, ডাঙৰ-সৰু আখৰ, সংখ্যা আৰু বিশেষ চিহ্ন'
+                            : 'Min 8 chars, uppercase, lowercase, digit & symbol'}
                         </span>
                         <span className="font-semibold text-[#0B1F4A]">{strength.label}</span>
                       </div>
@@ -878,39 +916,41 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                 <h2 className="font-display text-2xl font-semibold text-[#0B1F4A]">
                   {t.portal.forgotPassword}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="text-xs font-semibold text-slate-600 hover:text-[#0B1F4A]"
-                >
-                  Back to Login
-                </button>
-              </div>
-
-              {fpError && (
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-700">
-                  {fpError}
-                </div>
-              )}
-
-              {fpSuccess ? (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-5 space-y-3">
-                  <p className="text-sm font-semibold text-emerald-900">
-                    Password updated successfully.
-                  </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setFpSuccess(false);
-                      setFpToken('');
-                      setFpOtpVerified(false);
-                      setMode('login');
-                    }}
-                    className="px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
+                    onClick={() => setMode('login')}
+                    className="text-xs font-semibold text-slate-600 hover:text-[#0B1F4A]"
                   >
-                    Return to Sign In
+                    {lang === 'as' ? 'লগইনলৈ উভতি যাওক' : 'Back to Login'}
                   </button>
                 </div>
+
+                {fpError && (
+                  <div className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-700">
+                    {fpError}
+                  </div>
+                )}
+
+                {fpSuccess ? (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-5 space-y-3">
+                    <p className="text-sm font-semibold text-emerald-900">
+                      {lang === 'as'
+                        ? 'পাছৱৰ্ড সফলতাৰে আপডেট কৰা হৈছে।'
+                        : 'Password updated successfully.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFpSuccess(false);
+                        setFpToken('');
+                        setFpOtpVerified(false);
+                        setMode('login');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-[#0B1F4A] text-white text-xs font-semibold"
+                    >
+                      {lang === 'as' ? 'লগইন পৃষ্ঠালৈ যাওক' : 'Return to Sign In'}
+                    </button>
+                  </div>
               ) : !fpToken ? (
                 <form onSubmit={handleForgotInit} className="space-y-4">
                   <div>
@@ -973,7 +1013,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                 <form onSubmit={handleForgotReset} className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      New Strong Password
+                      {lang === 'as' ? 'নতুন শক্তিশালী পাছৱৰ্ড' : 'New Strong Password'}
                     </label>
                     <input
                       type="password"
@@ -983,7 +1023,8 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                       className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                     />
                     <p className="text-xs text-slate-500 mt-1">
-                      Strength: <strong>{fpStrength.label}</strong>
+                      {lang === 'as' ? 'শক্তি: ' : 'Strength: '}
+                      <strong>{fpStrength.label}</strong>
                     </p>
                   </div>
                   <button
@@ -991,7 +1032,7 @@ export function PortalAuthPage({ initialMode = 'login' }: { initialMode?: 'login
                     disabled={fpLoading || !fpStrength.valid}
                     className="w-full py-3 rounded-xl bg-[#C9A227] text-[#071535] text-sm font-semibold"
                   >
-                    Reset Password
+                    {lang === 'as' ? 'পাছৱৰ্ড ৰিছেট কৰক' : 'Reset Password'}
                   </button>
                 </form>
               )}

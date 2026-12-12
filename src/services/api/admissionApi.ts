@@ -690,6 +690,9 @@ const mockAdmissionAdapter: AdmissionApiAdapter = {
 
     return {
       ...MOCK_ADMISSION_CONFIG,
+      udiseCode: schoolInfo?.udiseCode || MOCK_ADMISSION_CONFIG.udiseCode,
+      affiliationText: schoolInfo?.boardAffiliation || MOCK_ADMISSION_CONFIG.affiliationText,
+      session: schoolInfo?.session || MOCK_ADMISSION_CONFIG.session,
       addressEn: schoolInfo?.addressEn || MOCK_ADMISSION_CONFIG.addressEn,
       addressAs: schoolInfo?.addressAs || MOCK_ADMISSION_CONFIG.addressAs,
       status: statusOverride || MOCK_ADMISSION_CONFIG.status,
